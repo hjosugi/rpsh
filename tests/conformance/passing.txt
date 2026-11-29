@@ -6,6 +6,7 @@ cmdlets/command-metadata
 cmdlets/command-syntax
 cmdlets/content
 cmdlets/content-options
+cmdlets/convertfrom-stringdata
 cmdlets/copy-glob
 cmdlets/copy-into-dir
 cmdlets/copy-recurse

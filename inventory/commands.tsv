@@ -145,7 +145,7 @@ Microsoft.PowerShell.Utility	ConvertFrom-CliXml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertFrom-Csv	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertFrom-Json	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertFrom-Markdown	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	ConvertFrom-StringData	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	ConvertFrom-StringData	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	ConvertTo-CliXml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertTo-Csv	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertTo-Html	Cmdlet	linux-x64	todo

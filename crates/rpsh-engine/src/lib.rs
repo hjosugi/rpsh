@@ -5731,6 +5731,62 @@ impl Engine {
                 };
                 Ok(Some(vec![Value::Bool(valid)]))
             }
+            "convertfrom-stringdata" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let delimiter = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("delimiter"))
+                    .map(|(_, value)| value.to_string())
+                    .and_then(|text| text.chars().next())
+                    .unwrap_or('=');
+                let texts: Vec<String> = if input.is_empty() {
+                    named
+                        .iter()
+                        .find(|(name, _)| name.eq_ignore_ascii_case("stringdata"))
+                        .map(|(_, value)| vec![value.to_string()])
+                        .or_else(|| positional.first().map(|value| vec![value.to_string()]))
+                        .unwrap_or_default()
+                } else {
+                    input.iter().map(ToString::to_string).collect()
+                };
+                if texts.is_empty() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "ConvertFrom-StringData without a string",
+                    }
+                    .into());
+                }
+                let mut outputs = Vec::new();
+                for text in texts {
+                    let mut entries: Vec<(String, Value)> = Vec::new();
+                    for line in text.split('\n') {
+                        let line = line.trim();
+                        if line.is_empty() || line.starts_with('#') {
+                            continue;
+                        }
+                        let Some((name, value)) = line.split_once(delimiter) else {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "ConvertFrom-StringData line without a delimiter",
+                            }
+                            .into());
+                        };
+                        let name = unescape_string_data(name.trim());
+                        if entries
+                            .iter()
+                            .any(|(key, _)| key.eq_ignore_ascii_case(&name))
+                        {
+                            continue;
+                        }
+                        let value = unescape_string_data(value.trim());
+                        entries.push((name, Value::String(value.into())));
+                    }
+                    entries.push((
+                        "__TypeName".to_owned(),
+                        Value::String("System.Collections.Hashtable".into()),
+                    ));
+                    outputs.push(Value::object(entries));
+                }
+                Ok(Some(outputs))
+            }
             "convertfrom-json" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let as_hashtable = named.iter().any(|(name, value)| {
@@ -6533,6 +6589,29 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
             feature: "indexing other than arrays",
         }),
     }
+}
+
+fn unescape_string_data(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            result.push(ch);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => result.push('\n'),
+            Some('r') => result.push('\r'),
+            Some('t') => result.push('\t'),
+            Some('\\') => result.push('\\'),
+            Some(other) => {
+                result.push('\\');
+                result.push(other);
+            }
+            None => result.push('\\'),
+        }
+    }
+    result
 }
 
 fn script_block_argument(arguments: &[CommandArgument]) -> Option<&ScriptBlockAst> {
@@ -7840,6 +7919,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Add-Content",
     "Clear-Item",
     "ConvertFrom-Json",
+    "ConvertFrom-StringData",
     "New-Object",
     "New-TimeSpan",
     "ConvertTo-Json",

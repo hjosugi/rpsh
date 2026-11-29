@@ -1120,8 +1120,8 @@ ConvertFrom-Markdown	AsVT100EncodedString	System.Management.Automation.SwitchPar
 ConvertFrom-Markdown	InputObject	System.Management.Automation.PSObject	InputObjParamSet		linux-x64	todo
 ConvertFrom-Markdown	LiteralPath	System.String[]	LiteralParamSet	PSPath,LP	linux-x64	todo
 ConvertFrom-Markdown	Path	System.String[]	PathParamSet		linux-x64	todo
-ConvertFrom-StringData	Delimiter	System.Char	*		linux-x64	todo
-ConvertFrom-StringData	StringData	System.String	*		linux-x64	todo
+ConvertFrom-StringData	Delimiter	System.Char	*		linux-x64	done
+ConvertFrom-StringData	StringData	System.String	*		linux-x64	done
 ConvertTo-CliXml	Depth	System.Int32	*		linux-x64	todo
 ConvertTo-CliXml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 ConvertTo-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
