@@ -5507,6 +5507,50 @@ impl Engine {
                 }
                 Ok(Some(outputs))
             }
+            "test-json" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                for unsupported in ["schema", "schemafile", "options", "fetchexternalreference"] {
+                    if named
+                        .iter()
+                        .any(|(name, _)| name.eq_ignore_ascii_case(unsupported))
+                    {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Test-Json with a schema",
+                        }
+                        .into());
+                    }
+                }
+                let input_text = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("json"))
+                    .map(|(_, value)| value.to_string())
+                    .or_else(|| {
+                        named
+                            .iter()
+                            .find(|(name, _)| {
+                                name.eq_ignore_ascii_case("path")
+                                    || name.eq_ignore_ascii_case("literalpath")
+                            })
+                            .and_then(|(_, value)| std::fs::read_to_string(value.to_string()).ok())
+                    })
+                    .or_else(|| positional.first().map(ToString::to_string));
+                let Some(text) = input_text else {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Test-Json without JSON",
+                    }
+                    .into());
+                };
+                let valid = match json_parse(&text) {
+                    Ok(_) => true,
+                    Err(RuntimeError::NotImplemented { feature })
+                        if feature.contains("JSON") || feature.contains("json") =>
+                    {
+                        false
+                    }
+                    Err(error) => return Err(error.into()),
+                };
+                Ok(Some(vec![Value::Bool(valid)]))
+            }
             "convertfrom-json" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let as_hashtable = named.iter().any(|(name, value)| {
@@ -7662,6 +7706,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Sort-Object",
     "Split-Path",
     "Start-Sleep",
+    "Test-Json",
     "Test-Path",
     "Where-Object",
     "Write-Debug",

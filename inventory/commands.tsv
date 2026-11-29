@@ -235,7 +235,7 @@ Microsoft.PowerShell.Utility	Show-Markdown	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Sort-Object	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Start-Sleep	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Tee-Object	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Test-Json	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Test-Json	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Trace-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Unblock-File	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Unregister-Event	Cmdlet	linux-x64	todo

@@ -35,6 +35,7 @@ cmdlets/path-ops
 cmdlets/providers
 cmdlets/proxy-command
 cmdlets/remove-glob
+cmdlets/test-json
 cmdlets/write-input
 cmdlets/write-output
 cmdlets/write-output-binding

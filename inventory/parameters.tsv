@@ -1720,10 +1720,10 @@ Tee-Object	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Tee-Object	LiteralPath	System.String	LiteralFile	PSPath,LP	linux-x64	todo
 Tee-Object	Variable	System.String	Variable		linux-x64	todo
 Test-Json	FetchExternalReference	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Test-Json	Json	System.String	JsonString,JsonStringWithSchemaFile,JsonStringWithSchemaString		linux-x64	todo
-Test-Json	LiteralPath	System.String	JsonLiteralPath,JsonLiteralPathWithSchemaFile,JsonLiteralPathWithSchemaString	PSPath,LP	linux-x64	todo
+Test-Json	Json	System.String	JsonString,JsonStringWithSchemaFile,JsonStringWithSchemaString		linux-x64	done
+Test-Json	LiteralPath	System.String	JsonLiteralPath,JsonLiteralPathWithSchemaFile,JsonLiteralPathWithSchemaString	PSPath,LP	linux-x64	done
 Test-Json	Options	System.String[]	*		linux-x64	todo
-Test-Json	Path	System.String	JsonPath,JsonPathWithSchemaFile,JsonPathWithSchemaString		linux-x64	todo
+Test-Json	Path	System.String	JsonPath,JsonPathWithSchemaFile,JsonPathWithSchemaString		linux-x64	done
 Test-Json	Schema	System.String	JsonLiteralPathWithSchemaString,JsonPathWithSchemaString,JsonStringWithSchemaString		linux-x64	todo
 Test-Json	SchemaFile	System.String	JsonLiteralPathWithSchemaFile,JsonPathWithSchemaFile,JsonStringWithSchemaFile		linux-x64	todo
 Trace-Command	ArgumentList	System.Object[]	commandSet	Args	linux-x64	todo
