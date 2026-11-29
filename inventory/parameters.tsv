@@ -1357,8 +1357,8 @@ Get-Variable	Include	System.String[]	*		linux-x64	todo
 Get-Variable	Name	System.String[]	*		linux-x64	todo
 Get-Variable	Scope	System.String	*		linux-x64	todo
 Get-Variable	ValueOnly	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-Verb	Group	System.String[]	*		linux-x64	todo
-Get-Verb	Verb	System.String[]	*		linux-x64	todo
+Get-Verb	Group	System.String[]	*		linux-x64	done
+Get-Verb	Verb	System.String[]	*		linux-x64	done
 Group-Object	AsHashTable	System.Management.Automation.SwitchParameter	HashTable	AHT	linux-x64	todo
 Group-Object	AsString	System.Management.Automation.SwitchParameter	HashTable		linux-x64	todo
 Group-Object	CaseSensitive	System.Management.Automation.SwitchParameter	*		linux-x64	todo

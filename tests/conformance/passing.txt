@@ -18,6 +18,7 @@ cmdlets/format-list-table
 cmdlets/format-mixed-stream
 cmdlets/format-table
 cmdlets/get-help
+cmdlets/get-verb
 cmdlets/help-topics
 cmdlets/help-topics-fr
 cmdlets/hidden

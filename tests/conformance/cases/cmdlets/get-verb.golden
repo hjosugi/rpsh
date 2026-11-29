@@ -1,0 +1,22 @@
+rpsh-golden-v2
+exit=0
+100
+System.Management.Automation.VerbInfo
+Add
+a
+Common
+Adds a resource to a container, or attaches an item to another item
+
+Verb        : Add
+AliasPrefix : a
+Group       : Common
+Description : Adds a resource to a container, or attaches an item to another item
+
+
+Block,Grant,Protect,Revoke,Unblock,Unprotect
+Add,Approve,Assert
+58
+Add
+Clear
+0
+0

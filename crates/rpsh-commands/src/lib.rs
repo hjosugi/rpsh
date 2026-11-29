@@ -27,6 +27,7 @@ extern crate self as rpsh_commands;
 pub use rpsh_command_macros::CmdletParameters;
 pub mod framework;
 pub mod signature;
+pub mod verbs;
 
 /// Exports of a built-in PowerShell module, available before it is loaded.
 #[derive(Debug)]

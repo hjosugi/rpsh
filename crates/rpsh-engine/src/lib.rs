@@ -2261,6 +2261,103 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "get-culture" | "get-uiculture" => Ok(Some(vec![globalization::current_culture()])),
+            "get-verb" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let named_values = |name: &str| {
+                    named
+                        .iter()
+                        .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                        .map(|(_, value)| flatten_value(value.clone()))
+                };
+                let verbs: Vec<String> = named_values("verb")
+                    .or_else(|| positional.first().map(|value| flatten_value(value.clone())))
+                    .unwrap_or_default()
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect();
+                let groups: Vec<String> = named_values("group")
+                    .or_else(|| positional.get(1).map(|value| flatten_value(value.clone())))
+                    .unwrap_or_default()
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect();
+                let mut filters = Vec::new();
+                if input.is_empty() {
+                    filters.push((verbs, groups));
+                } else {
+                    for item in input {
+                        let verbs = if verbs.is_empty() {
+                            pipeline_parameter(item, "Verb")
+                        } else {
+                            verbs.clone()
+                        };
+                        let groups = if groups.is_empty() {
+                            pipeline_parameter(item, "Group")
+                        } else {
+                            groups.clone()
+                        };
+                        filters.push((verbs, groups));
+                    }
+                }
+                if filters.is_empty() {
+                    filters.push((Vec::new(), Vec::new()));
+                }
+                let mut outputs = Vec::new();
+                for (verbs, groups) in filters {
+                    if let Some(group) = groups.iter().find(|group| {
+                        !rpsh_commands::verbs::GROUPS
+                            .iter()
+                            .any(|valid| valid.eq_ignore_ascii_case(group))
+                    }) {
+                        let message = format!(
+                            "Cannot validate argument on parameter 'Group'. The argument \"{group}\" does not belong to the set \"{}\" specified by the ValidateSet attribute. Supply an argument that is in the set and then try the command again.",
+                            rpsh_commands::verbs::GROUPS.join(",")
+                        );
+                        let record = error_record(
+                            "ParameterArgumentValidationError,Microsoft.PowerShell.Commands.GetVerbCommand",
+                            "InvalidData: (:) [Get-Verb], ParameterBindingValidationException",
+                            "System.Management.Automation.ParameterBindingValidationException",
+                            &message,
+                            &message,
+                        );
+                        return Err(EngineError::Script(errors::ScriptException::new(record)));
+                    }
+                    for verb in rpsh_commands::verbs::all() {
+                        if !verbs.is_empty()
+                            && !verbs
+                                .iter()
+                                .any(|pattern| ops::wildcard_match(verb.verb, pattern, false))
+                        {
+                            continue;
+                        }
+                        if !groups.is_empty()
+                            && !groups
+                                .iter()
+                                .any(|group| group.eq_ignore_ascii_case(verb.group))
+                        {
+                            continue;
+                        }
+                        outputs.push(Value::object(vec![
+                            (
+                                "__TypeName".to_owned(),
+                                Value::String(verb.type_name().into()),
+                            ),
+                            ("__Text".to_owned(), Value::String(verb.type_name().into())),
+                            ("Verb".to_owned(), Value::String(verb.verb.into())),
+                            (
+                                "AliasPrefix".to_owned(),
+                                Value::String(verb.alias_prefix.into()),
+                            ),
+                            ("Group".to_owned(), Value::String(verb.group.into())),
+                            (
+                                "Description".to_owned(),
+                                Value::String(verb.description.into()),
+                            ),
+                        ]));
+                    }
+                }
+                Ok(Some(outputs))
+            }
             "resolve-path" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let path = named
@@ -5988,6 +6085,7 @@ impl Engine {
                 || is_command_info(&value)
                 || hidden_type(&value).as_deref()
                     == Some("System.Management.Automation.ErrorCategoryInfo")
+                || hidden_type(&value).as_deref() == Some("System.Management.Automation.VerbInfo")
             {
                 self.host_objects.push(value);
                 return Ok(());
@@ -7419,6 +7517,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Unique",
     "Get-UICulture",
     "Get-Variable",
+    "Get-Verb",
     "Import-Module",
     "Invoke-Expression",
     "Join-Path",
@@ -7672,6 +7771,26 @@ fn string_parameter(
         }
     }
     strings
+}
+
+fn pipeline_parameter(item: &Value, name: &str) -> Vec<String> {
+    if item.is_null_like() {
+        return Vec::new();
+    }
+    if let Value::Object(entries) = item
+        && let Some((_, value)) = visible_entries(entries)
+            .into_iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+    {
+        return flatten_value(value.clone())
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+    }
+    flatten_value(item.clone())
+        .iter()
+        .map(ToString::to_string)
+        .collect()
 }
 
 fn flatten_values(values: Vec<Value>) -> Vec<Value> {

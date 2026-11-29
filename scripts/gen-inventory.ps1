@@ -221,8 +221,8 @@ Write-Inventory providers @('provider', 'capabilities', 'drives') 1 $rows
 $rows = Get-ExperimentalFeature | Sort-Object Name | ForEach-Object { , @($_.Name, $_.Enabled, $_.Source) }
 Write-Inventory experimental-features @('feature', 'enabled_by_default', 'source') 1 $rows
 
-$rows = Get-Verb | Sort-Object Verb | ForEach-Object { , @($_.Verb, $_.AliasPrefix, $_.Group) }
-Write-Inventory verbs @('verb', 'alias_prefix', 'group') 1 $rows
+$rows = Get-Verb | Sort-Object Verb | ForEach-Object { , @($_.Verb, $_.AliasPrefix, $_.Group, $_.Description) }
+Write-Inventory verbs @('verb', 'alias_prefix', 'group', 'description') 1 $rows
 
 $rows = Get-FormatData -PowerShellVersion $PSVersionTable.PSVersion | ForEach-Object {
     foreach ($typeName in $_.TypeNames) {
