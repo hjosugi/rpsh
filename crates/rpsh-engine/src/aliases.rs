@@ -92,9 +92,13 @@ fn alias_info(
 #[derive(Debug, Default, Clone)]
 pub(super) struct Aliases {
     // Keys are case-insensitive. A removed default must stay hidden.
-    changes: HashMap<String, Option<StoredAlias>>,
+    global: AliasScope,
+    scopes: Vec<AliasScope>,
     revision: u64,
 }
+
+#[derive(Debug, Default, Clone)]
+pub(super) struct AliasScope(HashMap<String, Option<StoredAlias>>);
 
 #[derive(Debug, Clone)]
 struct StoredAlias {
@@ -116,10 +120,40 @@ impl StoredAlias {
 }
 
 impl Aliases {
+    pub(super) fn enter_scope(&mut self) {
+        self.scopes.push(AliasScope::default());
+    }
+    pub(super) fn leave_scope(&mut self) {
+        self.scopes.pop().expect("active alias scope");
+    }
+    pub(super) fn swap_scopes(&mut self, other: &mut Vec<AliasScope>) {
+        std::mem::swap(&mut self.scopes, other)
+    }
+    fn local(&mut self) -> &mut HashMap<String, Option<StoredAlias>> {
+        &mut self.scopes.last_mut().unwrap_or(&mut self.global).0
+    }
+    fn change(&self, key: &str) -> Option<&Option<StoredAlias>> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|s| s.0.get(key))
+            .or_else(|| self.global.0.get(key))
+    }
+    fn additions(&self) -> impl Iterator<Item = &StoredAlias> {
+        std::iter::once(&self.global)
+            .chain(self.scopes.iter())
+            .enumerate()
+            .flat_map(move |(i, s)| {
+                s.0.iter()
+                    .filter(move |(k, _)| self.scopes[i..].iter().all(|p| !p.0.contains_key(*k)))
+                    .filter_map(|(_, a)| a.as_ref())
+            })
+    }
+
     pub fn get(&self, name: &str) -> Option<Alias<'_>> {
         super::startup::Stage::Aliases.enter();
         let key = name.to_ascii_lowercase();
-        if let Some(change) = self.changes.get(&key) {
+        if let Some(change) = self.change(&key) {
             return change.as_ref().map(StoredAlias::as_alias);
         }
         let index = DEFAULTS
@@ -135,10 +169,10 @@ impl Aliases {
     pub fn iter(&self) -> impl Iterator<Item = Alias<'_>> {
         let defaults = DEFAULTS
             .iter()
-            .filter(|(name, _, _)| !self.changes.contains_key(*name))
+            .filter(|(name, _, _)| self.change(name).is_none())
             .copied()
             .map(default_alias);
-        defaults.chain(self.changes.values().flatten().map(StoredAlias::as_alias))
+        defaults.chain(self.additions().map(StoredAlias::as_alias))
     }
 
     /// Get-Help lists defaults followed by session aliases in the order their
@@ -147,14 +181,12 @@ impl Aliases {
         let mut names: Vec<_> = DEFAULTS
             .iter()
             .filter(|(name, definition, _)| {
-                !self.changes.contains_key(*name) && definition.eq_ignore_ascii_case(command)
+                self.change(name).is_none() && definition.eq_ignore_ascii_case(command)
             })
             .map(|(name, _, _)| *name)
             .collect();
         let mut added: Vec<_> = self
-            .changes
-            .values()
-            .flatten()
+            .additions()
             .filter(|a| a.definition.eq_ignore_ascii_case(command))
             .collect();
         added.sort_by_key(|a| a.revision);
@@ -224,10 +256,11 @@ impl Aliases {
 
     pub fn set(&mut self, name: String, definition: String) -> Alias<'_> {
         self.revision += 1;
-        let change = self.changes.entry(name.to_ascii_lowercase()).or_default();
+        let revision = self.revision;
+        let change = self.local().entry(name.to_ascii_lowercase()).or_default();
         change
             .insert(StoredAlias {
-                revision: self.revision,
+                revision,
                 name,
                 definition,
                 module: None,
@@ -238,10 +271,11 @@ impl Aliases {
     pub fn import(&mut self, module: &'static BuiltinModule) {
         for &(name, definition) in module.aliases {
             self.revision += 1;
-            self.changes.insert(
+            let revision = self.revision;
+            self.local().insert(
                 name.to_ascii_lowercase(),
                 Some(StoredAlias {
-                    revision: self.revision,
+                    revision,
                     name: name.to_owned(),
                     definition: definition.to_owned(),
                     module: Some(module),
@@ -264,14 +298,7 @@ impl Aliases {
 
     pub fn remove(&mut self, name: &str) {
         let key = name.to_ascii_lowercase();
-        if DEFAULTS
-            .binary_search_by_key(&key.as_str(), |entry| entry.0)
-            .is_ok()
-        {
-            self.changes.insert(key, None);
-        } else {
-            self.changes.remove(&key);
-        }
+        self.local().insert(key, None);
     }
 }
 

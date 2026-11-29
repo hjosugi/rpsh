@@ -2,7 +2,7 @@
 //! commands and methods with the same scope, output and error rules as a statement.
 use super::{
     Engine, EngineError, Variables, add_values, as_operator, bitwise_values, cast_in_scope,
-    compare_values, expansion_text, get_type, increment, index_value, invoke_member, invoke_static,
+    compare_values, expansion_text, get_type, index_value, invoke_member, invoke_static,
     join_values, lookup, mark_hashtable, member, negate_value, number_value, object_class,
     order_hashtable, regex_match, regex_replace, regex_split, static_member, subtract_values,
     type_full_name, type_is,
@@ -63,9 +63,13 @@ impl Engine {
                 };
                 Value::Type(ty.into())
             }
-            ExprKind::ScriptBlock { source, .. } => Value::ScriptBlock(
-                rpsh_runtime::ScriptBlock::new(source.as_str().into(), self.source_file.clone()),
-            ),
+            ExprKind::ScriptBlock { source, .. } => {
+                Value::ScriptBlock(rpsh_runtime::ScriptBlock::in_environment(
+                    source.as_str().into(),
+                    self.source_file.clone(),
+                    self.script_environment(),
+                ))
+            }
             ExprKind::Coalesce { left, right } => {
                 let value = self.eval_expression(left)?;
                 if value.is_null_like() {
@@ -149,6 +153,11 @@ impl Engine {
                 {
                     return Ok(get_type(&target));
                 }
+                if let Value::Module(module) = &target
+                    && name.eq_ignore_ascii_case("NewBoundScriptBlock")
+                {
+                    return self.bind_module_method(module, &values);
+                }
                 if let Value::ScriptBlock(block) = &target
                     && let Some(result) = self.script_method(block, name, &values, expr.span)
                 {
@@ -166,13 +175,7 @@ impl Engine {
                 UnaryOp::Increment
                 | UnaryOp::Decrement
                 | UnaryOp::PostIncrement
-                | UnaryOp::PostDecrement => increment(
-                    operand,
-                    &mut self.variables,
-                    !self.last_failed,
-                    *op,
-                    &self.functions,
-                )?,
+                | UnaryOp::PostDecrement => self.increment(operand, *op)?,
                 UnaryOp::Negate => negate_value(&self.eval_expression(operand)?)?,
                 UnaryOp::Bnot => ops::bnot(&self.eval_expression(operand)?)?,
                 UnaryOp::Not => ops::not(&self.eval_expression(operand)?),
@@ -195,6 +198,34 @@ impl Engine {
             }
         };
         Ok(result)
+    }
+
+    fn increment(&mut self, operand: &Expr, op: UnaryOp) -> Result<Value, EngineError> {
+        let ExprKind::Variable(name) = &operand.kind else {
+            return Err(RuntimeError::NotImplemented {
+                feature: "incrementing anything but a variable",
+            }
+            .into());
+        };
+        let old = lookup(name, &self.variables, !self.last_failed, &self.functions)
+            .unwrap_or(Value::Null);
+        if matches!(old, Value::String(_)) {
+            return Err(RuntimeError::NotImplemented {
+                feature: "incrementing a string",
+            }
+            .into());
+        }
+        let one = Value::Int32(1);
+        let updated = match op {
+            UnaryOp::Increment | UnaryOp::PostIncrement => ops::add(&old, &one)?,
+            UnaryOp::Decrement | UnaryOp::PostDecrement => ops::subtract(&old, &one)?,
+            _ => unreachable!("increment is called only for increment operators"),
+        };
+        self.assign_variable(name, updated.clone())?;
+        Ok(match op {
+            UnaryOp::PostIncrement | UnaryOp::PostDecrement => old,
+            _ => updated,
+        })
     }
 
     fn eval_operands(&mut self, expressions: &[Expr]) -> Result<Vec<Value>, EngineError> {

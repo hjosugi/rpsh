@@ -24,7 +24,7 @@ use std::fmt;
 use std::rc::Rc;
 
 pub use collection::{ArrayList, CollectionType, InputEnumerator, Sequence, TypedCollection};
-pub use script_block::ScriptBlock;
+pub use script_block::{ScriptBlock, ScriptEnvironment, ScriptModule};
 pub use string::PsString;
 
 /// A PowerShell value.
@@ -71,6 +71,8 @@ pub enum Value {
     NumberWithText(Rc<(Value, PsString)>),
     /// A script block literal.
     ScriptBlock(ScriptBlock),
+    /// The session identity exposed by a module-bound script block.
+    Module(ScriptModule),
     /// A PowerShell array. The `Rc` keeps `Value` 16 bytes.
     Array(Rc<Vec<Value>>),
     /// A covariant System.String[] containing strings and null references.
@@ -110,6 +112,7 @@ impl Value {
     pub fn base_value(&self) -> &Self {
         match self {
             Self::NumberWithText(number) => &number.0,
+            Self::Module(module) => module.info(),
             _ => self,
         }
     }
@@ -133,6 +136,7 @@ impl Value {
             Value::BigInteger(_) => "System.Numerics.BigInteger",
             Value::NumberWithText(number) => number.0.type_name(),
             Value::ScriptBlock(_) => "System.Management.Automation.ScriptBlock",
+            Value::Module(_) => ScriptModule::TYPE,
             Value::Array(_) => "System.Object[]",
             Value::StringArray(_) => "System.String[]",
             Value::ArrayList(_) => ArrayList::TYPE,
@@ -193,6 +197,7 @@ impl Value {
         match self {
             Self::String(text) => text.clone(),
             Self::ScriptBlock(block) => block.source().clone(),
+            Self::Module(module) => module.info().to_ps_string(),
             Self::NumberWithText(number) => number.1.clone(),
             Self::Char(unit) => PsString::from_units(vec![*unit]),
             Self::Array(_)
@@ -248,6 +253,7 @@ impl fmt::Display for Value {
             Value::NumberWithText(number) => fmt::Display::fmt(&number.1, f),
             Value::Double(value) => f.write_str(&format_double(*value)),
             Value::ScriptBlock(text) => fmt::Display::fmt(text, f),
+            Value::Module(module) => module.info().fmt(f),
             Value::InputEnumerator(_) => f.write_str(InputEnumerator::TYPE),
             Value::Array(_)
             | Value::StringArray(_)

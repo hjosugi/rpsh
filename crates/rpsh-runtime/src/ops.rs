@@ -448,6 +448,13 @@ fn compare_scalar(
     op: Comparison,
     case_sensitive: bool,
 ) -> Result<bool, RuntimeError> {
+    if let Value::Module(module) = left
+        && matches!(op, Comparison::Eq | Comparison::Ne)
+    {
+        return Ok(
+            matches!(right,Value::Module(other) if module==other) == matches!(op, Comparison::Eq)
+        );
+    }
     if let Value::ScriptBlock(block) = left
         && matches!(op, Comparison::Eq | Comparison::Ne)
     {
@@ -668,7 +675,8 @@ pub fn is_true(value: &Value) -> bool {
         | Value::Type(_)
         | Value::Decimal(_)
         | Value::BigInteger(_)
-        | Value::ScriptBlock(_) => true,
+        | Value::ScriptBlock(_)
+        | Value::Module(_) => true,
     }
 }
 

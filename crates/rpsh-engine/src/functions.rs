@@ -5,7 +5,7 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 
 #[derive(Debug, Default)]
-struct FunctionScope {
+pub(super) struct FunctionScope {
     entries: HashMap<String, FunctionDef>,
     script: bool,
 }
@@ -28,6 +28,7 @@ fn initial_functions() -> HashMap<String, FunctionDef> {
             filter: false,
             private: false,
             live_source: Default::default(),
+            environment: rpsh_runtime::ScriptEnvironment::Global,
         };
         HashMap::from([("exec".into(), function)])
     } else {
@@ -106,6 +107,17 @@ impl Functions {
 
     pub(super) fn contains_key(&self, name: &str) -> bool {
         self.resolve(name).is_some()
+    }
+
+    pub(super) fn module_scopes() -> Vec<FunctionScope> {
+        vec![FunctionScope {
+            script: true,
+            ..Default::default()
+        }]
+    }
+
+    pub(super) fn swap_scopes(&mut self, other: &mut Vec<FunctionScope>) {
+        std::mem::swap(&mut self.scopes, other);
     }
 
     pub(super) fn enter_scope(&mut self, script: bool) {
@@ -279,8 +291,11 @@ impl FunctionDef {
 
     fn source_reference(&self) -> &rpsh_runtime::ArrayList {
         self.live_source.get_or_init(|| {
-            let block =
-                rpsh_runtime::ScriptBlock::new(self.source.as_ref().into(), self.file.clone());
+            let block = rpsh_runtime::ScriptBlock::in_environment(
+                self.source.as_ref().into(),
+                self.file.clone(),
+                self.environment.clone(),
+            );
             rpsh_runtime::ArrayList::from_values(vec![Value::ScriptBlock(block)])
         })
     }
@@ -291,6 +306,7 @@ impl FunctionDef {
         let mut function = Self::from_script_block(block.syntax()?.clone());
         function.source = block.source().to_string_lossy().into();
         function.file = block.file().cloned();
+        function.environment = block.environment().clone();
         function.live_source =
             rpsh_runtime::ArrayList::from_values(vec![Value::ScriptBlock(block.clone())]).into();
         Ok(function)

@@ -35,6 +35,7 @@ pub(super) fn single_clause<'a>(
 pub(super) enum CallTarget<'a> {
     Name(Cow<'a, str>),
     Cmdlet(String),
+    ModuleName(rpsh_runtime::ScriptModule, String),
     Block(Box<ScriptCall>),
 }
 
@@ -129,6 +130,7 @@ impl FunctionDef {
             source: "".into(),
             file: None,
             live_source: Default::default(),
+            environment: rpsh_runtime::ScriptEnvironment::Unbound,
             private: false,
             parameters,
             block: std::rc::Rc::new(block.into()),
@@ -153,7 +155,20 @@ impl Engine {
         out: &mut dyn std::io::Write,
     ) -> Result<super::Flow, EngineError> {
         let function = &call.function;
-        let (positional, named) = self.function_arguments(arguments, function)?;
+        let bound = self.function_arguments(arguments, function)?;
+        self.in_script_environment(&function.environment, |engine| {
+            engine.call_bound_definition(call, bound, input, out)
+        })
+    }
+
+    fn call_bound_definition(
+        &mut self,
+        call: &ScriptCall,
+        (positional, named): super::BoundArguments,
+        input: Option<Vec<Value>>,
+        out: &mut dyn std::io::Write,
+    ) -> Result<Flow, EngineError> {
+        let function = &call.function;
         let child = call.operator == InvocationOperator::Ampersand;
         let mut local = if child {
             self.variables.child()
@@ -168,17 +183,17 @@ impl Engine {
         }
         let caller = std::mem::replace(&mut self.variables, local);
         let caller_trap = self.trap.take();
-        let aliases = child.then(|| {
+        if child {
             self.functions.enter_scope(call.path.is_some());
-            self.aliases.clone()
-        });
+            self.aliases.enter_scope();
+        }
         let caller_file = std::mem::replace(&mut self.source_file, function.file.clone());
         let flow = self
             .bind_parameters(&function.parameters, &positional, &named)
             .and_then(|()| self.execute_definition_body(function, input, out));
         self.source_file = caller_file;
-        if let Some(aliases) = aliases {
-            self.aliases = aliases;
+        if child {
+            self.aliases.leave_scope();
             self.functions.leave_scope();
             self.restore_variables(caller);
         } else {
@@ -442,6 +457,7 @@ impl Engine {
         &mut self,
         target: &Expr,
         operator: InvocationOperator,
+        arguments: &mut &[rpsh_syntax::CommandArgument],
     ) -> Result<CallTarget<'static>, EngineError> {
         let file = self.source_file.clone();
         let block = |statements| {
@@ -453,6 +469,49 @@ impl Engine {
             return Ok(block(script.as_ref().clone()));
         }
         let value = self.eval_expression(target)?;
+        if let Value::Module(module) = value {
+            let (first, rest) = arguments
+                .split_first()
+                .ok_or_else(|| RuntimeError::Script {
+                    id: "System.IndexOutOfRangeException",
+                    category: "OperationStopped: (:) [], IndexOutOfRangeException".into(),
+                    exception_type: "System.IndexOutOfRangeException",
+                    message: "Index was outside the bounds of the array.".into(),
+                })?;
+            *arguments = rest;
+            let first = self.prepare_arguments(std::slice::from_ref(first))?;
+            let value = match first.for_binding().next() {
+                Some(super::CallArgument::Positional(value)) => value,
+                Some(super::CallArgument::Parameter { text, .. }) => Value::String(text.into()),
+                None => Value::Null,
+            };
+            let env = rpsh_runtime::ScriptEnvironment::Module(module.clone());
+            if let Value::ScriptBlock(block) = value {
+                let function = FunctionDef::from_block_value(&block.bind(env))?;
+                return Ok(CallTarget::Block(Box::new(ScriptCall::new(
+                    function, operator,
+                ))));
+            }
+            let name = value.to_string();
+            if name.is_empty() {
+                return Err(RuntimeError::Script {
+                    id: "BadExpression",
+                    category: "InvalidOperation: (:) [], RuntimeException".into(),
+                    exception_type: "System.Management.Automation.RuntimeException",
+                    message: rpsh_messages::format(
+                        "ParserStrings/BadExpression",
+                        &[operator.symbol()],
+                    ),
+                }
+                .into());
+            }
+            let target = self
+                .in_script_environment(&env, |engine| engine.named_target(name.into(), operator))?;
+            return Ok(match target {
+                CallTarget::Name(name) => CallTarget::ModuleName(module, name.into_owned()),
+                other => other,
+            });
+        }
         if let Value::ScriptBlock(source) = &value {
             return Ok(CallTarget::Block(Box::new(ScriptCall::new(
                 FunctionDef::from_block_value(source)?,
@@ -518,10 +577,11 @@ impl Engine {
                 operator,
                 target,
                 arguments,
-            } => StageCommand::Call(
-                self.call_target(target, *operator)?,
-                self.prepare_arguments(arguments)?,
-            ),
+            } => {
+                let mut source = arguments.as_slice();
+                let call = self.call_target(target, *operator, &mut source)?;
+                StageCommand::Call(call, self.prepare_arguments(source)?)
+            }
             PipelineCommand::Redirected { .. } => {
                 return Err(RuntimeError::NotImplemented {
                     feature: "nested redirections",
@@ -549,6 +609,11 @@ impl Engine {
             StageCommand::Call(CallTarget::Name(name), arguments) => {
                 self.run_command(name, arguments, &input, has_upstream, output)
             }
+            StageCommand::Call(CallTarget::ModuleName(module, name), arguments) => self
+                .in_script_environment(
+                    &rpsh_runtime::ScriptEnvironment::Module(module.clone()),
+                    |engine| engine.run_command(name, arguments, &input, has_upstream, output),
+                ),
             StageCommand::Call(CallTarget::Cmdlet(name), arguments) => {
                 self.cmdlet_output(name, arguments, has_upstream.then_some(input.as_slice()))
             }

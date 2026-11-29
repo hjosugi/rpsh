@@ -81,6 +81,18 @@ pub(super) fn make(name: &str, value: Value, local: bool) -> Value {
     Value::object(fields)
 }
 
+pub(super) fn with_options(name: &str, value: Value, label: &str, bits: i32) -> Value {
+    let mut object = make(name, value, false);
+    if let Value::Object(fields) = &mut object
+        && let Some((_, slot)) = std::rc::Rc::make_mut(fields)
+            .iter_mut()
+            .find(|(k, _)| k == "Options")
+    {
+        *slot = errors::enum_number(OPTIONS.ty, label, bits);
+    }
+    object
+}
+
 fn storage(object: &Value) -> Option<&ArrayList> {
     let Value::Object(fields) = object else {
         return None;

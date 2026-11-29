@@ -13,6 +13,7 @@
 
 mod aliases;
 mod array_list;
+mod closure;
 mod cmdlet;
 mod command_arguments;
 mod content;
@@ -78,6 +79,8 @@ pub struct Engine {
     variables: Variables,
     statement_span: Option<rpsh_syntax::Span>,
     source_file: Option<PsString>,
+    active_module: Option<rpsh_runtime::ScriptModule>,
+    suspended_global: Option<Box<closure::Frames>>,
     help_topics: Option<Box<help::topics::Cache>>,
     functions: functions::Functions,
     last_failed: bool,
@@ -277,6 +280,7 @@ struct FunctionDef {
     name: String,
     source: std::rc::Rc<str>,
     file: Option<PsString>,
+    environment: rpsh_runtime::ScriptEnvironment,
     live_source: std::cell::OnceCell<rpsh_runtime::ArrayList>,
     parameters: Vec<Parameter>,
     block: std::rc::Rc<std::cell::OnceCell<ScriptBlockAst>>,
@@ -804,6 +808,7 @@ impl Engine {
                     name: name.clone(),
                     source: definition.as_str().into(),
                     file: self.source_file.clone(),
+                    environment: self.script_environment(),
                     live_source: Default::default(),
                     parameters: parameters.clone(),
                     block: std::rc::Rc::new(block.as_ref().clone().into()),
@@ -919,9 +924,8 @@ impl Engine {
             } => {
                 let value = self.eval_expression(collection)?;
                 let mut items = input::Iteration::new(value);
-                let key = strip_scope(name).to_owned();
                 while let Some(item) = items.next_value()? {
-                    self.variables.insert(key.clone(), item);
+                    self.assign_variable(name, item)?;
                     match self.exec_block(body, out)? {
                         Flow::Normal => {}
                         Flow::Break(None) => break,
@@ -1465,10 +1469,15 @@ impl Engine {
             },
         ] = commands
         {
-            let target = self.call_target(target, *operator)?;
-            let args = self.prepare_arguments(arguments)?;
+            let mut source = arguments.as_slice();
+            let target = self.call_target(target, *operator, &mut source)?;
+            let args = self.prepare_arguments(source)?;
             return match target {
                 CallTarget::Name(name) => self.call_function(&name, &args, out),
+                CallTarget::ModuleName(module, name) => self.in_script_environment(
+                    &rpsh_runtime::ScriptEnvironment::Module(module),
+                    |engine| engine.call_function(&name, &args, out),
+                ),
                 CallTarget::Block(call) => self.call_definition(&call, &args, None, out),
                 CallTarget::Cmdlet(name) => {
                     if name.eq_ignore_ascii_case("Switch-Process") {
@@ -4025,20 +4034,12 @@ impl Engine {
                         } else {
                             "None"
                         };
-                        let mut variable = ps_variable::make("Error", value, false);
-                        if options == "Constant"
-                            && let Value::Object(fields) = &mut variable
-                            && let Some((_, slot)) = std::rc::Rc::make_mut(fields)
-                                .iter_mut()
-                                .find(|(k, _)| k == "Options")
-                        {
-                            *slot = errors::enum_number(
-                                "System.Management.Automation.ScopedItemOptions",
-                                "Constant",
-                                2,
-                            );
-                        }
-                        return variable;
+                        return ps_variable::with_options(
+                            "Error",
+                            value,
+                            options,
+                            if options == "Constant" { 2 } else { 0 },
+                        );
                     }
                     let value = lookup(name, &self.variables, !self.last_failed, &self.functions)
                         .unwrap_or(Value::Null);
@@ -6042,37 +6043,6 @@ enum Flow {
     Exit(i32),
 }
 
-fn increment(
-    operand: &Expr,
-    variables: &mut Variables,
-    last_success: bool,
-    op: UnaryOp,
-    functions: &functions::Functions,
-) -> Result<Value, RuntimeError> {
-    let ExprKind::Variable(name) = &operand.kind else {
-        return Err(RuntimeError::NotImplemented {
-            feature: "incrementing anything but a variable",
-        });
-    };
-    let old = lookup(name, variables, last_success, functions).unwrap_or(Value::Null);
-    if matches!(old, Value::String(_)) {
-        return Err(RuntimeError::NotImplemented {
-            feature: "incrementing a string",
-        });
-    }
-    let one = Value::Int32(1);
-    let updated = match op {
-        UnaryOp::Increment | UnaryOp::PostIncrement => ops::add(&old, &one)?,
-        UnaryOp::Decrement | UnaryOp::PostDecrement => ops::subtract(&old, &one)?,
-        _ => unreachable!("increment is called only for increment operators"),
-    };
-    variables.insert(strip_scope(name).to_owned(), updated.clone());
-    Ok(match op {
-        UnaryOp::PostIncrement | UnaryOp::PostDecrement => old,
-        _ => updated,
-    })
-}
-
 fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
     if let Some(text) = extended_string(target) {
         return index_value(&Value::String(text.clone()), index);
@@ -6624,6 +6594,9 @@ fn object_class(entries: &[(String, Value)]) -> Option<String> {
 }
 
 fn hidden_type(value: &Value) -> Option<String> {
+    if matches!(value, Value::Module(_)) {
+        return Some(rpsh_runtime::ScriptModule::TYPE.into());
+    }
     let Value::Object(entries) = value else {
         return None;
     };
@@ -7942,6 +7915,10 @@ fn type_full_name(name: &str) -> String {
     match name.to_ascii_lowercase().as_str() {
         name if ps_variable::is_type(name) => ps_variable::TYPE.into(),
         name if ps_variable::is_list(name) => metadata::VARIABLE_LIST.full_name.into(),
+        "psmoduleinfo"
+        | "management.automation.psmoduleinfo"
+        | "system.management.automation.psmoduleinfo" => rpsh_runtime::ScriptModule::TYPE.into(),
+        "void" | "system.void" => "System.Void".to_owned(),
         "object" => "System.Object".to_owned(),
         "scriptblock" | "system.management.automation.scriptblock" => {
             script_methods::TYPE.to_owned()
@@ -8573,6 +8550,9 @@ fn invoke_static(
                 && (a.is_null_like() || b.is_null_like()) =>
         {
             Ok(Value::Bool(a.is_null_like() && b.is_null_like()))
+        }
+        ("object", "referenceequals") if let [Value::Module(a), Value::Module(b)] = arguments => {
+            Ok(Value::Bool(a == b))
         }
         ("object", "referenceequals") if let [Value::Object(a), Value::Object(b)] = arguments => {
             Ok(Value::Bool(std::rc::Rc::ptr_eq(a, b)))
@@ -9222,6 +9202,7 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
             preferences::argument_cast(&value)
         }
         "collections.arraylist" | "system.collections.arraylist" => array_list::cast(value),
+        "void" | "system.void" => Ok(Value::AutomationNull),
         "scriptblock" | "system.management.automation.scriptblock" => script_methods::cast(value),
         kind if ps_variable::is_type(kind) => ps_variable::cast(value),
         kind if ps_variable::is_list(kind) => ps_variable::list_cast(&value),
@@ -10162,10 +10143,16 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
     {
         return Ok(value.clone());
     }
-    if let Value::ScriptBlock(block) = value
-        && name.eq_ignore_ascii_case("File")
-    {
-        return Ok(block.file().cloned().map_or(Value::Null, Value::String));
+    if let Value::ScriptBlock(block) = value {
+        if name.eq_ignore_ascii_case("File") {
+            return Ok(block.file().cloned().map_or(Value::Null, Value::String));
+        }
+        if name.eq_ignore_ascii_case("Module") {
+            return Ok(match block.environment() {
+                rpsh_runtime::ScriptEnvironment::Module(m) => Value::Module(m.clone()),
+                _ => Value::Null,
+            });
+        }
     }
     if let Some(location) = script_methods::location(value, name) {
         return Ok(location);

@@ -107,6 +107,7 @@ lang/psvariable-objects
 lang/scopes
 lang/scriptblock
 lang/scriptblock-clean-errors
+lang/scriptblock-closures
 lang/scriptblock-context
 lang/scriptblock-file-phases
 lang/scriptblock-invoke

@@ -23,6 +23,19 @@ struct InjectedVariable {
 }
 
 impl Binding {
+    fn object(&self) -> Option<&Value> {
+        match self {
+            Self::Plain(_) => None,
+            Self::Observed(obj) => Some(obj),
+            Self::Injected(slot) => Some(&slot.object),
+        }
+    }
+    fn private(&self) -> bool {
+        self.object().is_some_and(|o| {
+            super::member(o, "Options")
+                .is_ok_and(|v| v.to_string().split(", ").any(|option| option == "Private"))
+        })
+    }
     fn value(&self) -> Value {
         match self {
             Self::Plain(v) => v.clone(),
@@ -172,6 +185,53 @@ pub(super) struct Variables {
 }
 
 impl Variables {
+    pub(super) fn capture_module(&self) -> Self {
+        let mut module = Self {
+            parents: vec![Scope::default()],
+            script_scope: 1,
+            nested: true,
+            ..Default::default()
+        };
+        for (name, binding) in self.entries.iter() {
+            if name.starts_with("env:")
+                || name.starts_with("__enum::")
+                || [
+                    "args",
+                    "_",
+                    "PSItem",
+                    "input",
+                    "this",
+                    "PSBoundParameters",
+                    "MyInvocation",
+                    "PSCmdlet",
+                    "PSCommandPath",
+                    "PSScriptRoot",
+                ]
+                .iter()
+                .any(|v| v.eq_ignore_ascii_case(name))
+            {
+                continue;
+            }
+            let object = binding.object();
+            if object
+                .is_some_and(|o| super::member(o, "Options").is_ok_and(|v| v.to_string() != "None"))
+            {
+                continue;
+            }
+            module
+                .entries
+                .insert(name.clone(), Binding::Plain(binding.value()));
+        }
+        module
+    }
+
+    /// The global variable frame and error history are shared across module
+    /// sessions; each session keeps its complete stack of suspended local scopes.
+    pub(super) fn swap_global(&mut self, other: &mut Self) {
+        std::mem::swap(self.frame_mut(0), other.frame_mut(0));
+        std::mem::swap(&mut self.errors, &mut other.errors);
+    }
+
     pub(super) fn child(&self) -> Self {
         let mut child = self.clone();
         child.parents.push(std::mem::take(&mut child.entries));
@@ -200,7 +260,9 @@ impl Variables {
         if self.entries.binding(key).is_some() {
             Some(self.parents.len())
         } else {
-            self.parents.iter().rposition(|p| p.binding(key).is_some())
+            self.parents
+                .iter()
+                .rposition(|p| p.binding(key).is_some_and(|s| !s.private()))
         }
     }
 
@@ -214,7 +276,12 @@ impl Variables {
     pub(super) fn get(&self, key: &str) -> Option<Value> {
         self.entries
             .binding(key)
-            .or_else(|| self.parents.iter().rev().find_map(|p| p.binding(key)))
+            .or_else(|| {
+                self.parents
+                    .iter()
+                    .rev()
+                    .find_map(|p| p.binding(key).filter(|s| !s.private()))
+            })
             .map(Binding::value)
     }
 
@@ -224,7 +291,11 @@ impl Variables {
 
     pub(super) fn get_scoped(&self, name: &str, key: &str) -> Option<Value> {
         match self.scope(name) {
-            Some(i) => self.frame(i).binding(key).map(Binding::value),
+            Some(i) => self
+                .frame(i)
+                .binding(key)
+                .filter(|s| i == self.parents.len() || !s.private())
+                .map(Binding::value),
             None => self.get(key),
         }
     }
@@ -272,7 +343,17 @@ impl Variables {
 
     pub(super) fn insert_scoped(&mut self, name: &str, key: String, value: Value) -> Option<Value> {
         let i = self.scope(name).unwrap_or(self.parents.len());
-        self.frame_mut(i).put(key, value)
+        let frame = self.frame_mut(i);
+        if name
+            .split_once(':')
+            .is_some_and(|(p, _)| p.eq_ignore_ascii_case("private"))
+            && frame.binding(&key).is_none()
+        {
+            let obj = ps_variable::with_options(&key, value, "Private", 4);
+            frame.insert(key, Binding::Observed(obj));
+            return None;
+        }
+        frame.put(key, value)
     }
 
     pub(super) fn remove(&mut self, key: &str) -> Option<Value> {
@@ -302,10 +383,11 @@ impl Variables {
                     .rev()
                     .flat_map(move |(i, scope)| {
                         scope.keys().filter(move |key| {
-                            self.entries.binding(key).is_none()
+                            scope.binding(key).is_some_and(|s| !s.private())
+                                && self.entries.binding(key).is_none()
                                 && self.parents[i + 1..]
                                     .iter()
-                                    .all(|p| p.binding(key).is_none())
+                                    .all(|p| p.binding(key).is_none_or(Binding::private))
                         })
                     }),
             )

@@ -183,6 +183,13 @@ impl Engine {
         values: &[Value],
         span: Span,
     ) -> Option<Result<Value, EngineError>> {
+        if name.eq_ignore_ascii_case("GetNewClosure") {
+            return Some(if values.is_empty() {
+                Ok(self.new_closure(block))
+            } else {
+                Err(method_error::overload_error("GetNewClosure", values.len()).into())
+            });
+        }
         let method = if name.eq_ignore_ascii_case("Invoke") {
             "Invoke"
         } else if name.eq_ignore_ascii_case("InvokeReturnAsIs") {
@@ -199,7 +206,11 @@ impl Engine {
         } else {
             return None;
         };
-        Some(self.invoke_script_method(block, method, values, span))
+        let path = self.variables.get("PSCommandPath").unwrap_or(Value::Null);
+        let caller = invocation_info(&path, self.statement_span.unwrap_or(span));
+        Some(self.in_script_environment(block.environment(), |engine| {
+            engine.invoke_script_method(block, method, values, caller)
+        }))
     }
 
     fn invoke_script_method(
@@ -207,7 +218,7 @@ impl Engine {
         block: &ScriptBlock,
         method: &str,
         values: &[Value],
-        span: Span,
+        invocation: Value,
     ) -> Result<Value, EngineError> {
         let context = if method == "InvokeWithContext" {
             Some(super::invoke_context::Context::bind(values)?)
@@ -272,11 +283,7 @@ impl Engine {
             }
             definitions = context.functions;
         }
-        let path = self.variables.get("PSCommandPath").unwrap_or(Value::Null);
-        local.insert(
-            "MyInvocation".into(),
-            invocation_info(&path, self.statement_span.unwrap_or(span)),
-        );
+        local.insert("MyInvocation".into(), invocation);
         if local.get("input").is_none() {
             local.insert(
                 "input".into(),
@@ -295,7 +302,7 @@ impl Engine {
         for function in definitions {
             self.functions.insert(function);
         }
-        let aliases = self.aliases.clone();
+        self.aliases.enter_scope();
         let trap = self.trap.take();
         let outer = self.capture.replace(Vec::new());
         let output = (|| {
@@ -314,7 +321,7 @@ impl Engine {
         let records = self.capture.take().unwrap_or_default();
         self.capture = outer;
         self.trap = trap;
-        self.aliases = aliases;
+        self.aliases.leave_scope();
         self.functions.leave_scope();
         self.restore_variables(caller);
         self.source_file = caller_file;
