@@ -3608,6 +3608,25 @@ impl Engine {
             "out-host" | "out-default" => Ok(Some(input.to_vec())),
             "join-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
+                let input_object = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map(|(_, value)| value);
+                if input_object.is_some() && !input.is_empty() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Join-String with pipeline and -InputObject",
+                    }
+                    .into());
+                }
+                let items: Vec<Value> = if !input.is_empty() {
+                    input.to_vec()
+                } else if let Some(value) = input_object {
+                    value
+                        .sequence()
+                        .map_or_else(|| vec![value.clone()], |items| items.to_vec())
+                } else {
+                    Vec::new()
+                };
                 let separator = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("separator"))
@@ -3615,7 +3634,14 @@ impl Engine {
                 let property = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                    .map(|(_, value)| value.to_string());
+                    .map(|(_, value)| value.clone());
+                if matches!(property, Some(Value::ScriptBlock(_))) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Join-String -Property with a script block",
+                    }
+                    .into());
+                }
+                let property = property.map(|value| value.to_string());
                 let double_quote = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("doublequote") && ops::is_true(value)
                 });
@@ -3634,7 +3660,7 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("formatstring"))
                     .map(|(_, value)| value.to_string());
-                let values: Vec<String> = input
+                let values: Vec<String> = items
                     .iter()
                     .map(|item| match &property {
                         Some(property) => member(item, property)

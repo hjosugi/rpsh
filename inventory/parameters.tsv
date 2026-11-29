@@ -1490,14 +1490,14 @@ Invoke-WebRequest	UseBasicParsing	System.Management.Automation.SwitchParameter	*
 Invoke-WebRequest	UseDefaultCredentials	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Invoke-WebRequest	UserAgent	System.String	*		linux-x64	todo
 Invoke-WebRequest	WebSession	Microsoft.PowerShell.Commands.WebRequestSession	*		linux-x64	todo
-Join-String	DoubleQuote	System.Management.Automation.SwitchParameter	DoubleQuote		linux-x64	todo
-Join-String	FormatString	System.String	Format		linux-x64	todo
-Join-String	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	todo
-Join-String	OutputPrefix	System.String	*	op	linux-x64	todo
-Join-String	OutputSuffix	System.String	*	os	linux-x64	todo
-Join-String	Property	Microsoft.PowerShell.Commands.PSPropertyExpression	*		linux-x64	todo
-Join-String	Separator	System.String	*		linux-x64	todo
-Join-String	SingleQuote	System.Management.Automation.SwitchParameter	SingleQuote		linux-x64	todo
+Join-String	DoubleQuote	System.Management.Automation.SwitchParameter	DoubleQuote		linux-x64	done
+Join-String	FormatString	System.String	Format		linux-x64	done
+Join-String	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	done
+Join-String	OutputPrefix	System.String	*	op	linux-x64	done
+Join-String	OutputSuffix	System.String	*	os	linux-x64	done
+Join-String	Property	Microsoft.PowerShell.Commands.PSPropertyExpression	*		linux-x64	partial
+Join-String	Separator	System.String	*		linux-x64	done
+Join-String	SingleQuote	System.Management.Automation.SwitchParameter	SingleQuote		linux-x64	done
 Join-String	UseCulture	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Measure-Command	Expression	System.Management.Automation.ScriptBlock	*		linux-x64	done
 Measure-Command	InputObject	System.Management.Automation.PSObject	*		linux-x64	done

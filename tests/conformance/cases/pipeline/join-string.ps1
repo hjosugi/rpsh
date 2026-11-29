@@ -5,3 +5,8 @@
 'a', 'b' | Join-String -Separator ',' -SingleQuote
 '1', '2' | Join-String -Separator ',' -OutputPrefix '[' -OutputSuffix ']'
 'a', 'b' | Join-String -FormatString '<{0}>' -Separator ','
+# InputObject supplies the values when the pipeline is empty.
+Join-String -InputObject 1, 2, 3
+Join-String -InputObject 1, 2, 3 -Separator ','
+Join-String -InputObject 1, 2 -OutputPrefix '[' -OutputSuffix ']'
+Join-String -InputObject (1, 2), (3, 4)
