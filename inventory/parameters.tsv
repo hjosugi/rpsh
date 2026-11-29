@@ -1530,7 +1530,7 @@ New-Object	ArgumentList	System.Object[]	Net	Args	linux-x64	todo
 New-Object	Property	System.Collections.IDictionary	*		linux-x64	todo
 New-Object	Strict	System.Management.Automation.SwitchParameter	Com		linux-x64	todo
 New-Object	TypeName	System.String	Net		linux-x64	todo
-New-TemporaryDirectory	Prefix	System.String	*		linux-x64	todo
+New-TemporaryDirectory	Prefix	System.String	*		linux-x64	done
 New-TimeSpan	Days	System.Int32	Time		linux-x64	todo
 New-TimeSpan	End	System.DateTime	Date		linux-x64	todo
 New-TimeSpan	Hours	System.Int32	Time		linux-x64	todo

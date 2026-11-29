@@ -2418,6 +2418,29 @@ impl Engine {
                     Ok(Some(vec![timespan_value((seconds as i64) * 10_000_000)]))
                 }
             }
+            "new-temporarydirectory" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let prefix = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("prefix"))
+                    .map_or_else(String::new, |(_, value)| value.to_string());
+                let directory = std::env::temp_dir();
+                let _ = std::fs::create_dir_all(&directory);
+                for _ in 0..16 {
+                    let path = directory.join(format!("{prefix}{}", random_suffix(6)));
+                    match std::fs::create_dir(&path) {
+                        Ok(()) => {
+                            return Ok(Some(vec![item_value(&path.to_string_lossy())]));
+                        }
+                        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                        Err(_) => break,
+                    }
+                }
+                Err(RuntimeError::NotImplemented {
+                    feature: "New-TemporaryDirectory cannot create a directory here",
+                }
+                .into())
+            }
             "new-temporaryfile" => {
                 let directory = std::env::temp_dir();
                 let _ = std::fs::create_dir_all(&directory);
@@ -7692,6 +7715,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Move-Item",
     "New-Guid",
     "New-Item",
+    "New-TemporaryDirectory",
     "New-TemporaryFile",
     "Out-File",
     "Out-Null",

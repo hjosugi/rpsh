@@ -30,6 +30,7 @@ cmdlets/locations
 cmdlets/named-paths
 cmdlets/new-guid
 cmdlets/new-object
+cmdlets/new-temporarydirectory
 cmdlets/new-temporaryfile
 cmdlets/path-ops
 cmdlets/providers

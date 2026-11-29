@@ -207,7 +207,7 @@ Microsoft.PowerShell.Utility	New-Alias	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Event	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Guid	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	New-Object	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	New-TemporaryDirectory	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	New-TemporaryDirectory	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	New-TemporaryFile	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	New-TimeSpan	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Variable	Cmdlet	linux-x64	todo
