@@ -5264,6 +5264,85 @@ impl Engine {
                 }
                 Ok(Some(Vec::new()))
             }
+            "new-alias" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let name = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("name"))
+                    .map(|(_, value)| value.to_string())
+                    .or_else(|| positional.first().map(ToString::to_string));
+                let value = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("value"))
+                    .map(|(_, value)| value.to_string())
+                    .or_else(|| positional.get(1).map(ToString::to_string));
+                let (Some(name), Some(value)) = (name, value) else {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-Alias without a name and value",
+                    }
+                    .into());
+                };
+                if named.iter().any(|(name, _)| {
+                    name.eq_ignore_ascii_case("description")
+                        || name.eq_ignore_ascii_case("option")
+                        || name.eq_ignore_ascii_case("scope")
+                }) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-Alias description, options and scope",
+                    }
+                    .into());
+                }
+                let force = named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("force") && ops::is_true(value));
+                if !force && self.aliases.get(&name).is_some() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-Alias for an existing alias without -Force",
+                    }
+                    .into());
+                }
+                let alias = self.aliases.set(name, value).value();
+                let pass_thru = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("passthru") && ops::is_true(value)
+                });
+                Ok(Some(if pass_thru { vec![alias] } else { Vec::new() }))
+            }
+            "remove-alias" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let names = if let Some((_, value)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("name"))
+                {
+                    flatten_value(value.clone())
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                } else {
+                    positional.iter().map(ToString::to_string).collect()
+                };
+                if names.is_empty() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Remove-Alias without a name",
+                    }
+                    .into());
+                }
+                let force = named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("force") && ops::is_true(value));
+                for name in names {
+                    if self.aliases.get(&name).is_none() {
+                        if force {
+                            continue;
+                        }
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Remove-Alias of a missing alias",
+                        }
+                        .into());
+                    }
+                    self.aliases.remove(&name);
+                }
+                Ok(Some(Vec::new()))
+            }
             "get-command" => self.get_command(arguments).map(Some),
             "get-help" => self.get_help(arguments, pipeline).map(Some),
             "get-unique" => {
@@ -7793,6 +7872,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Measure-Command",
     "Measure-Object",
     "Move-Item",
+    "New-Alias",
     "New-Guid",
     "New-Item",
     "New-TemporaryDirectory",
@@ -7800,6 +7880,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Out-File",
     "Out-Null",
     "Out-String",
+    "Remove-Alias",
     "Remove-Item",
     "Remove-Variable",
     "Select-Object",

@@ -1514,12 +1514,12 @@ Measure-Object	StandardDeviation	System.Management.Automation.SwitchParameter	Ge
 Measure-Object	Sum	System.Management.Automation.SwitchParameter	GenericMeasure		linux-x64	todo
 Measure-Object	Word	System.Management.Automation.SwitchParameter	TextMeasure		linux-x64	todo
 New-Alias	Description	System.String	*		linux-x64	todo
-New-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-New-Alias	Name	System.String	*		linux-x64	todo
+New-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	done
+New-Alias	Name	System.String	*		linux-x64	done
 New-Alias	Option	System.Management.Automation.ScopedItemOptions	*		linux-x64	todo
-New-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+New-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	done
 New-Alias	Scope	System.String	*		linux-x64	todo
-New-Alias	Value	System.String	*		linux-x64	todo
+New-Alias	Value	System.String	*		linux-x64	done
 New-Event	EventArguments	System.Management.Automation.PSObject[]	*		linux-x64	todo
 New-Event	MessageData	System.Management.Automation.PSObject	*		linux-x64	todo
 New-Event	Sender	System.Management.Automation.PSObject	*		linux-x64	todo
@@ -1576,8 +1576,8 @@ Register-ObjectEvent	MaxTriggerCount	System.Int32	*		linux-x64	todo
 Register-ObjectEvent	MessageData	System.Management.Automation.PSObject	*		linux-x64	todo
 Register-ObjectEvent	SourceIdentifier	System.String	*		linux-x64	todo
 Register-ObjectEvent	SupportEvent	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Remove-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Remove-Alias	Name	System.String[]	*		linux-x64	todo
+Remove-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Remove-Alias	Name	System.String[]	*		linux-x64	done
 Remove-Alias	Scope	System.String	*		linux-x64	todo
 Remove-Event	EventIdentifier	System.Int32	ByIdentifier		linux-x64	todo
 Remove-Event	SourceIdentifier	System.String	BySource		linux-x64	todo

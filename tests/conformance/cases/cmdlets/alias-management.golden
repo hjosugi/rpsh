@@ -1,0 +1,10 @@
+rpsh-golden-v2
+exit=0
+rpsh-test
+Get-Date
+System.Management.Automation.AliasInfo
+False
+System.Management.Automation.AliasInfo
+rpsh-pass
+Get-Verb
+Get-Verb
