@@ -5877,37 +5877,43 @@ impl Engine {
                         }
                         names = expanded;
                     }
-                    items = items
-                        .into_iter()
-                        .filter_map(|item| {
-                            if expand.is_some() {
-                                names.first().and_then(|name| {
-                                    member(&item, &name.to_string())
-                                        .ok()
-                                        .filter(|value| !value.is_null_like())
-                                })
-                            } else if names.iter().any(|name| name.to_string() == "*") {
-                                match &item {
-                                    Value::Object(entries) => Some(Value::object(
-                                        visible_entries(entries)
-                                            .into_iter()
-                                            .map(|(name, value)| (name.clone(), value.clone()))
-                                            .collect(),
-                                    )),
-                                    _ => Some(item),
-                                }
-                            } else {
-                                let mut entries = Vec::new();
-                                for name in &names {
+                    let mut projected = Vec::new();
+                    for item in items {
+                        if expand.is_some() {
+                            if let Some(value) = names.first().and_then(|name| {
+                                member(&item, &name.to_string())
+                                    .ok()
+                                    .filter(|value| !value.is_null_like())
+                            }) {
+                                projected.push(value);
+                            }
+                        } else if names.iter().any(|name| name.to_string() == "*") {
+                            projected.push(match &item {
+                                Value::Object(entries) => Value::object(
+                                    visible_entries(entries)
+                                        .into_iter()
+                                        .map(|(name, value)| (name.clone(), value.clone()))
+                                        .collect(),
+                                ),
+                                _ => item,
+                            });
+                        } else {
+                            let mut entries = Vec::new();
+                            for name in &names {
+                                if let Some((key, block)) = calculated_property(name) {
+                                    let value = calculated_property_value(self, &block, &item)?;
+                                    entries.push((key, value));
+                                } else {
                                     let key = name.to_string();
                                     if let Ok(value) = member(&item, &key) {
                                         entries.push((key, value));
                                     }
                                 }
-                                Some(Value::object(entries))
                             }
-                        })
-                        .collect();
+                            projected.push(Value::object(entries));
+                        }
+                    }
+                    items = projected;
                 }
                 if unique {
                     let mut seen: Vec<String> = Vec::new();
@@ -7195,6 +7201,41 @@ fn expand_property_value(input: &[Value], property: Option<Value>) -> Option<Val
     } else {
         Some(Value::array(expanded))
     }
+}
+
+fn calculated_property(value: &Value) -> Option<(String, rpsh_runtime::ScriptBlock)> {
+    let Value::Object(entries) = value else {
+        return None;
+    };
+    let field = |names: &[&str]| {
+        entries
+            .iter()
+            .find(|(key, _)| names.iter().any(|name| key.eq_ignore_ascii_case(name)))
+            .map(|(_, value)| value)
+    };
+    let name = field(&["Name", "n"])?.to_string();
+    let Value::ScriptBlock(block) = field(&["Expression", "e"])? else {
+        return None;
+    };
+    Some((name, block.clone()))
+}
+
+fn calculated_property_value(
+    engine: &mut Engine,
+    block: &rpsh_runtime::ScriptBlock,
+    item: &Value,
+) -> Result<Value, EngineError> {
+    let ast = block.syntax().map_err(|_| RuntimeError::NotImplemented {
+        feature: "Select-Object calculated property source",
+    })?;
+    let body = invocation::single_clause(ast, "Select-Object")?;
+    let outputs =
+        engine.foreach_blocks(None, Some(body), None, Some(std::slice::from_ref(item)))?;
+    Ok(match outputs.len() {
+        0 => Value::Null,
+        1 => outputs.into_iter().next().unwrap(),
+        _ => Value::array(outputs),
+    })
 }
 
 fn format_table_properties(value: &Value) -> Vec<String> {
