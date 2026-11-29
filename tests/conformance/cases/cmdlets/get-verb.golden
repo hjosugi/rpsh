@@ -7,6 +7,19 @@ a
 Common
 Adds a resource to a container, or attaches an item to another item
 
+Verb AliasPrefix Group  Description
+---- ----------- -----  -----------
+Add  a           Common Adds a resource to a container, or attaches an item to another item
+
+
+
+Verb  AliasPrefix Group  Description
+----  ----------- -----  -----------
+Add   a           Common Adds a resource to a container, or attaches an item to another item
+Clear cl          Common Removes all the resources from a container but does not delete the container
+
+
+
 Verb        : Add
 AliasPrefix : a
 Group       : Common

@@ -6,6 +6,8 @@
 (Get-Verb Add).AliasPrefix
 (Get-Verb Add).Group
 (Get-Verb Add).Description
+Get-Verb Add | Out-String
+Get-Verb Add, Clear | Out-String
 Get-Verb Add | Format-List | Out-String
 (Get-Verb -Group Security | Select-Object -Property Verb).Verb -join ','
 (Get-Verb -Verb 'A*').Verb -join ','

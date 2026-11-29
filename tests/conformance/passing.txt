@@ -27,6 +27,7 @@ cmdlets/json
 cmdlets/json-pretty
 cmdlets/locations
 cmdlets/named-paths
+cmdlets/new-guid
 cmdlets/new-object
 cmdlets/path-ops
 cmdlets/providers

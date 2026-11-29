@@ -2358,6 +2358,40 @@ impl Engine {
                 }
                 Ok(Some(outputs))
             }
+            "new-guid" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let empty = named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("empty") && ops::is_true(value));
+                let input_value = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map(|(_, value)| value)
+                    .or_else(|| positional.first());
+                let text = if empty {
+                    "00000000-0000-0000-0000-000000000000".to_owned()
+                } else if let Some(value) = input_value {
+                    let text = value.to_string();
+                    parse_guid_text(&text).ok_or_else(|| {
+                        let message = "Unrecognized Guid format.".to_owned();
+                        let record = error_record(
+                            "UnrecognizedGuidFormat,Microsoft.PowerShell.Commands.NewGuidCommand",
+                            "InvalidArgument: (:) [New-Guid], ParameterBindingException",
+                            "System.Management.Automation.ParameterBindingException",
+                            &message,
+                            &message,
+                        );
+                        EngineError::Script(errors::ScriptException::new(record))
+                    })?
+                } else {
+                    new_guid_v7()
+                };
+                Ok(Some(vec![Value::object(vec![
+                    ("__TypeName".to_owned(), Value::String("System.Guid".into())),
+                    ("__Text".to_owned(), Value::String(text.as_str().into())),
+                    ("Guid".to_owned(), Value::String(text.as_str().into())),
+                ])]))
+            }
             "resolve-path" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let path = named
@@ -5365,7 +5399,9 @@ impl Engine {
                 let width = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("width"))
-                    .map_or(Ok(i32::MAX), |(_, value)| convert_int32(value))?;
+                    .map_or(Ok(redirection::text_output_width() as i32), |(_, value)| {
+                        convert_int32(value)
+                    })?;
                 if width < 2 {
                     return Err(RuntimeError::NotImplemented {
                         feature: "Out-String Width below two columns",
@@ -6086,6 +6122,7 @@ impl Engine {
                 || hidden_type(&value).as_deref()
                     == Some("System.Management.Automation.ErrorCategoryInfo")
                 || hidden_type(&value).as_deref() == Some("System.Management.Automation.VerbInfo")
+                || hidden_type(&value).as_deref() == Some("System.Guid")
             {
                 self.host_objects.push(value);
                 return Ok(());
@@ -7001,6 +7038,30 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                 .unwrap_or(0)
         })
         .collect();
+    let mut layout: Vec<(usize, usize, bool)> = Vec::new();
+    let mut used = 0;
+    for (index, natural) in widths.iter().enumerate() {
+        let separator = usize::from(!layout.is_empty());
+        let remaining = width.saturating_sub(used + separator);
+        if *natural <= remaining {
+            layout.push((index, *natural, false));
+            used += separator + *natural;
+        } else {
+            if remaining >= 2 {
+                layout.push((index, remaining, true));
+            }
+            break;
+        }
+    }
+    let truncated = |text: &str, slot: usize| -> String {
+        if text.chars().count() <= slot {
+            text.to_owned()
+        } else {
+            let mut text: String = text.chars().take(slot.saturating_sub(1)).collect();
+            text.push('…');
+            text
+        }
+    };
     let hide_headers = matches!(
         first,
         Value::Object(entries)
@@ -7009,30 +7070,42 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     let mut text = String::from("\n");
     if !hide_headers {
         text.push_str(
-            &columns
+            layout
                 .iter()
-                .zip(&widths)
-                .map(|(column, width)| format!("{column:<width$}"))
+                .map(|&(index, slot, cut)| {
+                    let cell = if cut {
+                        truncated(&columns[index], slot)
+                    } else {
+                        columns[index].clone()
+                    };
+                    format!("{cell:<slot$}")
+                })
                 .collect::<Vec<_>>()
-                .join(" "),
+                .join(" ")
+                .trim_end(),
         );
         text.push('\n');
         text.push_str(
-            &columns
+            layout
                 .iter()
-                .zip(&widths)
-                .map(|(column, width)| format!("{:<width$}", "-".repeat(column.chars().count())))
+                .map(|&(index, slot, _)| {
+                    let length = columns[index].chars().count().min(slot);
+                    format!("{:<slot$}", "-".repeat(length))
+                })
                 .collect::<Vec<_>>()
-                .join(" "),
+                .join(" ")
+                .trim_end(),
         );
         text.push('\n');
     }
     for (row, _) in rows.iter().enumerate() {
-        let cells: Vec<String> = columns
+        let cells: Vec<String> = layout
             .iter()
-            .enumerate()
-            .map(|(index, _)| {
-                let width = widths[index];
+            .map(|&(index, slot, cut)| {
+                let mut cell = rows[row][index].clone();
+                if cut {
+                    cell = truncated(&cell, slot);
+                }
                 let aligns_right = input
                     .get(row)
                     .and_then(|item| match item {
@@ -7046,13 +7119,13 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                     })
                     .unwrap_or(false);
                 if aligns_right {
-                    format!("{:>width$}", rows[row][index])
+                    format!("{cell:>slot$}")
                 } else {
-                    format!("{:<width$}", rows[row][index])
+                    format!("{cell:<slot$}")
                 }
             })
             .collect();
-        text.push_str(&cells.join(" "));
+        text.push_str(cells.join(" ").trim_end());
         text.push('\n');
     }
     text.push('\n');
@@ -7523,6 +7596,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Join-Path",
     "Measure-Object",
     "Move-Item",
+    "New-Guid",
     "New-Item",
     "Out-File",
     "Out-Null",
@@ -7547,6 +7621,88 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Write-Verbose",
     "Write-Warning",
 ];
+
+fn guid_random_bytes() -> [u8; 10] {
+    use std::io::Read as _;
+    let mut bytes = [0u8; 10];
+    let read = std::fs::File::open("/dev/urandom").and_then(|mut file| file.read_exact(&mut bytes));
+    if read.is_ok() {
+        return bytes;
+    }
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_nanos() as u64);
+    let mut state = nanos ^ (u64::from(std::process::id()) << 32);
+    for byte in &mut bytes {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        *byte = state as u8;
+    }
+    bytes
+}
+
+fn new_guid_v7() -> String {
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_millis() as u64);
+    let random = guid_random_bytes();
+    let mut bytes = [0u8; 16];
+    for (index, byte) in bytes.iter_mut().take(6).enumerate() {
+        *byte = (millis >> (8 * (5 - index))) as u8;
+    }
+    bytes[6] = 0x70 | (random[0] & 0x0f);
+    bytes[7] = random[1];
+    bytes[8] = 0x80 | (random[2] & 0x3f);
+    bytes[9..].copy_from_slice(&random[3..]);
+    format!(
+        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        bytes[0],
+        bytes[1],
+        bytes[2],
+        bytes[3],
+        bytes[4],
+        bytes[5],
+        bytes[6],
+        bytes[7],
+        bytes[8],
+        bytes[9],
+        bytes[10],
+        bytes[11],
+        bytes[12],
+        bytes[13],
+        bytes[14],
+        bytes[15]
+    )
+}
+
+fn parse_guid_text(text: &str) -> Option<String> {
+    let text = text.trim();
+    let text = text
+        .strip_prefix('{')
+        .and_then(|inner| inner.strip_suffix('}'))
+        .unwrap_or(text);
+    let hex: String = text.chars().filter(|ch| *ch != '-').collect();
+    if !text.chars().all(|ch| ch == '-' || ch.is_ascii_hexdigit()) || hex.len() != 32 {
+        return None;
+    }
+    let canonical = text.contains('-');
+    if canonical {
+        let groups: Vec<&str> = text.split('-').collect();
+        if groups.iter().map(|group| group.len()).collect::<Vec<_>>() != [8, 4, 4, 4, 12] {
+            return None;
+        }
+    }
+    let hex = hex.to_ascii_lowercase();
+    Some(format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    ))
+}
 
 fn sha1(data: &[u8]) -> [u8; 20] {
     let mut h: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
@@ -9952,6 +10108,7 @@ fn object_method(
             globalization::CULTURE_TYPE | globalization::FORM_TYPE | globalization::COMPARISON_TYPE
             | preferences::TYPE | preferences::ARGUMENT_TYPE | "System.Management.Automation.ErrorRecord" | "System.Management.Automation.ErrorCategoryInfo"
             | "System.Management.Automation.ErrorCategory" | "System.Management.Automation.ScopedItemOptions"
+            | "System.Guid" | "System.Management.Automation.VerbInfo"
         ))));
         if text_type && let Some((_, text)) = entries.iter().find(|(key, _)| key == "__Text") {
             return Ok(text.clone());

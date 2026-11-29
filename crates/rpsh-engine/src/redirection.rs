@@ -95,7 +95,7 @@ pub(super) fn text_output_width() -> usize {
     if std::env::var_os("TERM").is_some_and(|term| !term.is_empty()) {
         80
     } else {
-        i32::MAX as usize
+        120
     }
 }
 
