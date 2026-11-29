@@ -1351,7 +1351,7 @@ Get-Unique	AsString	System.Management.Automation.SwitchParameter	AsString		linux
 Get-Unique	CaseInsensitive	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Get-Unique	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Get-Unique	OnType	System.Management.Automation.SwitchParameter	UniqueByType		linux-x64	todo
-Get-Uptime	Since	System.Management.Automation.SwitchParameter	Since		linux-x64	todo
+Get-Uptime	Since	System.Management.Automation.SwitchParameter	Since		linux-x64	partial
 Get-Variable	Exclude	System.String[]	*		linux-x64	todo
 Get-Variable	Include	System.String[]	*		linux-x64	todo
 Get-Variable	Name	System.String[]	*		linux-x64	todo

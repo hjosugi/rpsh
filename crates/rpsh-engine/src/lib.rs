@@ -2392,6 +2392,32 @@ impl Engine {
                     ("Guid".to_owned(), Value::String(text.as_str().into())),
                 ])]))
             }
+            "get-uptime" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let seconds = system_uptime_seconds()?;
+                let since = named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("since") && ops::is_true(value));
+                if since {
+                    let now = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0, |duration| duration.as_secs() as i64);
+                    let boot = now - seconds as i64;
+                    let days = boot.div_euclid(86_400);
+                    let time = boot.rem_euclid(86_400);
+                    let (year, month, day) = civil_from_days(days);
+                    Ok(Some(vec![datetime_value(
+                        year,
+                        month,
+                        day,
+                        (time / 3600) as i32,
+                        (time % 3600 / 60) as i32,
+                        (time % 60) as i32,
+                    )]))
+                } else {
+                    Ok(Some(vec![timespan_value((seconds as i64) * 10_000_000)]))
+                }
+            }
             "resolve-path" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let path = named
@@ -7590,6 +7616,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Random",
     "Get-Unique",
     "Get-UICulture",
+    "Get-Uptime",
     "Get-Variable",
     "Get-Verb",
     "Import-Module",
@@ -8476,6 +8503,41 @@ fn format_timespan(ticks: i64) -> String {
         text.push_str(&format!(".{fraction:07}"));
     }
     text
+}
+
+fn system_uptime_seconds() -> Result<f64, RuntimeError> {
+    let text =
+        std::fs::read_to_string("/proc/uptime").map_err(|_| RuntimeError::NotImplemented {
+            feature: "Get-Uptime without /proc/uptime",
+        })?;
+    text.split_whitespace()
+        .next()
+        .and_then(|seconds| seconds.parse().ok())
+        .ok_or(RuntimeError::NotImplemented {
+            feature: "Get-Uptime with this /proc/uptime",
+        })
+}
+
+fn civil_from_days(days: i64) -> (i32, i32, i32) {
+    let days = days + 719_468;
+    let era = if days >= 0 { days } else { days - 146_096 } / 146_097;
+    let day_of_era = days - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let year = year_of_era + era * 400;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_prime = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_prime + 2) / 5 + 1;
+    let month = if month_prime < 10 {
+        month_prime + 3
+    } else {
+        month_prime - 9
+    };
+    (
+        if month <= 2 { year + 1 } else { year } as i32,
+        month as i32,
+        day as i32,
+    )
 }
 
 fn days_from_civil(year: i32, month: i32, day: i32) -> i64 {
