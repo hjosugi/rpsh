@@ -195,6 +195,7 @@ pipeline/random-pipeline
 pipeline/select-calculated-property
 pipeline/select-exclude-property
 pipeline/select-property-positional
+pipeline/select-skipindex
 pipeline/select-sort
 pipeline/select-string
 pipeline/sort-multi-property

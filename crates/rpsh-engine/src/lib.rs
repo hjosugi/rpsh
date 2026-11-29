@@ -6013,6 +6013,22 @@ impl Engine {
                         })
                         .collect();
                 }
+                if let Some((_, skip_index)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("skipindex"))
+                {
+                    let skip_indices: Vec<usize> = flatten_value(skip_index.clone())
+                        .iter()
+                        .filter_map(|value| convert_int32(value).ok())
+                        .filter_map(|index| usize::try_from(index).ok())
+                        .collect();
+                    items = items
+                        .into_iter()
+                        .enumerate()
+                        .filter(|(index, _)| !skip_indices.contains(index))
+                        .map(|(_, value)| value)
+                        .collect();
+                }
                 if let Some((_, skip_last)) = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("skiplast"))
