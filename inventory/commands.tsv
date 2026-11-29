@@ -168,7 +168,7 @@ Microsoft.PowerShell.Utility	Format-Table	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Format-Wide	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Alias	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Culture	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-Date	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Get-Date	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Error	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Event	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-EventSubscriber	Cmdlet	linux-x64	todo

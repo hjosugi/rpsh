@@ -1288,10 +1288,10 @@ Get-Culture	ListAvailable	System.Management.Automation.SwitchParameter	ListAvail
 Get-Culture	Name	System.String[]	Name		linux-x64	todo
 Get-Culture	NoUserOverrides	System.Management.Automation.SwitchParameter	CurrentCulture,Name		linux-x64	todo
 Get-Date	AsUTC	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-Date	Date	System.DateTime	DateAndFormat,DateAndUFormat	LastWriteTime	linux-x64	todo
+Get-Date	Date	System.DateTime	DateAndFormat,DateAndUFormat	LastWriteTime	linux-x64	done
 Get-Date	Day	System.Int32	*		linux-x64	todo
 Get-Date	DisplayHint	Microsoft.PowerShell.Commands.DisplayHintType	*		linux-x64	todo
-Get-Date	Format	System.String	DateAndFormat,UnixTimeSecondsAndFormat		linux-x64	todo
+Get-Date	Format	System.String	DateAndFormat,UnixTimeSecondsAndFormat		linux-x64	done
 Get-Date	Hour	System.Int32	*		linux-x64	todo
 Get-Date	Millisecond	System.Int32	*		linux-x64	todo
 Get-Date	Minute	System.Int32	*		linux-x64	todo

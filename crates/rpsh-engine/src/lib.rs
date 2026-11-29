@@ -5138,16 +5138,14 @@ impl Engine {
                     .find(|(name, _)| name.eq_ignore_ascii_case("date"))
                     .map(|(_, value)| value.to_string())
                     .or_else(|| positional.first().map(ToString::to_string));
-                let Some(date) = date else {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Get-Date without -Date",
+                let (year, month, day, hour, minute, second) = match date {
+                    Some(date) => {
+                        parse_datetime_text(&date).ok_or(RuntimeError::NotImplemented {
+                            feature: "this Get-Date input",
+                        })?
                     }
-                    .into());
+                    None => current_datetime_fields(),
                 };
-                let (year, month, day, hour, minute, second) =
-                    parse_datetime_text(&date).ok_or(RuntimeError::NotImplemented {
-                        feature: "this Get-Date input",
-                    })?;
                 let format = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("format"))
@@ -8702,6 +8700,23 @@ fn system_uptime_seconds() -> Result<f64, RuntimeError> {
         .ok_or(RuntimeError::NotImplemented {
             feature: "Get-Uptime with this /proc/uptime",
         })
+}
+
+fn current_datetime_fields() -> (i32, i32, i32, i32, i32, i32) {
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| duration.as_secs() as i64);
+    let days = seconds.div_euclid(86_400);
+    let time = seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    (
+        year,
+        month,
+        day,
+        (time / 3600) as i32,
+        (time % 3600 / 60) as i32,
+        (time % 60) as i32,
+    )
 }
 
 fn civil_from_days(days: i64) -> (i32, i32, i32) {
