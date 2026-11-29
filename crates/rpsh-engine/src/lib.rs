@@ -2420,6 +2420,14 @@ impl Engine {
             }
             "new-temporarydirectory" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
+                if named.iter().any(|(name, _)| {
+                    name.eq_ignore_ascii_case("whatif") || name.eq_ignore_ascii_case("confirm")
+                }) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-TemporaryDirectory WhatIf and Confirm",
+                    }
+                    .into());
+                }
                 let prefix = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("prefix"))
@@ -2442,6 +2450,15 @@ impl Engine {
                 .into())
             }
             "new-temporaryfile" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                if named.iter().any(|(name, _)| {
+                    name.eq_ignore_ascii_case("whatif") || name.eq_ignore_ascii_case("confirm")
+                }) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-TemporaryFile WhatIf and Confirm",
+                    }
+                    .into());
+                }
                 let directory = std::env::temp_dir();
                 let _ = std::fs::create_dir_all(&directory);
                 for _ in 0..16 {
