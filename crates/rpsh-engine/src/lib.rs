@@ -5484,7 +5484,7 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "select-object" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
+                let (positional, named) = self.evaluate_arguments(arguments)?;
                 let mut items = input.to_vec();
                 let unique = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("unique") && ops::is_true(value)
@@ -5492,7 +5492,8 @@ impl Engine {
                 let property = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                    .map(|(_, value)| value.clone());
+                    .map(|(_, value)| value.clone())
+                    .or_else(|| positional.first().cloned());
                 let expand = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("expandproperty"))

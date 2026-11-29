@@ -183,6 +183,7 @@ pipeline/join-string
 pipeline/measure-select
 pipeline/measure-text
 pipeline/random-pipeline
+pipeline/select-property-positional
 pipeline/select-sort
 pipeline/select-string
 pipeline/sort-multi-property

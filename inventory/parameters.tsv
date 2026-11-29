@@ -1599,7 +1599,7 @@ Select-Object	First	System.Int32	DefaultParameter		linux-x64	todo
 Select-Object	Index	System.Int32[]	IndexParameter		linux-x64	todo
 Select-Object	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Select-Object	Last	System.Int32	DefaultParameter		linux-x64	todo
-Select-Object	Property	System.Object[]	DefaultParameter,SkipLastParameter		linux-x64	todo
+Select-Object	Property	System.Object[]	DefaultParameter,SkipLastParameter		linux-x64	partial
 Select-Object	Skip	System.Int32	DefaultParameter,SkipLastParameter		linux-x64	todo
 Select-Object	SkipIndex	System.Int32[]	SkipIndexParameter		linux-x64	todo
 Select-Object	SkipLast	System.Int32	SkipLastParameter		linux-x64	todo
