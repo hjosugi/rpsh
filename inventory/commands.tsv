@@ -182,7 +182,7 @@ Microsoft.PowerShell.Utility	Get-PSCallStack	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Random	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Runspace	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-RunspaceDebug	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-SecureRandom	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Get-SecureRandom	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-TraceSource	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-UICulture	Cmdlet	linux-x64	todo

@@ -266,6 +266,84 @@ impl RandomGenerator {
     }
 }
 
+fn random_result(
+    generator: &mut RandomGenerator,
+    positional: &[Value],
+    named: &[(String, Value)],
+    input: &[Value],
+) -> Result<Vec<Value>, EngineError> {
+    if let Some((_, maximum)) = named
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("maximum"))
+    {
+        let maximum = convert_int32(maximum)?;
+        let minimum = named
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("minimum"))
+            .map_or(Ok(0), |(_, value)| convert_int32(value))?;
+        let value = if minimum == 0 {
+            generator.next_max(maximum)
+        } else {
+            generator.next_range(minimum, maximum)
+        };
+        return Ok(vec![Value::Int32(value)]);
+    }
+    let input = named
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+        .map(|(_, value)| value.clone())
+        .or_else(|| positional.first().cloned())
+        .or_else(|| {
+            if input.is_empty() {
+                None
+            } else {
+                Some(Value::array(input.to_vec()))
+            }
+        });
+    if let Some(input) = input {
+        let items = flatten_value(input);
+        if named
+            .iter()
+            .any(|(name, value)| name.eq_ignore_ascii_case("shuffle") && ops::is_true(value))
+        {
+            let mut items = items;
+            let length = items.len();
+            let mut outputs = Vec::with_capacity(length);
+            for index in 0..length {
+                let pick = generator.next_range(index as i32, length as i32) as usize;
+                outputs.push(items[pick].clone());
+                if index != pick {
+                    items[pick] = items[index].clone();
+                }
+            }
+            return Ok(outputs);
+        }
+        let count = named
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("count"))
+            .map_or(Ok(1), |(_, count)| convert_int32(count))?
+            .max(1) as usize;
+        let count = count.min(items.len());
+        let mut chosen: Vec<Value> = items[..count].to_vec();
+        for (index, item) in items.iter().enumerate().skip(count) {
+            if generator.next_range(0, index as i32 + 1) < count as i32 {
+                let replace = generator.next_range(0, count as i32) as usize;
+                chosen[replace] = item.clone();
+            }
+        }
+        let mut output = Vec::new();
+        for i in 0..count {
+            let j = generator.next_range(i as i32, count as i32) as usize;
+            output.push(chosen[j].clone());
+            if i != j {
+                chosen[j] = chosen[i].clone();
+            }
+        }
+        return Ok(output);
+    }
+    Ok(vec![Value::Int32(generator.next_max(i32::MAX))])
+}
+
 type BoundArguments = (Vec<Value>, Vec<(String, Value)>);
 
 #[derive(PartialEq)]
@@ -5412,75 +5490,20 @@ impl Engine {
                     self.random = Some(RandomGenerator::new(seed));
                 }
                 let generator = self.random.as_mut().unwrap();
-                if let Some((_, maximum)) = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("maximum"))
-                {
-                    let maximum = convert_int32(maximum)?;
-                    let minimum = named
-                        .iter()
-                        .find(|(name, _)| name.eq_ignore_ascii_case("minimum"))
-                        .map_or(Ok(0), |(_, value)| convert_int32(value))?;
-                    let value = if minimum == 0 {
-                        generator.next_max(maximum)
-                    } else {
-                        generator.next_range(minimum, maximum)
-                    };
-                    return Ok(Some(vec![Value::Int32(value)]));
-                }
-                let input = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
-                    .map(|(_, value)| value.clone())
-                    .or_else(|| positional.first().cloned())
-                    .or_else(|| {
-                        if input.is_empty() {
-                            None
-                        } else {
-                            Some(Value::array(input.to_vec()))
-                        }
-                    });
-                if let Some(input) = input {
-                    let items = flatten_value(input);
-                    if named.iter().any(|(name, value)| {
-                        name.eq_ignore_ascii_case("shuffle") && ops::is_true(value)
-                    }) {
-                        let mut items = items;
-                        let length = items.len();
-                        let mut outputs = Vec::with_capacity(length);
-                        for index in 0..length {
-                            let pick = generator.next_range(index as i32, length as i32) as usize;
-                            outputs.push(items[pick].clone());
-                            if index != pick {
-                                items[pick] = items[index].clone();
-                            }
-                        }
-                        return Ok(Some(outputs));
-                    }
-                    let count = named
-                        .iter()
-                        .find(|(name, _)| name.eq_ignore_ascii_case("count"))
-                        .map_or(Ok(1), |(_, count)| convert_int32(count))?
-                        .max(1) as usize;
-                    let count = count.min(items.len());
-                    let mut chosen: Vec<Value> = items[..count].to_vec();
-                    for (index, item) in items.iter().enumerate().skip(count) {
-                        if generator.next_range(0, index as i32 + 1) < count as i32 {
-                            let replace = generator.next_range(0, count as i32) as usize;
-                            chosen[replace] = item.clone();
-                        }
-                    }
-                    let mut output = Vec::new();
-                    for i in 0..count {
-                        let j = generator.next_range(i as i32, count as i32) as usize;
-                        output.push(chosen[j].clone());
-                        if i != j {
-                            chosen[j] = chosen[i].clone();
-                        }
-                    }
-                    return Ok(Some(output));
-                }
-                Ok(Some(vec![Value::Int32(generator.next_max(i32::MAX))]))
+                Ok(Some(random_result(generator, &positional, &named, input)?))
+            }
+            "get-securerandom" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let bytes = guid_random_bytes();
+                let mut generator = RandomGenerator::new(i32::from_le_bytes([
+                    bytes[0], bytes[1], bytes[2], bytes[3],
+                ]));
+                Ok(Some(random_result(
+                    &mut generator,
+                    &positional,
+                    &named,
+                    input,
+                )?))
             }
             "out-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
@@ -7720,6 +7743,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Item",
     "Get-Location",
     "Get-Random",
+    "Get-SecureRandom",
     "Get-Unique",
     "Get-UICulture",
     "Get-Uptime",

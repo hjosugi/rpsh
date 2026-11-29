@@ -1340,11 +1340,11 @@ Get-RunspaceDebug	Runspace	System.Management.Automation.Runspaces.Runspace[]	Run
 Get-RunspaceDebug	RunspaceId	System.Int32[]	RunspaceIdParameterSet		linux-x64	todo
 Get-RunspaceDebug	RunspaceInstanceId	System.Guid[]	RunspaceInstanceIdParameterSet		linux-x64	todo
 Get-RunspaceDebug	RunspaceName	System.String[]	RunspaceNameParameterSet		linux-x64	todo
-Get-SecureRandom	Count	System.Int32	RandomListItemParameterSet,RandomNumberParameterSet		linux-x64	todo
-Get-SecureRandom	InputObject	System.Object[]	RandomListItemParameterSet,ShuffleParameterSet		linux-x64	todo
-Get-SecureRandom	Maximum	System.Object	RandomNumberParameterSet		linux-x64	todo
-Get-SecureRandom	Minimum	System.Object	RandomNumberParameterSet		linux-x64	todo
-Get-SecureRandom	Shuffle	System.Management.Automation.SwitchParameter	ShuffleParameterSet		linux-x64	todo
+Get-SecureRandom	Count	System.Int32	RandomListItemParameterSet,RandomNumberParameterSet		linux-x64	done
+Get-SecureRandom	InputObject	System.Object[]	RandomListItemParameterSet,ShuffleParameterSet		linux-x64	done
+Get-SecureRandom	Maximum	System.Object	RandomNumberParameterSet		linux-x64	done
+Get-SecureRandom	Minimum	System.Object	RandomNumberParameterSet		linux-x64	done
+Get-SecureRandom	Shuffle	System.Management.Automation.SwitchParameter	ShuffleParameterSet		linux-x64	done
 Get-TraceSource	Name	System.String[]	*		linux-x64	todo
 Get-TypeData	TypeName	System.String[]	*		linux-x64	todo
 Get-Unique	AsString	System.Management.Automation.SwitchParameter	AsString		linux-x64	todo
