@@ -193,6 +193,7 @@ pipeline/measure-select
 pipeline/measure-text
 pipeline/random-pipeline
 pipeline/select-calculated-property
+pipeline/select-exclude-property
 pipeline/select-property-positional
 pipeline/select-sort
 pipeline/select-string

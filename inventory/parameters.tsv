@@ -1592,8 +1592,8 @@ Remove-Variable	Force	System.Management.Automation.SwitchParameter	*		linux-x64	
 Remove-Variable	Include	System.String[]	*		linux-x64	todo
 Remove-Variable	Name	System.String[]	*		linux-x64	todo
 Remove-Variable	Scope	System.String	*		linux-x64	todo
-Select-Object	CaseInsensitive	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Select-Object	ExcludeProperty	System.String[]	DefaultParameter,SkipLastParameter		linux-x64	todo
+Select-Object	CaseInsensitive	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Select-Object	ExcludeProperty	System.String[]	DefaultParameter,SkipLastParameter		linux-x64	done
 Select-Object	ExpandProperty	System.String	DefaultParameter,SkipLastParameter		linux-x64	todo
 Select-Object	First	System.Int32	DefaultParameter		linux-x64	todo
 Select-Object	Index	System.Int32[]	IndexParameter		linux-x64	todo

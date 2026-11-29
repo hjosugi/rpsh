@@ -5843,6 +5843,9 @@ impl Engine {
                 let unique = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("unique") && ops::is_true(value)
                 });
+                let case_insensitive = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("caseinsensitive") && ops::is_true(value)
+                });
                 let property = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
@@ -5852,8 +5855,19 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("expandproperty"))
                     .map(|(_, value)| value.clone());
-                if let Some(property) = property.or(expand.clone()) {
-                    let mut names = flatten_value(property);
+                let exclude: Vec<String> = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("excludeproperty"))
+                    .map(|(_, value)| {
+                        flatten_value(value.clone())
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let selected = property.clone().or(expand.clone());
+                if selected.is_some() || !exclude.is_empty() {
+                    let mut names = selected.map(flatten_value).unwrap_or_default();
                     if expand.is_none()
                         && names.iter().any(|name| {
                             let text = name.to_string();
@@ -5887,19 +5901,49 @@ impl Engine {
                             }) {
                                 projected.push(value);
                             }
-                        } else if names.iter().any(|name| name.to_string() == "*") {
-                            projected.push(match &item {
-                                Value::Object(entries) => Value::object(
-                                    visible_entries(entries)
-                                        .into_iter()
-                                        .map(|(name, value)| (name.clone(), value.clone()))
-                                        .collect(),
-                                ),
-                                _ => item,
-                            });
                         } else {
+                            let visible: Vec<Value> = match &item {
+                                Value::Object(entries) => visible_entries(entries)
+                                    .into_iter()
+                                    .map(|(name, _)| Value::String(name.clone().into()))
+                                    .collect(),
+                                _ => Vec::new(),
+                            };
+                            let mut candidates = if names.is_empty() {
+                                visible
+                            } else if names.iter().any(|name| name.to_string() == "*") {
+                                let mut candidates = visible;
+                                candidates.extend(
+                                    names.iter().filter(|name| name.to_string() != "*").cloned(),
+                                );
+                                candidates
+                            } else {
+                                names.clone()
+                            };
+                            let mut seen_names: Vec<String> = Vec::new();
+                            candidates.retain(|name| {
+                                let key = calculated_property(name)
+                                    .map_or_else(|| name.to_string(), |(key, _)| key);
+                                if seen_names
+                                    .iter()
+                                    .any(|seen| seen.eq_ignore_ascii_case(&key))
+                                {
+                                    false
+                                } else {
+                                    seen_names.push(key);
+                                    true
+                                }
+                            });
                             let mut entries = Vec::new();
-                            for name in &names {
+                            for name in &candidates {
+                                let key_text = calculated_property(name)
+                                    .map_or_else(|| name.to_string(), |(key, _)| key);
+                                if exclude
+                                    .iter()
+                                    .any(|pattern| ops::wildcard_match(&key_text, pattern, false))
+                                {
+                                    continue;
+                                }
                                 if let Some((key, block)) = calculated_property(name) {
                                     let value = calculated_property_value(self, &block, &item)?;
                                     entries.push((key, value));
@@ -5919,7 +5963,12 @@ impl Engine {
                     let mut seen: Vec<String> = Vec::new();
                     items.retain(|item| {
                         let key = item.to_string();
-                        if seen.contains(&key) {
+                        let duplicate = if case_insensitive {
+                            seen.iter().any(|seen| seen.eq_ignore_ascii_case(&key))
+                        } else {
+                            seen.contains(&key)
+                        };
+                        if duplicate {
                             false
                         } else {
                             seen.push(key);
