@@ -2418,6 +2418,28 @@ impl Engine {
                     Ok(Some(vec![timespan_value((seconds as i64) * 10_000_000)]))
                 }
             }
+            "new-temporaryfile" => {
+                let directory = std::env::temp_dir();
+                let _ = std::fs::create_dir_all(&directory);
+                for _ in 0..16 {
+                    let path = directory.join(format!("tmp{}.tmp", random_suffix(6)));
+                    match std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(&path)
+                    {
+                        Ok(_) => {
+                            return Ok(Some(vec![item_value(&path.to_string_lossy())]));
+                        }
+                        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                        Err(_) => break,
+                    }
+                }
+                Err(RuntimeError::NotImplemented {
+                    feature: "New-TemporaryFile cannot create a file here",
+                }
+                .into())
+            }
             "resolve-path" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let path = named
@@ -7626,6 +7648,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Move-Item",
     "New-Guid",
     "New-Item",
+    "New-TemporaryFile",
     "Out-File",
     "Out-Null",
     "Out-String",
@@ -7668,6 +7691,18 @@ fn guid_random_bytes() -> [u8; 10] {
         *byte = state as u8;
     }
     bytes
+}
+
+fn random_suffix(length: usize) -> String {
+    const ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let mut bytes = guid_random_bytes().to_vec();
+    while bytes.len() < length {
+        bytes.extend_from_slice(&guid_random_bytes());
+    }
+    bytes[..length]
+        .iter()
+        .map(|byte| char::from(ALPHABET[usize::from(*byte) % ALPHABET.len()]))
+        .collect()
 }
 
 fn new_guid_v7() -> String {
