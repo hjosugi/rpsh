@@ -28,6 +28,7 @@ cmdlets/item-props
 cmdlets/json
 cmdlets/json-pretty
 cmdlets/locations
+cmdlets/measure-command
 cmdlets/named-paths
 cmdlets/new-guid
 cmdlets/new-object

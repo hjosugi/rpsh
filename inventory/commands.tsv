@@ -201,7 +201,7 @@ Microsoft.PowerShell.Utility	Invoke-Expression	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Invoke-RestMethod	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Invoke-WebRequest	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Join-String	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Measure-Command	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Measure-Command	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Measure-Object	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Alias	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Event	Cmdlet	linux-x64	todo

@@ -5475,6 +5475,46 @@ impl Engine {
                 }
                 Ok(Some(Vec::new()))
             }
+            "measure-command" => {
+                let expression = arguments.source.iter().find_map(|argument| match argument {
+                    CommandArgument::Parameter { name, value, .. }
+                        if name.eq_ignore_ascii_case("expression") =>
+                    {
+                        value.as_ref().and_then(|expr| match &expr.kind {
+                            ExprKind::ScriptBlock { block, .. } => Some(block.as_ref()),
+                            _ => None,
+                        })
+                    }
+                    _ => None,
+                });
+                let Some(expression) =
+                    expression.or_else(|| script_block_argument(arguments.source))
+                else {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Measure-Command without a script block",
+                    }
+                    .into());
+                };
+                let body = invocation::single_clause(expression, "Measure-Command")?;
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let mut items = input.to_vec();
+                if let Some(value) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map(|(_, value)| value.clone())
+                {
+                    items = flatten_value(value);
+                }
+                let start = std::time::Instant::now();
+                let input = if items.is_empty() {
+                    None
+                } else {
+                    Some(items.as_slice())
+                };
+                self.foreach_blocks(None, Some(body), None, input)?;
+                let ticks = start.elapsed().as_nanos() as i64 / 100;
+                Ok(Some(vec![timespan_value(ticks)]))
+            }
             "get-random" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 if let Some((_, seed)) = named
@@ -7752,6 +7792,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Import-Module",
     "Invoke-Expression",
     "Join-Path",
+    "Measure-Command",
     "Measure-Object",
     "Move-Item",
     "New-Guid",
