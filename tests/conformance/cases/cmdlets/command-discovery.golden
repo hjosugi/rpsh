@@ -1,0 +1,9 @@
+rpsh-golden-v2
+exit=0
+Cmdlet
+Tee-Object
+Cmdlet
+Join-String
+Select-String
+Get-FileHash
+True

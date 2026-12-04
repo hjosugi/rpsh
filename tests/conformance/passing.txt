@@ -2,6 +2,7 @@
 cmdlets/alias-management
 cmdlets/child-item
 cmdlets/clear-content
+cmdlets/command-discovery
 cmdlets/command-metadata
 cmdlets/command-syntax
 cmdlets/content

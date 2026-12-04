@@ -140,7 +140,7 @@ Microsoft.PowerShell.ThreadJob	Start-ThreadJob	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Add-Member	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Add-Type	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Clear-Variable	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Compare-Object	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Compare-Object	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	ConvertFrom-CliXml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertFrom-Csv	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertFrom-Json	Cmdlet	linux-x64	todo
@@ -172,11 +172,11 @@ Microsoft.PowerShell.Utility	Get-Date	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Error	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Event	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-EventSubscriber	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-FileHash	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Get-FileHash	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-FormatData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Host	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-MarkdownOption	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-Member	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Get-Member	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-PSCallStack	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Random	Cmdlet	linux-x64	todo
@@ -222,7 +222,7 @@ Microsoft.PowerShell.Utility	Remove-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-Variable	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Select-Object	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Select-String	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Select-String	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Select-Xml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Send-MailMessage	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Set-Alias	Cmdlet	linux-x64	partial
@@ -234,7 +234,7 @@ Microsoft.PowerShell.Utility	Set-Variable	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Show-Markdown	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Sort-Object	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Start-Sleep	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Tee-Object	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Tee-Object	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Test-Json	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Trace-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Unblock-File	Cmdlet	linux-x64	todo

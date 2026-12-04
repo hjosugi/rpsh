@@ -8113,6 +8113,12 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Write-Output",
     "Write-Verbose",
     "Write-Warning",
+    "Compare-Object",
+    "Get-FileHash",
+    "Get-Member",
+    "Join-String",
+    "Select-String",
+    "Tee-Object",
 ];
 
 fn guid_random_bytes() -> [u8; 10] {
