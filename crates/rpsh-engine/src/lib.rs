@@ -4899,14 +4899,27 @@ impl Engine {
                         a.eq_ignore_ascii_case(b)
                     }
                 };
-                let (Some(left), Some(right)) = (positional.first(), positional.get(1)) else {
+                let reference = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("referenceobject"))
+                    .map(|(_, value)| value)
+                    .or_else(|| positional.first());
+                let difference = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("differenceobject"))
+                    .map(|(_, value)| value)
+                    .or_else(|| positional.get(1));
+                let (Some(reference), Some(difference)) = (reference, difference) else {
                     return Err(RuntimeError::NotImplemented {
                         feature: "Compare-Object without two collections",
                     }
                     .into());
                 };
-                let left = flatten_value(left.clone());
-                let right = flatten_value(right.clone());
+                let left = flatten_value(reference.clone());
+                let right = flatten_value(difference.clone());
+                let pass_thru = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("passthru") && ops::is_true(value)
+                });
                 let properties: Vec<String> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
@@ -4917,6 +4930,12 @@ impl Engine {
                             .collect()
                     })
                     .unwrap_or_default();
+                if pass_thru && !properties.is_empty() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Compare-Object -PassThru with -Property",
+                    }
+                    .into());
+                }
                 if !properties.is_empty() {
                     let describe = |item: &Value| -> (String, Vec<(String, Value)>) {
                         let mut key = Vec::new();
@@ -4973,29 +4992,20 @@ impl Engine {
                     for item in &right {
                         let text = item.to_string();
                         if left.iter().any(|value| same(&value.to_string(), &text)) {
-                            outputs.push(Value::object(vec![
-                                ("InputObject".to_owned(), item.clone()),
-                                ("SideIndicator".to_owned(), Value::String("==".into())),
-                            ]));
+                            outputs.push(comparison_output(item, "==", pass_thru));
                         }
                     }
                 }
                 for item in &right {
                     let text = item.to_string();
                     if !left.iter().any(|value| same(&value.to_string(), &text)) {
-                        outputs.push(Value::object(vec![
-                            ("InputObject".to_owned(), item.clone()),
-                            ("SideIndicator".to_owned(), Value::String("=>".into())),
-                        ]));
+                        outputs.push(comparison_output(item, "=>", pass_thru));
                     }
                 }
                 for item in &left {
                     let text = item.to_string();
                     if !right.iter().any(|value| same(&value.to_string(), &text)) {
-                        outputs.push(Value::object(vec![
-                            ("InputObject".to_owned(), item.clone()),
-                            ("SideIndicator".to_owned(), Value::String("<=".into())),
-                        ]));
+                        outputs.push(comparison_output(item, "<=", pass_thru));
                     }
                 }
                 if exclude_different {
@@ -6700,6 +6710,31 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         _ => Err(RuntimeError::NotImplemented {
             feature: "indexing other than arrays",
         }),
+    }
+}
+
+fn comparison_output(item: &Value, indicator: &str, pass_thru: bool) -> Value {
+    if pass_thru {
+        match item {
+            Value::Object(entries) => {
+                let mut entries = entries.as_ref().clone();
+                entries.push(("SideIndicator".to_owned(), Value::String(indicator.into())));
+                Value::object(entries)
+            }
+            other => Value::object(vec![
+                (
+                    "__TypeName".to_owned(),
+                    Value::String(other.type_name().into()),
+                ),
+                ("__Text".to_owned(), Value::String(other.to_string().into())),
+                ("SideIndicator".to_owned(), Value::String(indicator.into())),
+            ]),
+        }
+    } else {
+        Value::object(vec![
+            ("InputObject".to_owned(), item.clone()),
+            ("SideIndicator".to_owned(), Value::String(indicator.into())),
+        ])
     }
 }
 
