@@ -4882,9 +4882,13 @@ impl Engine {
             }
             "compare-object" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
-                let include_equal = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("includeequal") && ops::is_true(value)
+                let exclude_different = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("excludedifferent") && ops::is_true(value)
                 });
+                let include_equal = exclude_different
+                    || named.iter().any(|(name, value)| {
+                        name.eq_ignore_ascii_case("includeequal") && ops::is_true(value)
+                    });
                 let case_sensitive = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("casesensitive") && ops::is_true(value)
                 });
@@ -4956,6 +4960,12 @@ impl Engine {
                             outputs.push(Value::object(object));
                         }
                     }
+                    if exclude_different {
+                        outputs.retain(|output| {
+                            member(output, "SideIndicator")
+                                .is_ok_and(|value| value.to_string() == "==")
+                        });
+                    }
                     return Ok(Some(outputs));
                 }
                 let mut outputs = Vec::new();
@@ -4987,6 +4997,11 @@ impl Engine {
                             ("SideIndicator".to_owned(), Value::String("<=".into())),
                         ]));
                     }
+                }
+                if exclude_different {
+                    outputs.retain(|output| {
+                        member(output, "SideIndicator").is_ok_and(|value| value.to_string() == "==")
+                    });
                 }
                 Ok(Some(outputs))
             }

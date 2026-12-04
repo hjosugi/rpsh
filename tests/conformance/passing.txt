@@ -5,6 +5,7 @@ cmdlets/clear-content
 cmdlets/command-discovery
 cmdlets/command-metadata
 cmdlets/command-syntax
+cmdlets/compare-object
 cmdlets/content
 cmdlets/content-options
 cmdlets/convertfrom-stringdata

@@ -1097,13 +1097,13 @@ Clear-Variable	Include	System.String[]	*		linux-x64	todo
 Clear-Variable	Name	System.String[]	*		linux-x64	todo
 Clear-Variable	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Clear-Variable	Scope	System.String	*		linux-x64	todo
-Compare-Object	CaseSensitive	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Compare-Object	CaseSensitive	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Compare-Object	Culture	System.String	*		linux-x64	todo
 Compare-Object	DifferenceObject	System.Management.Automation.PSObject[]	*		linux-x64	todo
-Compare-Object	ExcludeDifferent	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Compare-Object	IncludeEqual	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Compare-Object	ExcludeDifferent	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Compare-Object	IncludeEqual	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Compare-Object	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Compare-Object	Property	System.Object[]	*		linux-x64	todo
+Compare-Object	Property	System.Object[]	*		linux-x64	partial
 Compare-Object	ReferenceObject	System.Management.Automation.PSObject[]	*		linux-x64	todo
 Compare-Object	SyncWindow	System.Int32	*		linux-x64	todo
 ConvertFrom-CliXml	InputObject	System.String	*		linux-x64	todo
