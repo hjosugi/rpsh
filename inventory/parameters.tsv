@@ -1713,12 +1713,12 @@ Sort-Object	Unique	System.Management.Automation.SwitchParameter	*		linux-x64	par
 Start-Sleep	Duration	System.TimeSpan	FromTimeSpan	ts	linux-x64	todo
 Start-Sleep	Milliseconds	System.Int32	Milliseconds	ms	linux-x64	todo
 Start-Sleep	Seconds	System.Double	Seconds		linux-x64	todo
-Tee-Object	Append	System.Management.Automation.SwitchParameter	File		linux-x64	todo
-Tee-Object	Encoding	System.Text.Encoding	File,LiteralFile		linux-x64	todo
-Tee-Object	FilePath	System.String	File	Path	linux-x64	todo
-Tee-Object	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Tee-Object	LiteralPath	System.String	LiteralFile	PSPath,LP	linux-x64	todo
-Tee-Object	Variable	System.String	Variable		linux-x64	todo
+Tee-Object	Append	System.Management.Automation.SwitchParameter	File		linux-x64	done
+Tee-Object	Encoding	System.Text.Encoding	File,LiteralFile		linux-x64	done
+Tee-Object	FilePath	System.String	File	Path	linux-x64	done
+Tee-Object	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
+Tee-Object	LiteralPath	System.String	LiteralFile	PSPath,LP	linux-x64	done
+Tee-Object	Variable	System.String	Variable		linux-x64	done
 Test-Json	FetchExternalReference	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Test-Json	Json	System.String	JsonString,JsonStringWithSchemaFile,JsonStringWithSchemaString		linux-x64	done
 Test-Json	LiteralPath	System.String	JsonLiteralPath,JsonLiteralPathWithSchemaFile,JsonLiteralPathWithSchemaString	PSPath,LP	linux-x64	done

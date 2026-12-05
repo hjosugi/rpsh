@@ -1,0 +1,17 @@
+rpsh-golden-v2
+exit=0
+lit:a
+lit:b
+a
+b
+single=5 type=Int32
+many=2:1,2
+hello
+pipe:a
+pipe:b
+
+Name Value
+---- -----
+a        1
+b        2
+

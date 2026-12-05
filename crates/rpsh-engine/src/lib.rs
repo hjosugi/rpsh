@@ -4508,20 +4508,41 @@ impl Engine {
             }
             "tee-object" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
+                let items: Vec<Value> = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map_or_else(|| input.to_vec(), |(_, value)| flatten_value(value.clone()));
                 let path = named
                     .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("filepath"))
+                    .find(|(name, _)| {
+                        name.eq_ignore_ascii_case("filepath")
+                            || name.eq_ignore_ascii_case("literalpath")
+                    })
                     .map(|(_, value)| value.to_string())
                     .or_else(|| positional.first().map(ToString::to_string));
                 if let Some(path) = path {
-                    let mut text = String::new();
-                    for item in input {
-                        text.push_str(&item.to_string());
-                        text.push('\n');
-                    }
-                    if named.iter().any(|(name, value)| {
+                    let text = format_out_string(&items, 80);
+                    let encoding = named
+                        .iter()
+                        .find(|(name, _)| name.eq_ignore_ascii_case("encoding"))
+                        .map(|(_, value)| {
+                            encoding::Encoding::by_name(value)
+                                .or_else(|| encoding::Encoding::from_value(value))
+                                .ok_or(RuntimeError::NotImplemented {
+                                    feature: "Tee-Object cannot convert this encoding",
+                                })
+                        })
+                        .transpose()?
+                        .unwrap_or(encoding::UTF8);
+                    let append = named.iter().any(|(name, value)| {
                         name.eq_ignore_ascii_case("append") && ops::is_true(value)
-                    }) {
+                    });
+                    let mut bytes = Vec::new();
+                    if !append {
+                        bytes.extend_from_slice(encoding.preamble());
+                    }
+                    encoding.encode(&text, &mut bytes);
+                    if append {
                         use std::io::Write as _;
                         let mut file = std::fs::OpenOptions::new()
                             .create(true)
@@ -4530,13 +4551,12 @@ impl Engine {
                             .map_err(|_| RuntimeError::NotImplemented {
                                 feature: "Tee-Object cannot open this file",
                             })?;
-                        file.write_all(text.as_bytes()).map_err(|_| {
-                            RuntimeError::NotImplemented {
+                        file.write_all(&bytes)
+                            .map_err(|_| RuntimeError::NotImplemented {
                                 feature: "Tee-Object cannot write this file",
-                            }
-                        })?;
+                            })?;
                     } else {
-                        std::fs::write(&path, text).map_err(|_| RuntimeError::NotImplemented {
+                        std::fs::write(&path, bytes).map_err(|_| RuntimeError::NotImplemented {
                             feature: "Tee-Object cannot write this file",
                         })?;
                     }
@@ -4548,10 +4568,10 @@ impl Engine {
                     let variable = variable.to_string();
                     self.variables.insert(
                         strip_scope(&variable).to_owned(),
-                        Value::array(input.to_vec()),
+                        scalar_or_array(items.clone().into_iter()),
                     );
                 }
-                Ok(Some(input.to_vec()))
+                Ok(Some(items))
             }
             "convertto-csv" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
@@ -4898,6 +4918,10 @@ impl Engine {
                 let case_sensitive = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("casesensitive") && ops::is_true(value)
                 });
+                let culture = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("culture"))
+                    .map(|(_, value)| value.to_string());
                 let sync_window = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("syncwindow"))
@@ -4934,39 +4958,47 @@ impl Engine {
                             .collect()
                     })
                     .unwrap_or_default();
-                let make_entry = |item: &Value| {
+                let entry_key = |value: &Value| -> Result<Vec<u8>, RuntimeError> {
+                    let text = value.to_string();
+                    Ok(if let Some(locale) = &culture {
+                        rpsh_runtime::culture::sort_key(
+                            &PsString::from(text),
+                            locale,
+                            case_sensitive,
+                        )?
+                    } else if case_sensitive {
+                        text.into_bytes()
+                    } else {
+                        text.to_lowercase().into_bytes()
+                    })
+                };
+                let make_entry = |item: &Value| -> Result<CompareObjectEntry, RuntimeError> {
                     let mut fields = Vec::new();
-                    let mut key = String::new();
+                    let mut key = Vec::new();
                     if properties.is_empty() {
-                        key = item.to_string();
-                        if !case_sensitive {
-                            key.make_ascii_lowercase();
-                        }
+                        let bytes = entry_key(item)?;
+                        key.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
+                        key.extend_from_slice(&bytes);
                     } else {
                         for property in &properties {
                             let value = member(item, property).unwrap_or(Value::Null);
-                            if !key.is_empty() {
-                                key.push('\u{0}');
-                            }
-                            if case_sensitive {
-                                key.push_str(&value.to_string());
-                            } else {
-                                key.push_str(&value.to_string().to_lowercase());
-                            }
+                            let bytes = entry_key(&value)?;
+                            key.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
+                            key.extend_from_slice(&bytes);
                             fields.push((property.clone(), value));
                         }
                     }
-                    CompareObjectEntry {
+                    Ok(CompareObjectEntry {
                         item: item.clone(),
                         key,
                         fields,
-                    }
+                    })
                 };
                 let mut state = CompareObjectState {
                     reference: flatten_value(reference.clone())
                         .iter()
                         .map(&make_entry)
-                        .collect(),
+                        .collect::<Result<Vec<_>, _>>()?,
                     reference_index: 0,
                     reference_backlog: Vec::new(),
                     difference_backlog: Vec::new(),
@@ -4978,7 +5010,7 @@ impl Engine {
                     outputs: Vec::new(),
                 };
                 for item in flatten_value(difference.clone()) {
-                    state.process(Some(make_entry(&item)));
+                    state.process(Some(make_entry(&item)?));
                 }
                 state.finish();
                 Ok(Some(state.outputs))
@@ -6712,7 +6744,7 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
 #[derive(Clone)]
 struct CompareObjectEntry {
     item: Value,
-    key: String,
+    key: Vec<u8>,
     fields: Vec<(String, Value)>,
 }
 
