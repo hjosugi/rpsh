@@ -1495,10 +1495,10 @@ Join-String	FormatString	System.String	Format		linux-x64	done
 Join-String	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	done
 Join-String	OutputPrefix	System.String	*	op	linux-x64	done
 Join-String	OutputSuffix	System.String	*	os	linux-x64	done
-Join-String	Property	Microsoft.PowerShell.Commands.PSPropertyExpression	*		linux-x64	partial
+Join-String	Property	Microsoft.PowerShell.Commands.PSPropertyExpression	*		linux-x64	done
 Join-String	Separator	System.String	*		linux-x64	done
 Join-String	SingleQuote	System.Management.Automation.SwitchParameter	SingleQuote		linux-x64	done
-Join-String	UseCulture	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Join-String	UseCulture	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Measure-Command	Expression	System.Management.Automation.ScriptBlock	*		linux-x64	done
 Measure-Command	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
 Measure-Object	AllStats	System.Management.Automation.SwitchParameter	GenericMeasure		linux-x64	done

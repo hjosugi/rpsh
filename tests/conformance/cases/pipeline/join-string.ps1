@@ -10,3 +10,6 @@ Join-String -InputObject 1, 2, 3
 Join-String -InputObject 1, 2, 3 -Separator ','
 Join-String -InputObject 1, 2 -OutputPrefix '[' -OutputSuffix ']'
 Join-String -InputObject (1, 2), (3, 4)
+([pscustomobject]@{ Name = 'x' }, [pscustomobject]@{ Name = 'y' } | Join-String -Property { $_.Name } -Separator '+')
+([pscustomobject]@{ Name = 'x'; N = 1 }, [pscustomobject]@{ Name = 'y'; N = 2 } | Join-String -Property { "$($_.Name)$($_.N)" } -Separator ',')
+'a', 'b' | Join-String -UseCulture -Separator ';'

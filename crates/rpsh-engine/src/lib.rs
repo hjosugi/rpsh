@@ -3662,13 +3662,6 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
                     .map(|(_, value)| value.clone());
-                if matches!(property, Some(Value::ScriptBlock(_))) {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Join-String -Property with a script block",
-                    }
-                    .into());
-                }
-                let property = property.map(|value| value.to_string());
                 let double_quote = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("doublequote") && ops::is_true(value)
                 });
@@ -3687,27 +3680,31 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("formatstring"))
                     .map(|(_, value)| value.to_string());
-                let values: Vec<String> = items
-                    .iter()
-                    .map(|item| match &property {
-                        Some(property) => member(item, property)
-                            .map_or_else(|_| String::new(), |value| value.to_string()),
-                        None => item.to_string(),
-                    })
-                    .map(|value| {
-                        if double_quote {
-                            format!("\"{}\"", value.replace('"', "\"\""))
-                        } else if single_quote {
-                            format!("'{}'", value.replace('\'', "''"))
-                        } else {
-                            value
+                let mut values = Vec::new();
+                for item in &items {
+                    let value = match &property {
+                        Some(Value::ScriptBlock(block)) => {
+                            calculated_property_value(self, block, item)?
                         }
-                    })
-                    .map(|value| match &format_string {
-                        Some(format) => format.replace("{0}", &value),
-                        None => value,
-                    })
-                    .collect();
+                        Some(property) => {
+                            member(item, &property.to_string()).unwrap_or(Value::Null)
+                        }
+                        None => item.clone(),
+                    };
+                    let value = value.to_string();
+                    values.push(if double_quote {
+                        format!("\"{}\"", value.replace('"', "\"\""))
+                    } else if single_quote {
+                        format!("'{}'", value.replace('\'', "''"))
+                    } else {
+                        value
+                    });
+                }
+                if let Some(format) = &format_string {
+                    for value in &mut values {
+                        *value = format.replace("{0}", value);
+                    }
+                }
                 Ok(Some(vec![Value::String(
                     format!("{prefix}{}{suffix}", values.join(&separator)).into(),
                 )]))
