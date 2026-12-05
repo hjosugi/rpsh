@@ -14,3 +14,8 @@ $a = @([pscustomobject]@{ Name = 'a'; Id = 1 }, [pscustomobject]@{ Name = 'b'; I
 $b = @([pscustomobject]@{ Name = 'A'; Id = 1 }, [pscustomobject]@{ Name = 'c'; Id = 3 })
 Compare-Object $a $b -Property Name -PassThru | ForEach-Object { "$($_.Name)$($_.Id)$($_.SideIndicator)" }
 Compare-Object @(1, 2) @(1, 2, 3) -ExcludeDifferent -IncludeEqual:$false | Measure-Object | ForEach-Object { $_.Count }
+Compare-Object @('b', 'a') @('A') -IncludeEqual | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+Compare-Object @('a') @('b', 'A') -IncludeEqual | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+Compare-Object @('i') @('I') -IncludeEqual -Culture tr-TR | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+Compare-Object @('i') @('I') -IncludeEqual -Culture en-US | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+Compare-Object @('i') @('I') -IncludeEqual -CaseSensitive -Culture tr-TR | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }

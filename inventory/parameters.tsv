@@ -1098,7 +1098,7 @@ Clear-Variable	Name	System.String[]	*		linux-x64	todo
 Clear-Variable	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Clear-Variable	Scope	System.String	*		linux-x64	todo
 Compare-Object	CaseSensitive	System.Management.Automation.SwitchParameter	*		linux-x64	done
-Compare-Object	Culture	System.String	*		linux-x64	todo
+Compare-Object	Culture	System.String	*		linux-x64	done
 Compare-Object	DifferenceObject	System.Management.Automation.PSObject[]	*		linux-x64	done
 Compare-Object	ExcludeDifferent	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Compare-Object	IncludeEqual	System.Management.Automation.SwitchParameter	*		linux-x64	done
