@@ -1347,10 +1347,10 @@ Get-SecureRandom	Minimum	System.Object	RandomNumberParameterSet		linux-x64	done
 Get-SecureRandom	Shuffle	System.Management.Automation.SwitchParameter	ShuffleParameterSet		linux-x64	done
 Get-TraceSource	Name	System.String[]	*		linux-x64	todo
 Get-TypeData	TypeName	System.String[]	*		linux-x64	todo
-Get-Unique	AsString	System.Management.Automation.SwitchParameter	AsString		linux-x64	todo
-Get-Unique	CaseInsensitive	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-Unique	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Get-Unique	OnType	System.Management.Automation.SwitchParameter	UniqueByType		linux-x64	todo
+Get-Unique	AsString	System.Management.Automation.SwitchParameter	AsString		linux-x64	done
+Get-Unique	CaseInsensitive	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Get-Unique	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
+Get-Unique	OnType	System.Management.Automation.SwitchParameter	UniqueByType		linux-x64	done
 Get-Uptime	Since	System.Management.Automation.SwitchParameter	Since		linux-x64	partial
 Get-Variable	Exclude	System.String[]	*		linux-x64	todo
 Get-Variable	Include	System.String[]	*		linux-x64	todo

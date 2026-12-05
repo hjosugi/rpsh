@@ -5365,10 +5365,38 @@ impl Engine {
             "get-command" => self.get_command(arguments).map(Some),
             "get-help" => self.get_help(arguments, pipeline).map(Some),
             "get-unique" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let flag = |wanted: &str| {
+                    named.iter().any(|(name, value)| {
+                        name.eq_ignore_ascii_case(wanted) && ops::is_true(value)
+                    })
+                };
+                let as_string = flag("asstring");
+                let on_type = flag("ontype");
+                let case_insensitive = flag("caseinsensitive");
+                if as_string && on_type {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Get-Unique -AsString with -OnType",
+                    }
+                    .into());
+                }
+                let items: Vec<Value> = match named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                {
+                    Some((_, value)) => vec![value.clone()],
+                    None => input.to_vec(),
+                };
                 let mut outputs = Vec::new();
                 let mut previous: Option<String> = None;
-                for item in input {
-                    let key = item.to_string();
+                for item in &items {
+                    let key = if on_type {
+                        item.type_name().to_owned()
+                    } else if case_insensitive {
+                        item.to_string().to_lowercase()
+                    } else {
+                        item.to_string()
+                    };
                     if previous.as_deref() != Some(key.as_str()) {
                         outputs.push(item.clone());
                         previous = Some(key);
@@ -6771,10 +6799,10 @@ impl CompareObjectState {
             difference = None;
         }
 
-        if let Some(found) =
-            Self::matching_backlog(reference.as_ref(), &mut self.difference_backlog)
+        if let Some(entry) = reference.as_ref()
+            && Self::matching_backlog(Some(entry), &mut self.difference_backlog).is_some()
         {
-            self.emit_match(&found);
+            self.emit_match(entry);
             reference = None;
         }
 

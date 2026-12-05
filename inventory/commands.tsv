@@ -186,7 +186,7 @@ Microsoft.PowerShell.Utility	Get-SecureRandom	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-TraceSource	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-UICulture	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-Unique	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Get-Unique	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Uptime	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Variable	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Verb	Cmdlet	linux-x64	partial
