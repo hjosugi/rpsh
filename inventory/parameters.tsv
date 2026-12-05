@@ -1744,11 +1744,11 @@ Unregister-Event	SourceIdentifier	System.String	BySource		linux-x64	todo
 Unregister-Event	SubscriptionId	System.Int32	ById		linux-x64	todo
 Update-FormatData	AppendPath	System.String[]	FileSet	PSPath,Path	linux-x64	todo
 Update-FormatData	PrependPath	System.String[]	FileSet		linux-x64	todo
-Update-List	Add	System.Object[]	AddRemoveSet		linux-x64	todo
-Update-List	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Update-List	Property	System.String	*		linux-x64	todo
-Update-List	Remove	System.Object[]	AddRemoveSet		linux-x64	todo
-Update-List	Replace	System.Object[]	ReplaceSet		linux-x64	todo
+Update-List	Add	System.Object[]	AddRemoveSet		linux-x64	done
+Update-List	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+Update-List	Property	System.String	*		linux-x64	partial
+Update-List	Remove	System.Object[]	AddRemoveSet		linux-x64	done
+Update-List	Replace	System.Object[]	ReplaceSet		linux-x64	done
 Update-TypeData	AppendPath	System.String[]	FileSet	PSPath,Path	linux-x64	todo
 Update-TypeData	DefaultDisplayProperty	System.String	DynamicTypeSet		linux-x64	todo
 Update-TypeData	DefaultDisplayPropertySet	System.String[]	DynamicTypeSet		linux-x64	todo

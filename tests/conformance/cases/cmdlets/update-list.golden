@@ -1,0 +1,7 @@
+rpsh-golden-v2
+exit=0
+modifier=4,5|2
+replace=9,9
+add=x,y,z|a
+remove=x,y,z
+replaceprop=a,a

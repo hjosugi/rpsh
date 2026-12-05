@@ -4600,6 +4600,88 @@ impl Engine {
                 }
                 Ok(Some(items))
             }
+            "update-list" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let list_parameter = |wanted: &str| {
+                    named
+                        .iter()
+                        .find(|(name, _)| name.eq_ignore_ascii_case(wanted))
+                        .map(|(_, value)| flatten_value(value.clone()))
+                        .unwrap_or_default()
+                };
+                let add = list_parameter("add");
+                let remove = list_parameter("remove");
+                let replace = list_parameter("replace");
+                let property = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("property"))
+                    .map(|(_, value)| value.to_string());
+                let input_object = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map(|(_, value)| value)
+                    .or_else(|| input.first());
+                if let Some(property) = property {
+                    let Some(item) = input_object else {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Update-List without an input object",
+                        }
+                        .into());
+                    };
+                    let current =
+                        member(item, &property).map_err(|_| RuntimeError::NotImplemented {
+                            feature: "Update-List on a missing property",
+                        })?;
+                    match &current {
+                        Value::ArrayList(list) | Value::ObjectList(list) => {
+                            let mut items = list.items_mut();
+                            if !replace.is_empty() {
+                                items.clear();
+                                items.extend(replace.iter().cloned());
+                            } else {
+                                if !add.is_empty() {
+                                    items.extend(add.iter().cloned());
+                                }
+                                if !remove.is_empty() {
+                                    items.retain(|candidate| {
+                                        !remove.iter().any(|removed| {
+                                            candidate.to_string() == removed.to_string()
+                                        })
+                                    });
+                                }
+                            }
+                        }
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "Update-List on a fixed-size list property",
+                            }
+                            .into());
+                        }
+                    }
+                    return Ok(Some(vec![item.clone()]));
+                }
+                if input_object.is_some() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Update-List on an input object without -Property",
+                    }
+                    .into());
+                }
+                let mut entries = Vec::new();
+                if !add.is_empty() {
+                    entries.push(("Add".to_owned(), Value::array(add)));
+                }
+                if !remove.is_empty() {
+                    entries.push(("Remove".to_owned(), Value::array(remove)));
+                }
+                if !replace.is_empty() {
+                    entries.push(("Replace".to_owned(), Value::array(replace)));
+                }
+                entries.push((
+                    "__TypeName".to_owned(),
+                    Value::String("System.Collections.Hashtable".into()),
+                ));
+                Ok(Some(vec![Value::object(entries)]))
+            }
             "convertto-csv" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
                 let no_header = named.iter().any(|(name, value)| {

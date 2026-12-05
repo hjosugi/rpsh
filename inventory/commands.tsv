@@ -240,7 +240,7 @@ Microsoft.PowerShell.Utility	Trace-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Unblock-File	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Unregister-Event	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Update-FormatData	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Update-List	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Update-List	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Update-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Wait-Debugger	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Wait-Event	Cmdlet	linux-x64	todo
