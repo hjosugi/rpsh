@@ -221,7 +221,7 @@ Microsoft.PowerShell.Utility	Remove-Event	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-Variable	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Select-Object	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Select-Object	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Select-String	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Select-Xml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Send-MailMessage	Cmdlet	linux-x64	todo

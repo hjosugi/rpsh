@@ -5998,7 +5998,10 @@ impl Engine {
             }
             "select-object" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
-                let mut items = input.to_vec();
+                let mut items = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
                 let unique = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("unique") && ops::is_true(value)
                 });
