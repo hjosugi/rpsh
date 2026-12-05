@@ -1967,6 +1967,12 @@ impl Engine {
                         .iter()
                         .any(|(name, _)| name.eq_ignore_ascii_case(wanted))
                 };
+                let all_stats = flag("allstats");
+                let ignore_white_space = flag("ignorewhitespace");
+                let items: Vec<Value> = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
                 let mut properties: Vec<String> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
@@ -2000,7 +2006,7 @@ impl Engine {
                 if properties.len() > 1 {
                     let mut outputs = Vec::new();
                     for property in &properties {
-                        let total = input.len() as i32;
+                        let total = items.len() as i32;
                         let mut sum = Value::Int32(0);
                         let mut minimum: Option<Value> = None;
                         let mut maximum: Option<Value> = None;
@@ -2010,7 +2016,7 @@ impl Engine {
                         let mut words = 0;
                         let mut lines = 0;
                         let mut characters = 0;
-                        for item in input {
+                        for item in &items {
                             let item = match member(item, property) {
                                 Ok(value) => value,
                                 Err(_) => continue,
@@ -2019,7 +2025,11 @@ impl Engine {
                             let text = item.to_string();
                             words += text.split_whitespace().count();
                             lines += text.lines().count().max(1);
-                            characters += text.chars().count();
+                            if ignore_white_space {
+                                characters += text.chars().filter(|ch| !ch.is_whitespace()).count();
+                            } else {
+                                characters += text.chars().count();
+                            }
                             if !is_numeric_value(item) {
                                 continue;
                             }
@@ -2053,16 +2063,16 @@ impl Engine {
                             0.0
                         };
                         let mut entries = vec![("Count".to_owned(), Value::Int32(total))];
-                        if flag("sum") {
+                        if all_stats || flag("sum") {
                             entries.push(("Sum".to_owned(), sum));
                         }
-                        if flag("average") {
+                        if all_stats || flag("average") {
                             entries.push(("Average".to_owned(), Value::Double(average)));
                         }
-                        if flag("minimum") {
+                        if all_stats || flag("minimum") {
                             entries.push(("Minimum".to_owned(), minimum.unwrap_or(Value::Null)));
                         }
-                        if flag("maximum") {
+                        if all_stats || flag("maximum") {
                             entries.push(("Maximum".to_owned(), maximum.unwrap_or(Value::Null)));
                         }
                         if flag("word") {
@@ -2075,7 +2085,7 @@ impl Engine {
                             entries
                                 .push(("Characters".to_owned(), Value::Int32(characters as i32)));
                         }
-                        if flag("standarddeviation") {
+                        if all_stats || flag("standarddeviation") {
                             let deviation = if count > 1 {
                                 let mean = average;
                                 ((sum_squares / f64::from(count) - mean * mean) * f64::from(count)
@@ -2097,7 +2107,7 @@ impl Engine {
                     return Ok(Some(outputs));
                 }
                 let property = properties.first().cloned();
-                let total = input.len() as i32;
+                let total = items.len() as i32;
                 let mut sum = Value::Int32(0);
                 let mut minimum: Option<Value> = None;
                 let mut maximum: Option<Value> = None;
@@ -2107,7 +2117,7 @@ impl Engine {
                 let mut words = 0;
                 let mut lines = 0;
                 let mut characters = 0;
-                for item in input {
+                for item in &items {
                     let item = match &property {
                         Some(property) => match member(item, property) {
                             Ok(value) => value,
@@ -2119,7 +2129,11 @@ impl Engine {
                     let text = item.to_string();
                     words += text.split_whitespace().count();
                     lines += text.lines().count().max(1);
-                    characters += text.chars().count();
+                    if ignore_white_space {
+                        characters += text.chars().filter(|ch| !ch.is_whitespace()).count();
+                    } else {
+                        characters += text.chars().count();
+                    }
                     if !is_numeric_value(item) {
                         continue;
                     }
@@ -2153,16 +2167,16 @@ impl Engine {
                     0.0
                 };
                 let mut entries = vec![("Count".to_owned(), Value::Int32(total))];
-                if flag("sum") {
+                if all_stats || flag("sum") {
                     entries.push(("Sum".to_owned(), sum));
                 }
-                if flag("average") {
+                if all_stats || flag("average") {
                     entries.push(("Average".to_owned(), Value::Double(average)));
                 }
-                if flag("minimum") {
+                if all_stats || flag("minimum") {
                     entries.push(("Minimum".to_owned(), minimum.unwrap_or(Value::Null)));
                 }
-                if flag("maximum") {
+                if all_stats || flag("maximum") {
                     entries.push(("Maximum".to_owned(), maximum.unwrap_or(Value::Null)));
                 }
                 if flag("word") {
@@ -2174,7 +2188,7 @@ impl Engine {
                 if flag("character") {
                     entries.push(("Characters".to_owned(), Value::Int32(characters as i32)));
                 }
-                if flag("standarddeviation") {
+                if all_stats || flag("standarddeviation") {
                     let deviation = if count > 1 {
                         let mean = average;
                         ((sum_squares / f64::from(count) - mean * mean) * f64::from(count)
