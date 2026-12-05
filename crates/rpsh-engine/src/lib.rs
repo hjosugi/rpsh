@@ -2218,6 +2218,19 @@ impl Engine {
                 let as_hashtable = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("ashashtable") && ops::is_true(value)
                 });
+                let as_string = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("asstring") && ops::is_true(value)
+                });
+                if as_string && !as_hashtable {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Group-Object -AsString without -AsHashtable",
+                    }
+                    .into());
+                }
+                let items: Vec<Value> = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
                 let properties: Vec<String> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
@@ -2239,7 +2252,7 @@ impl Engine {
                 }
                 if properties.len() > 1 {
                     let mut groups: Vec<(String, Vec<Value>, Vec<Value>)> = Vec::new();
-                    for item in input {
+                    for item in &items {
                         let components: Vec<Value> = properties
                             .iter()
                             .map(|property| member(item, property).unwrap_or(Value::Null))
@@ -2307,7 +2320,7 @@ impl Engine {
                     return Ok(Some(outputs));
                 }
                 let mut groups: Vec<(String, Vec<Value>)> = Vec::new();
-                for item in input {
+                for item in &items {
                     let key = match &property {
                         Some(property) => member(item, property)
                             .map_or_else(|_| String::new(), |value| value.to_string()),

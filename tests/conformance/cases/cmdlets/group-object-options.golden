@@ -1,0 +1,5 @@
+rpsh-golden-v2
+exit=0
+io:x y:1
+as:2:b
+keys=1,2:2
