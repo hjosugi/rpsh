@@ -1105,7 +1105,7 @@ Compare-Object	IncludeEqual	System.Management.Automation.SwitchParameter	*		linu
 Compare-Object	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Compare-Object	Property	System.Object[]	*		linux-x64	partial
 Compare-Object	ReferenceObject	System.Management.Automation.PSObject[]	*		linux-x64	done
-Compare-Object	SyncWindow	System.Int32	*		linux-x64	todo
+Compare-Object	SyncWindow	System.Int32	*		linux-x64	done
 ConvertFrom-CliXml	InputObject	System.String	*		linux-x64	todo
 ConvertFrom-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 ConvertFrom-Csv	Header	System.String[]	*		linux-x64	todo

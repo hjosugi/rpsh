@@ -4885,20 +4885,26 @@ impl Engine {
                 let exclude_different = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("excludedifferent") && ops::is_true(value)
                 });
-                let include_equal = exclude_different
-                    || named.iter().any(|(name, value)| {
+                let include_equal = if exclude_different {
+                    named
+                        .iter()
+                        .find(|(name, _)| name.eq_ignore_ascii_case("includeequal"))
+                        .is_none_or(|(_, value)| ops::is_true(value))
+                } else {
+                    named.iter().any(|(name, value)| {
                         name.eq_ignore_ascii_case("includeequal") && ops::is_true(value)
-                    });
+                    })
+                };
                 let case_sensitive = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("casesensitive") && ops::is_true(value)
                 });
-                let same = |a: &str, b: &str| {
-                    if case_sensitive {
-                        a == b
-                    } else {
-                        a.eq_ignore_ascii_case(b)
-                    }
-                };
+                let sync_window = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("syncwindow"))
+                    .map(|(_, value)| convert_int32(value))
+                    .transpose()?
+                    .unwrap_or(i32::MAX)
+                    .max(0) as usize;
                 let reference = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("referenceobject"))
@@ -4915,8 +4921,6 @@ impl Engine {
                     }
                     .into());
                 };
-                let left = flatten_value(reference.clone());
-                let right = flatten_value(difference.clone());
                 let pass_thru = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("passthru") && ops::is_true(value)
                 });
@@ -4930,90 +4934,54 @@ impl Engine {
                             .collect()
                     })
                     .unwrap_or_default();
-                if pass_thru && !properties.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Compare-Object -PassThru with -Property",
-                    }
-                    .into());
-                }
-                if !properties.is_empty() {
-                    let describe = |item: &Value| -> (String, Vec<(String, Value)>) {
-                        let mut key = Vec::new();
-                        let mut entries = Vec::new();
+                let make_entry = |item: &Value| {
+                    let mut fields = Vec::new();
+                    let mut key = String::new();
+                    if properties.is_empty() {
+                        key = item.to_string();
+                        if !case_sensitive {
+                            key.make_ascii_lowercase();
+                        }
+                    } else {
                         for property in &properties {
                             let value = member(item, property).unwrap_or(Value::Null);
-                            key.push(if case_sensitive {
-                                value.to_string()
+                            if !key.is_empty() {
+                                key.push('\u{0}');
+                            }
+                            if case_sensitive {
+                                key.push_str(&value.to_string());
                             } else {
-                                value.to_string().to_lowercase()
-                            });
-                            entries.push((property.clone(), value));
-                        }
-                        (key.join("\u{0}"), entries)
-                    };
-                    let mut outputs = Vec::new();
-                    let mut right_keys: Vec<String> = Vec::new();
-                    for item in &right {
-                        let (key, entries) = describe(item);
-                        right_keys.push(key.clone());
-                        let present = left.iter().any(|left| describe(left).0 == key);
-                        if include_equal && present {
-                            let mut object = entries;
-                            object.push(("SideIndicator".to_owned(), Value::String("==".into())));
-                            outputs.push(Value::object(object));
+                                key.push_str(&value.to_string().to_lowercase());
+                            }
+                            fields.push((property.clone(), value));
                         }
                     }
-                    for item in &right {
-                        let (key, entries) = describe(item);
-                        if !left.iter().any(|left| describe(left).0 == key) {
-                            let mut object = entries;
-                            object.push(("SideIndicator".to_owned(), Value::String("=>".into())));
-                            outputs.push(Value::object(object));
-                        }
+                    CompareObjectEntry {
+                        item: item.clone(),
+                        key,
+                        fields,
                     }
-                    for item in &left {
-                        let (key, entries) = describe(item);
-                        if !right_keys.contains(&key) {
-                            let mut object = entries;
-                            object.push(("SideIndicator".to_owned(), Value::String("<=".into())));
-                            outputs.push(Value::object(object));
-                        }
-                    }
-                    if exclude_different {
-                        outputs.retain(|output| {
-                            member(output, "SideIndicator")
-                                .is_ok_and(|value| value.to_string() == "==")
-                        });
-                    }
-                    return Ok(Some(outputs));
+                };
+                let mut state = CompareObjectState {
+                    reference: flatten_value(reference.clone())
+                        .iter()
+                        .map(&make_entry)
+                        .collect(),
+                    reference_index: 0,
+                    reference_backlog: Vec::new(),
+                    difference_backlog: Vec::new(),
+                    sync_window,
+                    include_equal,
+                    exclude_different,
+                    pass_thru,
+                    has_properties: !properties.is_empty(),
+                    outputs: Vec::new(),
+                };
+                for item in flatten_value(difference.clone()) {
+                    state.process(Some(make_entry(&item)));
                 }
-                let mut outputs = Vec::new();
-                if include_equal {
-                    for item in &right {
-                        let text = item.to_string();
-                        if left.iter().any(|value| same(&value.to_string(), &text)) {
-                            outputs.push(comparison_output(item, "==", pass_thru));
-                        }
-                    }
-                }
-                for item in &right {
-                    let text = item.to_string();
-                    if !left.iter().any(|value| same(&value.to_string(), &text)) {
-                        outputs.push(comparison_output(item, "=>", pass_thru));
-                    }
-                }
-                for item in &left {
-                    let text = item.to_string();
-                    if !right.iter().any(|value| same(&value.to_string(), &text)) {
-                        outputs.push(comparison_output(item, "<=", pass_thru));
-                    }
-                }
-                if exclude_different {
-                    outputs.retain(|output| {
-                        member(output, "SideIndicator").is_ok_and(|value| value.to_string() == "==")
-                    });
-                }
-                Ok(Some(outputs))
+                state.finish();
+                Ok(Some(state.outputs))
             }
             "get-filehash" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -6710,6 +6678,141 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         _ => Err(RuntimeError::NotImplemented {
             feature: "indexing other than arrays",
         }),
+    }
+}
+
+#[derive(Clone)]
+struct CompareObjectEntry {
+    item: Value,
+    key: String,
+    fields: Vec<(String, Value)>,
+}
+
+struct CompareObjectState {
+    reference: Vec<CompareObjectEntry>,
+    reference_index: usize,
+    reference_backlog: Vec<CompareObjectEntry>,
+    difference_backlog: Vec<CompareObjectEntry>,
+    sync_window: usize,
+    include_equal: bool,
+    exclude_different: bool,
+    pass_thru: bool,
+    has_properties: bool,
+    outputs: Vec<Value>,
+}
+
+impl CompareObjectState {
+    fn same(left: &CompareObjectEntry, right: &CompareObjectEntry) -> bool {
+        left.key == right.key
+    }
+
+    fn matching_backlog(
+        candidate: Option<&CompareObjectEntry>,
+        backlog: &mut Vec<CompareObjectEntry>,
+    ) -> Option<CompareObjectEntry> {
+        let candidate = candidate?;
+        let index = backlog
+            .iter()
+            .position(|entry| Self::same(candidate, entry))?;
+        Some(backlog.remove(index))
+    }
+
+    fn emit(&mut self, entry: &CompareObjectEntry, indicator: &str) {
+        let output = if self.pass_thru {
+            comparison_output(&entry.item, indicator, true)
+        } else if self.has_properties {
+            let mut entries = entry.fields.clone();
+            entries.push(("SideIndicator".to_owned(), Value::String(indicator.into())));
+            Value::object(entries)
+        } else {
+            comparison_output(&entry.item, indicator, false)
+        };
+        self.outputs.push(output);
+    }
+
+    fn emit_match(&mut self, entry: &CompareObjectEntry) {
+        if self.include_equal {
+            self.emit(entry, "==");
+        }
+    }
+
+    fn emit_difference_only(&mut self, entry: &CompareObjectEntry) {
+        if !self.exclude_different {
+            self.emit(entry, "=>");
+        }
+    }
+
+    fn emit_reference_only(&mut self, entry: &CompareObjectEntry) {
+        if !self.exclude_different {
+            self.emit(entry, "<=");
+        }
+    }
+
+    fn process(&mut self, mut difference: Option<CompareObjectEntry>) {
+        let mut reference = if self.reference_index < self.reference.len() {
+            let entry = self.reference[self.reference_index].clone();
+            self.reference_index += 1;
+            Some(entry)
+        } else {
+            None
+        };
+
+        if let (Some(reference), Some(difference)) = (&reference, &difference)
+            && Self::same(reference, difference)
+        {
+            self.emit_match(reference);
+            return;
+        }
+
+        if let Some(found) =
+            Self::matching_backlog(difference.as_ref(), &mut self.reference_backlog)
+        {
+            self.emit_match(&found);
+            difference = None;
+        }
+
+        if let Some(found) =
+            Self::matching_backlog(reference.as_ref(), &mut self.difference_backlog)
+        {
+            self.emit_match(&found);
+            reference = None;
+        }
+
+        if let Some(entry) = difference {
+            if self.sync_window > 0 {
+                while self.difference_backlog.len() >= self.sync_window {
+                    let oldest = self.difference_backlog.remove(0);
+                    self.emit_difference_only(&oldest);
+                }
+                self.difference_backlog.push(entry);
+            } else {
+                self.emit_difference_only(&entry);
+            }
+        }
+
+        if let Some(entry) = reference {
+            if self.sync_window > 0 {
+                while self.reference_backlog.len() >= self.sync_window {
+                    let oldest = self.reference_backlog.remove(0);
+                    self.emit_reference_only(&oldest);
+                }
+                self.reference_backlog.push(entry);
+            } else {
+                self.emit_reference_only(&entry);
+            }
+        }
+    }
+
+    fn finish(&mut self) {
+        while self.reference_index < self.reference.len() {
+            self.process(None);
+        }
+        for entry in std::mem::take(&mut self.difference_backlog) {
+            self.emit_difference_only(&entry);
+        }
+        for entry in std::mem::take(&mut self.reference_backlog) {
+            self.emit_reference_only(&entry);
+        }
     }
 }
 

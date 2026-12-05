@@ -8,3 +8,9 @@ Compare-Object @(1, 2, 3) @(2, 3, 4) | Out-String
 Compare-Object -ReferenceObject @(1, 2) -DifferenceObject @(2, 3) | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
 Compare-Object @(1, 2, 3) @(2, 3, 4) -PassThru | ForEach-Object { "$_$($_.SideIndicator)" }
 Compare-Object @(1, 2, 3) @(2, 3, 4) -PassThru -IncludeEqual | ForEach-Object { "$_$($_.SideIndicator)" }
+Compare-Object @(1, 2, 3, 4, 5) @(2, 9, 3, 4, 5) -IncludeEqual -SyncWindow 0 | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+Compare-Object @(1, 2, 3, 4, 5) @(2, 9, 3, 4, 5) -IncludeEqual -SyncWindow 1 | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+$a = @([pscustomobject]@{ Name = 'a'; Id = 1 }, [pscustomobject]@{ Name = 'b'; Id = 2 })
+$b = @([pscustomobject]@{ Name = 'A'; Id = 1 }, [pscustomobject]@{ Name = 'c'; Id = 3 })
+Compare-Object $a $b -Property Name -PassThru | ForEach-Object { "$($_.Name)$($_.Id)$($_.SideIndicator)" }
+Compare-Object @(1, 2) @(1, 2, 3) -ExcludeDifferent -IncludeEqual:$false | Measure-Object | ForEach-Object { $_.Count }
