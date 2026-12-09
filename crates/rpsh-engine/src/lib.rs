@@ -3752,6 +3752,158 @@ impl Engine {
                 }
                 Ok(Some(Vec::new()))
             }
+            "add-member" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let member_type = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("membertype"))
+                    .map(|(_, value)| value.to_string())
+                    .unwrap_or_else(|| "NoteProperty".to_owned());
+                if !member_type.eq_ignore_ascii_case("NoteProperty") {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Add-Member with a member type other than NoteProperty",
+                    }
+                    .into());
+                }
+                let mut additions: Vec<(String, Value)> = Vec::new();
+                if let Some((_, members)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("notepropertymembers"))
+                {
+                    let Value::Object(entries) = members else {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Add-Member -NotePropertyMembers with a non-hashtable",
+                        }
+                        .into());
+                    };
+                    for (name, value) in visible_entries(entries) {
+                        additions.push((name.clone(), value.clone()));
+                    }
+                }
+                let name = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("notepropertyname"))
+                    .or_else(|| {
+                        named
+                            .iter()
+                            .find(|(name, _)| name.eq_ignore_ascii_case("name"))
+                    })
+                    .map(|(_, value)| value.to_string());
+                if let Some(name) = name {
+                    let value = named
+                        .iter()
+                        .find(|(key, _)| {
+                            key.eq_ignore_ascii_case("notepropertyvalue")
+                                || key.eq_ignore_ascii_case("value")
+                        })
+                        .map_or(Value::Null, |(_, value)| value.clone());
+                    additions.push((name, value));
+                }
+                let force = named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("force") && ops::is_true(value));
+                let pass_thru = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("passthru") && ops::is_true(value)
+                });
+                let type_name = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("typename"))
+                    .map(|(_, value)| value.to_string())
+                    .filter(|name| !name.is_empty());
+                if additions.is_empty() && type_name.is_none() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Add-Member without a note property",
+                    }
+                    .into());
+                }
+                let items: Vec<Value> = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
+                // Without -PassThru the cmdlet's only effect is on the object
+                // the caller named, so remember a simple variable target.
+                let input_variable = arguments
+                    .source
+                    .iter()
+                    .find_map(|argument| match argument {
+                        CommandArgument::Parameter { name, value, .. }
+                            if !name.is_empty()
+                                && "inputobject".starts_with(&name.to_ascii_lowercase()) =>
+                        {
+                            value.as_ref()
+                        }
+                        _ => None,
+                    })
+                    .or_else(|| match arguments.source.first() {
+                        Some(CommandArgument::Value(expr)) => Some(expr),
+                        _ => None,
+                    })
+                    .and_then(|expr| match &expr.kind {
+                        ExprKind::Variable(name) => Some(name.clone()),
+                        ExprKind::Paren(inner) => match &inner.kind {
+                            ExprKind::Variable(name) => Some(name.clone()),
+                            _ => None,
+                        },
+                        _ => None,
+                    });
+                let mut outputs = Vec::new();
+                for (index, item) in items.iter().enumerate() {
+                    let Value::Object(entries) = item else {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Add-Member on a value that is not an object",
+                        }
+                        .into());
+                    };
+                    let mut entries = entries.as_ref().clone();
+                    for (name, value) in &additions {
+                        if let Some(entry) = entries
+                            .iter_mut()
+                            .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(name))
+                        {
+                            if !force {
+                                return Err(RuntimeError::Script {
+                                    id: "MemberAlreadyExists,Microsoft.PowerShell.Commands.AddMemberCommand",
+                                    category: "InvalidOperation: (:) [Add-Member], PSArgumentException".into(),
+                                    exception_type: "System.Management.Automation.PSArgumentException",
+                                    message: rpsh_messages::format(
+                                        "AddMember/MemberAlreadyExists",
+                                        &[name],
+                                    ),
+                                }
+                                .into());
+                            }
+                            entry.1 = value.clone();
+                        } else {
+                            entries.push((name.clone(), value.clone()));
+                        }
+                    }
+                    if let Some(type_name) = &type_name {
+                        let mut names: Vec<Value> =
+                            match entries.iter().find(|(key, _)| key == "__PSTypeNames") {
+                                Some((_, Value::Array(names))) => names.as_ref().clone(),
+                                Some((_, Value::StringArray(names))) => names.as_ref().clone(),
+                                _ => match pstypenames(&entries) {
+                                    Value::Array(names) => names.as_ref().clone(),
+                                    Value::StringArray(names) => names.as_ref().clone(),
+                                    _ => Vec::new(),
+                                },
+                            };
+                        names.insert(0, Value::String(type_name.clone().into()));
+                        entries.retain(|(key, _)| key != "__PSTypeNames");
+                        entries.push(("__PSTypeNames".to_owned(), Value::array(names)));
+                    }
+                    let updated = Value::object(entries);
+                    if index == 0
+                        && let Some(variable) = &input_variable
+                    {
+                        self.assign_variable(variable, updated.clone())?;
+                    }
+                    if pass_thru {
+                        outputs.push(updated);
+                    }
+                }
+                Ok(Some(outputs))
+            }
             "add-content" => {
                 let (positional, named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;

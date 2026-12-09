@@ -1065,17 +1065,17 @@ Start-ThreadJob	Name	System.String	FilePath,ScriptBlock		linux-x64	todo
 Start-ThreadJob	ScriptBlock	System.Management.Automation.ScriptBlock	ScriptBlock		linux-x64	todo
 Start-ThreadJob	StreamingHost	System.Management.Automation.Host.PSHost	FilePath,ScriptBlock		linux-x64	todo
 Start-ThreadJob	ThrottleLimit	System.Int32	FilePath,ScriptBlock		linux-x64	todo
-Add-Member	Force	System.Management.Automation.SwitchParameter	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet		linux-x64	todo
-Add-Member	InputObject	System.Management.Automation.PSObject	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet,TypeNameSet		linux-x64	todo
-Add-Member	MemberType	System.Management.Automation.PSMemberTypes	MemberSet	Type	linux-x64	todo
-Add-Member	Name	System.String	MemberSet		linux-x64	todo
-Add-Member	NotePropertyMembers	System.Collections.IDictionary	NotePropertyMultiMemberSet		linux-x64	todo
-Add-Member	NotePropertyName	System.String	NotePropertySingleMemberSet		linux-x64	todo
-Add-Member	NotePropertyValue	System.Object	NotePropertySingleMemberSet		linux-x64	todo
-Add-Member	PassThru	System.Management.Automation.SwitchParameter	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet,TypeNameSet		linux-x64	todo
+Add-Member	Force	System.Management.Automation.SwitchParameter	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet		linux-x64	done
+Add-Member	InputObject	System.Management.Automation.PSObject	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet,TypeNameSet		linux-x64	done
+Add-Member	MemberType	System.Management.Automation.PSMemberTypes	MemberSet	Type	linux-x64	partial
+Add-Member	Name	System.String	MemberSet		linux-x64	partial
+Add-Member	NotePropertyMembers	System.Collections.IDictionary	NotePropertyMultiMemberSet		linux-x64	done
+Add-Member	NotePropertyName	System.String	NotePropertySingleMemberSet		linux-x64	done
+Add-Member	NotePropertyValue	System.Object	NotePropertySingleMemberSet		linux-x64	done
+Add-Member	PassThru	System.Management.Automation.SwitchParameter	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet,TypeNameSet		linux-x64	done
 Add-Member	SecondValue	System.Object	MemberSet		linux-x64	todo
-Add-Member	TypeName	System.String	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet,TypeNameSet		linux-x64	todo
-Add-Member	Value	System.Object	MemberSet		linux-x64	todo
+Add-Member	TypeName	System.String	MemberSet,NotePropertyMultiMemberSet,NotePropertySingleMemberSet,TypeNameSet		linux-x64	done
+Add-Member	Value	System.Object	MemberSet		linux-x64	partial
 Add-Type	AssemblyName	System.String[]	FromAssemblyName	AN	linux-x64	todo
 Add-Type	CompilerOptions	System.String[]	FromLiteralPath,FromMember,FromPath,FromSource		linux-x64	todo
 Add-Type	IgnoreWarnings	System.Management.Automation.SwitchParameter	FromLiteralPath,FromMember,FromPath,FromSource		linux-x64	todo
