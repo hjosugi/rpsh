@@ -19,3 +19,7 @@ Compare-Object @('a') @('b', 'A') -IncludeEqual | ForEach-Object { "$($_.InputOb
 Compare-Object @('i') @('I') -IncludeEqual -Culture tr-TR | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
 Compare-Object @('i') @('I') -IncludeEqual -Culture en-US | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
 Compare-Object @('i') @('I') -IncludeEqual -CaseSensitive -Culture tr-TR | ForEach-Object { "$($_.InputObject)$($_.SideIndicator)" }
+Compare-Object @([pscustomobject]@{ Name = 'a'; Id = $null }) @([pscustomobject]@{ Name = 'a' }) -Property Name, Id -IncludeEqual | ForEach-Object { "$($_.Name)|$($_.Id)|$($_.SideIndicator)" }
+Compare-Object @([pscustomobject]@{ Id = $null }) @([pscustomobject]@{}) -Property Id -IncludeEqual | ForEach-Object { "[$($_.Id)]|$($_.SideIndicator)" }
+Compare-Object @([pscustomobject]@{ Name = 'a' }) @([pscustomobject]@{ Name = 'a' }) -Property Name, Id -IncludeEqual | ForEach-Object { "$($_.Name)|$($_.Id)|$($_.SideIndicator)" }
+Compare-Object @([pscustomobject]@{ N = $null }) @([pscustomobject]@{ N = '' }) -Property N -IncludeEqual | ForEach-Object { "[$($_.N)]|$($_.SideIndicator)" }

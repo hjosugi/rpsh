@@ -5066,17 +5066,24 @@ impl Engine {
                     .unwrap_or_default();
                 let entry_key = |value: &Value| -> Result<Vec<u8>, RuntimeError> {
                     let text = value.to_string();
-                    Ok(if let Some(locale) = &culture {
-                        rpsh_runtime::culture::sort_key(
+                    // A null property is not the empty string, even though both
+                    // render as no text.
+                    let mut key = vec![u8::from(!matches!(
+                        value.base_value(),
+                        Value::Null | Value::AutomationNull
+                    ))];
+                    if let Some(locale) = &culture {
+                        key.extend(rpsh_runtime::culture::sort_key(
                             &PsString::from(text),
                             locale,
                             case_sensitive,
-                        )?
+                        )?);
                     } else if case_sensitive {
-                        text.into_bytes()
+                        key.extend(text.into_bytes());
                     } else {
-                        text.to_lowercase().into_bytes()
-                    })
+                        key.extend(text.to_lowercase().into_bytes());
+                    }
+                    Ok(key)
                 };
                 let make_entry = |item: &Value| -> Result<CompareObjectEntry, RuntimeError> {
                     let mut fields = Vec::new();
@@ -5087,10 +5094,30 @@ impl Engine {
                         key.extend_from_slice(&bytes);
                     } else {
                         for property in &properties {
-                            let value = member(item, property).unwrap_or(Value::Null);
-                            let bytes = entry_key(&value)?;
-                            key.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
-                            key.extend_from_slice(&bytes);
+                            let (present, value) = match item.base_value() {
+                                Value::Object(entries) => entries
+                                    .iter()
+                                    .find(|(key, _)| {
+                                        !is_hidden(key) && key.eq_ignore_ascii_case(property)
+                                    })
+                                    .map_or_else(
+                                        || match member(item, property) {
+                                            Ok(value) if !value.is_null_like() => (true, value),
+                                            _ => (false, Value::Null),
+                                        },
+                                        |(_, value)| (true, value.clone()),
+                                    ),
+                                _ => match member(item, property) {
+                                    Ok(value) => (true, value),
+                                    Err(_) => (false, Value::Null),
+                                },
+                            };
+                            key.push(u8::from(present));
+                            if present {
+                                let bytes = entry_key(&value)?;
+                                key.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
+                                key.extend_from_slice(&bytes);
+                            }
                             fields.push((property.clone(), value));
                         }
                     }
