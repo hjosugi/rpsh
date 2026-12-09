@@ -2204,11 +2204,7 @@ impl Engine {
             }
             "sort-object" => self.sort_objects(arguments, input).map(Some),
             "group-object" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
-                let property = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                    .map(|(_, value)| value.to_string());
+                let (positional, named) = self.evaluate_arguments(arguments)?;
                 let case_sensitive = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("casesensitive") && ops::is_true(value)
                 });
@@ -2234,13 +2230,11 @@ impl Engine {
                 let properties: Vec<String> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect()
-                    })
+                    .map(|(_, value)| flatten_value(value.clone()))
+                    .or_else(|| positional.first().map(|value| flatten_value(value.clone())))
+                    .map(|values| values.iter().map(ToString::to_string).collect())
                     .unwrap_or_default();
+                let property = properties.first().cloned();
                 if properties
                     .iter()
                     .any(|property| property.contains(['*', '?']))
@@ -2250,24 +2244,31 @@ impl Engine {
                     }
                     .into());
                 }
+                let culture = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("culture"))
+                    .map(|(_, value)| value.to_string())
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or_else(rpsh_runtime::culture::current_locale);
+                let group_key = |value: &Value| -> Result<Vec<u8>, RuntimeError> {
+                    rpsh_runtime::culture::sort_key(
+                        &PsString::from(value.to_string()),
+                        &culture,
+                        case_sensitive,
+                    )
+                };
                 if properties.len() > 1 {
-                    let mut groups: Vec<(String, Vec<Value>, Vec<Value>)> = Vec::new();
+                    type MultiGroup = (Vec<Vec<u8>>, Vec<Value>, Vec<Value>);
+                    let mut groups: Vec<MultiGroup> = Vec::new();
                     for item in &items {
                         let components: Vec<Value> = properties
                             .iter()
                             .map(|property| member(item, property).unwrap_or(Value::Null))
                             .collect();
-                        let key = components
+                        let key: Vec<Vec<u8>> = components
                             .iter()
-                            .map(|value| {
-                                if case_sensitive {
-                                    value.to_string()
-                                } else {
-                                    value.to_string().to_lowercase()
-                                }
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\u{0}");
+                            .map(&group_key)
+                            .collect::<Result<_, _>>()?;
                         if let Some((_, _, members)) =
                             groups.iter_mut().find(|(group, _, _)| group == &key)
                         {
@@ -2276,8 +2277,7 @@ impl Engine {
                             groups.push((key, components, vec![item.clone()]));
                         }
                     }
-                    groups
-                        .sort_by(|left, right| left.2[0].to_string().cmp(&right.2[0].to_string()));
+                    groups.sort_by(|left, right| left.0.cmp(&right.0));
                     if as_hashtable {
                         let mut entries: Vec<(String, Value)> = groups
                             .into_iter()
@@ -2285,6 +2285,7 @@ impl Engine {
                                 (
                                     components
                                         .iter()
+                                        .filter(|value| !value.is_null_like())
                                         .map(ToString::to_string)
                                         .collect::<Vec<_>>()
                                         .join(", "),
@@ -2303,6 +2304,7 @@ impl Engine {
                         .map(|(_, components, group)| {
                             let name = components
                                 .iter()
+                                .filter(|value| !value.is_null_like())
                                 .map(ToString::to_string)
                                 .collect::<Vec<_>>()
                                 .join(", ");
@@ -2319,30 +2321,28 @@ impl Engine {
                         .collect();
                     return Ok(Some(outputs));
                 }
-                let mut groups: Vec<(String, Vec<Value>)> = Vec::new();
+                let mut groups: Vec<(Vec<u8>, String, Vec<Value>)> = Vec::new();
                 for item in &items {
-                    let key = match &property {
-                        Some(property) => member(item, property)
-                            .map_or_else(|_| String::new(), |value| value.to_string()),
-                        None => item.to_string(),
-                    };
-                    if let Some((_, members)) = groups.iter_mut().find(|(name, _)| {
-                        if case_sensitive {
-                            name == &key
-                        } else {
-                            name.eq_ignore_ascii_case(&key)
+                    let (key, name) = match &property {
+                        Some(property) => {
+                            let value = member(item, property).unwrap_or(Value::Null);
+                            (group_key(&value)?, value.to_string())
                         }
-                    }) {
+                        None => (group_key(item)?, item.to_string()),
+                    };
+                    if let Some((_, _, members)) =
+                        groups.iter_mut().find(|(group, _, _)| group == &key)
+                    {
                         members.push(item.clone());
                     } else {
-                        groups.push((key, vec![item.clone()]));
+                        groups.push((key, name, vec![item.clone()]));
                     }
                 }
-                groups.sort_by_key(|(name, _)| name.to_lowercase());
+                groups.sort_by(|left, right| left.0.cmp(&right.0));
                 if as_hashtable {
                     let mut entries: Vec<(String, Value)> = groups
                         .into_iter()
-                        .map(|(name, group)| (name, Value::array(group)))
+                        .map(|(_, name, group)| (name, Value::array(group)))
                         .collect();
                     entries.push((
                         "__TypeName".to_owned(),
@@ -2352,7 +2352,7 @@ impl Engine {
                 }
                 let outputs = groups
                     .into_iter()
-                    .map(|(name, group)| {
+                    .map(|(_, name, group)| {
                         let mut entries = vec![
                             ("Name".to_owned(), Value::String(name.into())),
                             ("Count".to_owned(), Value::Int32(group.len() as i32)),

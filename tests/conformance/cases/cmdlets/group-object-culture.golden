@@ -1,0 +1,10 @@
+rpsh-golden-v2
+exit=0
+I:1,i:1
+i:2
+I:1,i:1
+I:2,i:1
+I:1,i:1
+[x]
+[]
+[, ]
