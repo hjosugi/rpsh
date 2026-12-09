@@ -1314,11 +1314,11 @@ Get-FileHash	Path	System.String[]	Path		linux-x64	todo
 Get-FormatData	PowerShellVersion	System.Version	*		linux-x64	todo
 Get-FormatData	TypeName	System.String[]	*		linux-x64	todo
 Get-Member	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-Member	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Get-Member	MemberType	System.Management.Automation.PSMemberTypes	*	Type	linux-x64	todo
-Get-Member	Name	System.String[]	*		linux-x64	todo
+Get-Member	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
+Get-Member	MemberType	System.Management.Automation.PSMemberTypes	*	Type	linux-x64	partial
+Get-Member	Name	System.String[]	*		linux-x64	done
 Get-Member	Static	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-Member	View	System.Management.Automation.PSMemberViewTypes	*		linux-x64	todo
+Get-Member	View	System.Management.Automation.PSMemberViewTypes	*		linux-x64	done
 Get-PSBreakpoint	Command	System.String[]	Command		linux-x64	todo
 Get-PSBreakpoint	Id	System.Int32[]	Id		linux-x64	todo
 Get-PSBreakpoint	Runspace	System.Management.Automation.Runspaces.Runspace	*		linux-x64	todo

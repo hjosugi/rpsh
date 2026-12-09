@@ -1,0 +1,33 @@
+rpsh-golden-v2
+exit=0
+Equals|Method|bool Equals(System.Object obj)|System.Management.Automation.PSCustomObject
+GetHashCode|Method|int GetHashCode()|System.Management.Automation.PSCustomObject
+GetType|Method|type GetType()|System.Management.Automation.PSCustomObject
+ToString|Method|string ToString()|System.Management.Automation.PSCustomObject
+A|NoteProperty|int A=1|System.Management.Automation.PSCustomObject
+B|NoteProperty|string B=x|System.Management.Automation.PSCustomObject
+A|NoteProperty
+B|NoteProperty
+Equals|Method
+GetHashCode|Method
+GetType|Method
+ToString|Method
+A|NoteProperty
+A|NoteProperty
+Equals|Method
+GetHashCode|Method
+GetType|Method
+ToString|Method
+A|NoteProperty
+Equals|Method
+GetHashCode|Method
+GetType|Method
+ToString|Method
+A|NoteProperty
+A|Object[] A=System.Object[]
+B|bool B=True
+D|double D=1.5
+I|int I=1
+L|long L=2
+N|object N=null
+S|string S=x

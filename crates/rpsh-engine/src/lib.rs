@@ -5158,40 +5158,108 @@ impl Engine {
             }
             "get-member" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
-                let member_type = named
+                let items: Vec<Value> = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
+                let Some(item) = items.first() else {
+                    return Ok(Some(Vec::new()));
+                };
+                let Value::Object(entries) = item else {
+                    return Ok(Some(Vec::new()));
+                };
+                if named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("static") && ops::is_true(value))
+                {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Get-Member -Static",
+                    }
+                    .into());
+                }
+                let view = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("view"))
+                    .map(|(_, value)| value.to_string().to_ascii_lowercase());
+                let (methods, note_properties) = match view.as_deref() {
+                    Some("extended") => (false, true),
+                    Some("base") | Some("adapted") => (true, false),
+                    _ => (true, true),
+                };
+                let member_filter: Vec<String> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("membertype"))
-                    .map(|(_, value)| value.to_string());
+                    .map(|(_, value)| {
+                        flatten_value(value.clone())
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let all_types = member_filter.is_empty()
+                    || member_filter
+                        .iter()
+                        .any(|wanted| wanted.eq_ignore_ascii_case("all"));
+                let want_methods = methods
+                    && (all_types
+                        || member_filter
+                            .iter()
+                            .any(|wanted| wanted.eq_ignore_ascii_case("method")));
+                let want_note = note_properties
+                    && (all_types
+                        || member_filter.iter().any(|wanted| {
+                            wanted.eq_ignore_ascii_case("noteproperty")
+                                || wanted.eq_ignore_ascii_case("property")
+                                || wanted.eq_ignore_ascii_case("properties")
+                        }));
                 let name_filter = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("name"))
                     .map(|(_, value)| value.to_string());
+                let type_name = hidden_type(item)
+                    .unwrap_or_else(|| "System.Management.Automation.PSCustomObject".to_owned());
                 let mut outputs = Vec::new();
-                for item in input {
-                    let Value::Object(entries) = item else {
-                        continue;
-                    };
-                    for (name, _) in visible_entries(entries) {
-                        if let Some(filter) = &name_filter
-                            && !ops::wildcard_match(name, filter, false)
-                        {
-                            continue;
-                        }
-                        if member_type
-                            .as_deref()
-                            .is_some_and(|wanted| !wanted.eq_ignore_ascii_case("NoteProperty"))
-                        {
-                            continue;
-                        }
-                        outputs.push(Value::object(vec![
-                            ("Name".to_owned(), Value::String(name.clone().into())),
-                            (
-                                "MemberType".to_owned(),
-                                Value::String("NoteProperty".into()),
-                            ),
-                        ]));
+                let mut push = |name: &str, member_type: &str, definition: String| {
+                    if let Some(filter) = &name_filter
+                        && !ops::wildcard_match(name, filter, false)
+                    {
+                        return;
                     }
-                    break;
+                    outputs.push(Value::object(vec![
+                        ("Name".to_owned(), Value::String(name.into())),
+                        ("MemberType".to_owned(), Value::String(member_type.into())),
+                        ("Definition".to_owned(), Value::String(definition.into())),
+                        (
+                            "TypeName".to_owned(),
+                            Value::String(type_name.clone().into()),
+                        ),
+                    ]));
+                };
+                if want_methods {
+                    push("Equals", "Method", "bool Equals(System.Object obj)".into());
+                    push("GetHashCode", "Method", "int GetHashCode()".into());
+                    push("GetType", "Method", "type GetType()".into());
+                    push("ToString", "Method", "string ToString()".into());
+                }
+                if want_note {
+                    let mut members = visible_entries(entries);
+                    members.sort_by(|left, right| {
+                        left.0
+                            .to_ascii_lowercase()
+                            .cmp(&right.0.to_ascii_lowercase())
+                    });
+                    for (name, value) in members {
+                        push(
+                            name,
+                            "NoteProperty",
+                            format!(
+                                "{} {}={}",
+                                member_definition_type(value),
+                                name,
+                                member_definition_value(value)
+                            ),
+                        );
+                    }
                 }
                 Ok(Some(outputs))
             }
@@ -7700,6 +7768,40 @@ fn command_not_found(name: &str) -> RuntimeError {
 }
 
 /// `.GetType()` reports a hidden type name when an object carries one.
+/// The declared type Get-Member shows in a note property's Definition.
+fn member_definition_type(value: &Value) -> String {
+    match value.base_value() {
+        Value::Null | Value::AutomationNull => "object".to_owned(),
+        Value::Bool(_) => "bool".to_owned(),
+        Value::Char(_) => "char".to_owned(),
+        Value::Int32(_) => "int".to_owned(),
+        Value::Int64(_) => "long".to_owned(),
+        Value::UInt32(_) => "uint".to_owned(),
+        Value::UInt64(_) => "ulong".to_owned(),
+        Value::Int16(_) => "short".to_owned(),
+        Value::UInt16(_) => "ushort".to_owned(),
+        Value::Byte(_) => "byte".to_owned(),
+        Value::SByte(_) => "sbyte".to_owned(),
+        Value::Double(_) => "double".to_owned(),
+        Value::Decimal(_) => "decimal".to_owned(),
+        Value::String(_) => "string".to_owned(),
+        Value::Array(_) | Value::StringArray(_) => "Object[]".to_owned(),
+        Value::Object(_) => get_type(value).to_string(),
+        other => other.type_name().to_owned(),
+    }
+}
+
+/// The literal Get-Member prints after `=` in a note property's Definition.
+fn member_definition_value(value: &Value) -> String {
+    match value.base_value() {
+        Value::Null | Value::AutomationNull => "null".to_owned(),
+        Value::Array(_) | Value::StringArray(_) | Value::ArrayList(_) | Value::ObjectList(_) => {
+            value.type_name().to_owned()
+        }
+        _ => value.to_string(),
+    }
+}
+
 fn get_type(value: &Value) -> Value {
     if let Value::Object(entries) = value
         && let Some((_, Value::String(name))) = entries
