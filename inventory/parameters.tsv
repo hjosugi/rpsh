@@ -1526,10 +1526,10 @@ New-Event	Sender	System.Management.Automation.PSObject	*		linux-x64	todo
 New-Event	SourceIdentifier	System.String	*		linux-x64	todo
 New-Guid	Empty	System.Management.Automation.SwitchParameter	Empty		linux-x64	done
 New-Guid	InputObject	System.String	InputObject		linux-x64	done
-New-Object	ArgumentList	System.Object[]	Net	Args	linux-x64	todo
-New-Object	Property	System.Collections.IDictionary	*		linux-x64	todo
+New-Object	ArgumentList	System.Object[]	Net	Args	linux-x64	partial
+New-Object	Property	System.Collections.IDictionary	*		linux-x64	done
 New-Object	Strict	System.Management.Automation.SwitchParameter	Com		linux-x64	todo
-New-Object	TypeName	System.String	Net		linux-x64	todo
+New-Object	TypeName	System.String	Net		linux-x64	partial
 New-TemporaryDirectory	Prefix	System.String	*		linux-x64	done
 New-TimeSpan	Days	System.Int32	Time		linux-x64	todo
 New-TimeSpan	End	System.DateTime	Date		linux-x64	todo

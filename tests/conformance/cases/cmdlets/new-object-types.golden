@@ -1,0 +1,9 @@
+rpsh-golden-v2
+exit=0
+System.Collections.ArrayList|2|1,2
+System.Collections.Hashtable|1|1
+System.Collections.Generic.List`1[[System.Object, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]|2|a,b
+1.2.3|1|2
+0.0
+1.2.3
+System.Object|

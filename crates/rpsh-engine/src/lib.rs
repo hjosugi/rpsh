@@ -2940,6 +2940,73 @@ impl Engine {
                     }
                     return Ok(Some(vec![Value::object(Vec::new())]));
                 }
+                let arguments = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("argumentlist"))
+                    .map(|(_, value)| flatten_value(value.clone()))
+                    .unwrap_or_default();
+                let constructor_failed = || RuntimeError::NotImplemented {
+                    feature: "New-Object with this constructor",
+                };
+                match type_name.to_ascii_lowercase().as_str() {
+                    "system.collections.arraylist" | "collections.arraylist" => {
+                        let empty = match arguments.as_slice() {
+                            [] => true,
+                            [value] => is_numeric_value(value),
+                            _ => false,
+                        };
+                        if !empty {
+                            return Err(constructor_failed().into());
+                        }
+                        return Ok(Some(vec![Value::ArrayList(
+                            rpsh_runtime::ArrayList::from_values(Vec::new()),
+                        )]));
+                    }
+                    "system.collections.hashtable" | "collections.hashtable" => {
+                        let empty = match arguments.as_slice() {
+                            [] => true,
+                            [value] => is_numeric_value(value),
+                            _ => false,
+                        };
+                        if !empty {
+                            return Err(constructor_failed().into());
+                        }
+                        return Ok(Some(vec![environment::table(Vec::new())]));
+                    }
+                    "system.collections.generic.list[object]"
+                    | "system.collections.generic.list[system.object]" => {
+                        let empty = match arguments.as_slice() {
+                            [] => true,
+                            [value] => is_numeric_value(value),
+                            _ => false,
+                        };
+                        if !empty {
+                            return Err(constructor_failed().into());
+                        }
+                        return Ok(Some(vec![Value::ObjectList(
+                            rpsh_runtime::ArrayList::from_values(Vec::new()),
+                        )]));
+                    }
+                    "system.version" | "version" => {
+                        let text = match arguments.as_slice() {
+                            [] => "0.0".to_owned(),
+                            [value] => value.to_string(),
+                            values => values
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join("."),
+                        };
+                        return Ok(Some(vec![version_value(text)]));
+                    }
+                    "system.object" | "object" => {
+                        return Ok(Some(vec![Value::object(vec![(
+                            "__TypeName".to_owned(),
+                            Value::String("System.Object".into()),
+                        )])]));
+                    }
+                    _ => {}
+                }
                 Err(RuntimeError::NotImplemented {
                     feature: "New-Object with this type",
                 }
