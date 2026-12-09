@@ -6316,6 +6316,9 @@ impl Engine {
             }
             "select-object" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
+                // The engine buffers a whole pipeline before running
+                // Select-Object, so -Wait's "read all input first" already
+                // holds and the switch needs no separate handling.
                 let mut items = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))

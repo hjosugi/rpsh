@@ -1604,7 +1604,7 @@ Select-Object	Skip	System.Int32	DefaultParameter,SkipLastParameter		linux-x64	do
 Select-Object	SkipIndex	System.Int32[]	SkipIndexParameter		linux-x64	done
 Select-Object	SkipLast	System.Int32	SkipLastParameter		linux-x64	done
 Select-Object	Unique	System.Management.Automation.SwitchParameter	*		linux-x64	done
-Select-Object	Wait	System.Management.Automation.SwitchParameter	DefaultParameter,IndexParameter		linux-x64	todo
+Select-Object	Wait	System.Management.Automation.SwitchParameter	DefaultParameter,IndexParameter		linux-x64	done
 Select-String	AllMatches	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Select-String	CaseSensitive	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Select-String	Context	System.Int32[]	*		linux-x64	todo
