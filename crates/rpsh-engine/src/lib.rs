@@ -1961,14 +1961,32 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "measure-object" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
+                let (positional, named) = self.evaluate_arguments(arguments)?;
                 let flag = |wanted: &str| {
                     named
                         .iter()
                         .any(|(name, _)| name.eq_ignore_ascii_case(wanted))
                 };
-                let all_stats = flag("allstats");
-                let ignore_white_space = flag("ignorewhitespace");
+                let text_mode =
+                    flag("word") || flag("line") || flag("character") || flag("ignorewhitespace");
+                let numeric_flag = |wanted: &str| flag("allstats") || flag(wanted);
+                if text_mode
+                    && (flag("allstats")
+                        || flag("sum")
+                        || flag("average")
+                        || flag("minimum")
+                        || flag("maximum")
+                        || flag("standarddeviation"))
+                {
+                    return Err(RuntimeError::Script {
+                        id: "AmbiguousParameterSet,Microsoft.PowerShell.Commands.MeasureObjectCommand",
+                        category: "InvalidArgument: (:) [Measure-Object], ParameterBindingException"
+                            .into(),
+                        exception_type: "System.Management.Automation.ParameterBindingException",
+                        message: "Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.".into(),
+                    }
+                    .into());
+                }
                 let items: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
@@ -1976,26 +1994,29 @@ impl Engine {
                 let mut properties: Vec<String> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect()
-                    })
+                    .map(|(_, value)| flatten_value(value.clone()))
+                    .or_else(|| positional.first().map(|value| flatten_value(value.clone())))
+                    .map(|values| values.iter().map(ToString::to_string).collect())
                     .unwrap_or_default();
-                if properties.iter().any(|name| name.contains(['*', '?']))
-                    && let Some(Value::Object(entries)) = input.first()
-                {
-                    let visible = visible_entries(entries);
-                    let mut expanded = Vec::new();
+                if properties.iter().any(|name| name.contains(['*', '?'])) {
+                    let mut expanded: Vec<String> = Vec::new();
                     for name in &properties {
                         if name.contains(['*', '?']) {
-                            for (candidate, _) in &visible {
-                                if ops::wildcard_match(candidate, name, false) {
-                                    expanded.push((*candidate).clone());
+                            for item in &items {
+                                let Value::Object(entries) = item else {
+                                    continue;
+                                };
+                                for (candidate, _) in visible_entries(entries) {
+                                    if ops::wildcard_match(candidate, name, false)
+                                        && !expanded
+                                            .iter()
+                                            .any(|seen| seen.eq_ignore_ascii_case(candidate))
+                                    {
+                                        expanded.push(candidate.clone());
+                                    }
                                 }
                             }
-                        } else {
+                        } else if !expanded.iter().any(|seen| seen.eq_ignore_ascii_case(name)) {
                             expanded.push(name.clone());
                         }
                     }
@@ -2003,204 +2024,187 @@ impl Engine {
                         properties = expanded;
                     }
                 }
-                if properties.len() > 1 {
-                    let mut outputs = Vec::new();
-                    for property in &properties {
-                        let total = items.len() as i32;
-                        let mut sum = Value::Int32(0);
-                        let mut minimum: Option<Value> = None;
-                        let mut maximum: Option<Value> = None;
-                        let mut average = 0.0;
-                        let mut sum_squares = 0.0;
-                        let mut count = 0;
-                        let mut words = 0;
-                        let mut lines = 0;
-                        let mut characters = 0;
-                        for item in &items {
-                            let item = match member(item, property) {
-                                Ok(value) => value,
-                                Err(_) => continue,
-                            };
-                            let item = &item;
-                            let text = item.to_string();
+                let ignore_white_space = flag("ignorewhitespace");
+                let property_value = |item: &Value, property: Option<&String>| -> Option<Value> {
+                    let Some(property) = property else {
+                        return Some(item.clone());
+                    };
+                    match item.base_value() {
+                        Value::Object(entries) => entries
+                            .iter()
+                            .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(property))
+                            .map(|(_, value)| value.clone())
+                            .or_else(|| match member(item, property) {
+                                Ok(value) if !value.is_null_like() => Some(value),
+                                _ => None,
+                            }),
+                        _ => member(item, property).ok(),
+                    }
+                };
+                let targets: Vec<Option<String>> = if properties.is_empty() {
+                    vec![None]
+                } else {
+                    properties.iter().cloned().map(Some).collect()
+                };
+                let mut outputs = Vec::new();
+                let mut numeric_error = false;
+                let mut numeric = Vec::new();
+                for target in targets {
+                    let values: Vec<Value> = items
+                        .iter()
+                        .filter_map(|item| property_value(item, target.as_ref()))
+                        .collect();
+                    if target.is_some() && values.is_empty() {
+                        continue;
+                    }
+                    let property_text = target.clone().unwrap_or_default();
+                    if text_mode {
+                        let mut words = 0usize;
+                        let mut lines = 0usize;
+                        let mut characters = 0usize;
+                        for value in &values {
+                            let text = value.to_string();
                             words += text.split_whitespace().count();
-                            lines += text.lines().count().max(1);
+                            lines += text.lines().count();
                             if ignore_white_space {
                                 characters += text.chars().filter(|ch| !ch.is_whitespace()).count();
                             } else {
                                 characters += text.chars().count();
                             }
-                            if !is_numeric_value(item) {
-                                continue;
-                            }
-                            count += 1;
-                            sum = ops::add(&sum, item)?;
-                            let number = convert_double(item)?;
-                            average += number;
-                            sum_squares += number * number;
-                            let compare = |a: &Value, b: &Value| {
-                                matches!(
-                                    ops::compare(a, b, ops::Comparison::Lt, false),
-                                    Ok(Value::Bool(true))
-                                )
-                            };
-                            if minimum
-                                .as_ref()
-                                .is_none_or(|current| compare(item, current))
-                            {
-                                minimum = Some(item.clone());
-                            }
-                            if maximum
-                                .as_ref()
-                                .is_none_or(|current| compare(current, item))
-                            {
-                                maximum = Some(item.clone());
-                            }
                         }
-                        let average = if count > 0 {
-                            average / f64::from(count)
-                        } else {
-                            0.0
-                        };
-                        let mut entries = vec![("Count".to_owned(), Value::Int32(total))];
-                        if all_stats || flag("sum") {
-                            entries.push(("Sum".to_owned(), sum));
-                        }
-                        if all_stats || flag("average") {
-                            entries.push(("Average".to_owned(), Value::Double(average)));
-                        }
-                        if all_stats || flag("minimum") {
-                            entries.push(("Minimum".to_owned(), minimum.unwrap_or(Value::Null)));
-                        }
-                        if all_stats || flag("maximum") {
-                            entries.push(("Maximum".to_owned(), maximum.unwrap_or(Value::Null)));
-                        }
-                        if flag("word") {
-                            entries.push(("Words".to_owned(), Value::Int32(words as i32)));
-                        }
-                        if flag("line") {
-                            entries.push(("Lines".to_owned(), Value::Int32(lines as i32)));
-                        }
-                        if flag("character") {
-                            entries
-                                .push(("Characters".to_owned(), Value::Int32(characters as i32)));
-                        }
-                        if all_stats || flag("standarddeviation") {
-                            let deviation = if count > 1 {
-                                let mean = average;
-                                ((sum_squares / f64::from(count) - mean * mean) * f64::from(count)
-                                    / f64::from(count - 1))
-                                .max(0.0)
-                                .sqrt()
+                        let entry = |wanted: &str, total: usize| {
+                            if flag(wanted) {
+                                Value::Int32(total as i32)
                             } else {
-                                0.0
-                            };
-                            entries
-                                .push(("StandardDeviation".to_owned(), Value::Double(deviation)));
-                        }
-                        entries.push((
-                            "Property".to_owned(),
-                            Value::String(property.clone().into()),
-                        ));
-                        outputs.push(Value::object(entries));
-                    }
-                    return Ok(Some(outputs));
-                }
-                let property = properties.first().cloned();
-                let total = items.len() as i32;
-                let mut sum = Value::Int32(0);
-                let mut minimum: Option<Value> = None;
-                let mut maximum: Option<Value> = None;
-                let mut average = 0.0;
-                let mut sum_squares = 0.0;
-                let mut count = 0;
-                let mut words = 0;
-                let mut lines = 0;
-                let mut characters = 0;
-                for item in &items {
-                    let item = match &property {
-                        Some(property) => match member(item, property) {
-                            Ok(value) => value,
-                            Err(_) => continue,
-                        },
-                        None => item.clone(),
-                    };
-                    let item = &item;
-                    let text = item.to_string();
-                    words += text.split_whitespace().count();
-                    lines += text.lines().count().max(1);
-                    if ignore_white_space {
-                        characters += text.chars().filter(|ch| !ch.is_whitespace()).count();
-                    } else {
-                        characters += text.chars().count();
-                    }
-                    if !is_numeric_value(item) {
+                                Value::Null
+                            }
+                        };
+                        outputs.push(Value::object(vec![
+                            ("Lines".to_owned(), entry("line", lines)),
+                            ("Words".to_owned(), entry("word", words)),
+                            ("Characters".to_owned(), entry("character", characters)),
+                            ("Property".to_owned(), Value::String(property_text.into())),
+                        ]));
                         continue;
                     }
-                    count += 1;
-                    sum = ops::add(&sum, item)?;
-                    let number = convert_double(item)?;
-                    average += number;
-                    sum_squares += number * number;
-                    let compare = |a: &Value, b: &Value| {
-                        matches!(
-                            ops::compare(a, b, ops::Comparison::Lt, false),
-                            Ok(Value::Bool(true))
-                        )
-                    };
-                    if minimum
-                        .as_ref()
-                        .is_none_or(|current| compare(item, current))
-                    {
-                        minimum = Some(item.clone());
+                    let count = values.len();
+                    let mut numeric_count = 0usize;
+                    let mut sum = 0.0f64;
+                    let mut sum_squares = 0.0f64;
+                    let mut minimum: Option<Value> = None;
+                    let mut maximum: Option<Value> = None;
+                    let mut text_minimum: Option<Value> = None;
+                    let mut text_maximum: Option<Value> = None;
+                    // With a numeric aggregation PowerShell treats a
+                    // non-numeric string as an error and leaves it out of
+                    // Minimum and Maximum.
+                    let text_orders = !(flag("allstats")
+                        || flag("sum")
+                        || flag("average")
+                        || flag("standarddeviation"));
+                    for value in &values {
+                        if value.is_null_like() {
+                            numeric_count += 1;
+                            continue;
+                        }
+                        let Some(number) = measure_number(value) else {
+                            numeric_error = true;
+                            if text_orders {
+                                let less = |left: &Value, right: &Value| {
+                                    matches!(
+                                        ops::compare(left, right, ops::Comparison::Lt, false),
+                                        Ok(Value::Bool(true))
+                                    )
+                                };
+                                if text_minimum
+                                    .as_ref()
+                                    .is_none_or(|current| less(value, current))
+                                {
+                                    text_minimum = Some(value.clone());
+                                }
+                                if text_maximum
+                                    .as_ref()
+                                    .is_none_or(|current| less(current, value))
+                                {
+                                    text_maximum = Some(value.clone());
+                                }
+                            }
+                            continue;
+                        };
+                        numeric_count += 1;
+                        sum += number;
+                        sum_squares += number * number;
+                        let numeric = Value::Double(number);
+                        if minimum.as_ref().is_none_or(|current| {
+                            measure_number(current).is_some_and(|current| number < current)
+                        }) {
+                            minimum = Some(numeric.clone());
+                        }
+                        if maximum.as_ref().is_none_or(|current| {
+                            measure_number(current).is_some_and(|current| number > current)
+                        }) {
+                            maximum = Some(numeric);
+                        }
                     }
-                    if maximum
-                        .as_ref()
-                        .is_none_or(|current| compare(current, item))
-                    {
-                        maximum = Some(item.clone());
-                    }
-                }
-                let average = if count > 0 {
-                    average / f64::from(count)
-                } else {
-                    0.0
-                };
-                let mut entries = vec![("Count".to_owned(), Value::Int32(total))];
-                if all_stats || flag("sum") {
-                    entries.push(("Sum".to_owned(), sum));
-                }
-                if all_stats || flag("average") {
-                    entries.push(("Average".to_owned(), Value::Double(average)));
-                }
-                if all_stats || flag("minimum") {
-                    entries.push(("Minimum".to_owned(), minimum.unwrap_or(Value::Null)));
-                }
-                if all_stats || flag("maximum") {
-                    entries.push(("Maximum".to_owned(), maximum.unwrap_or(Value::Null)));
-                }
-                if flag("word") {
-                    entries.push(("Words".to_owned(), Value::Int32(words as i32)));
-                }
-                if flag("line") {
-                    entries.push(("Lines".to_owned(), Value::Int32(lines as i32)));
-                }
-                if flag("character") {
-                    entries.push(("Characters".to_owned(), Value::Int32(characters as i32)));
-                }
-                if all_stats || flag("standarddeviation") {
-                    let deviation = if count > 1 {
-                        let mean = average;
-                        ((sum_squares / f64::from(count) - mean * mean) * f64::from(count)
-                            / f64::from(count - 1))
-                        .max(0.0)
-                        .sqrt()
+                    // A non-numeric string orders after every number, so it is
+                    // the maximum of a mixed set and the minimum stays numeric.
+                    let minimum = minimum.or(text_minimum);
+                    let maximum = text_maximum.or(maximum);
+                    let average =
+                        (numeric_count > 0).then(|| Value::Double(sum / numeric_count as f64));
+                    let deviation = if numeric_count > 1 {
+                        let mean = sum / numeric_count as f64;
+                        Some(Value::Double(
+                            ((sum_squares / numeric_count as f64 - mean * mean)
+                                * numeric_count as f64
+                                / (numeric_count as f64 - 1.0))
+                                .max(0.0)
+                                .sqrt(),
+                        ))
                     } else {
-                        0.0
+                        Some(Value::Double(0.0))
                     };
-                    entries.push(("StandardDeviation".to_owned(), Value::Double(deviation)));
+                    numeric.push((
+                        property_text,
+                        count,
+                        average,
+                        sum,
+                        minimum,
+                        maximum,
+                        deviation,
+                    ));
                 }
-                Ok(Some(vec![Value::object(entries)]))
+                for (property_text, count, average, sum, minimum, maximum, deviation) in numeric {
+                    let stat = |wanted: &str, value: Option<Value>| {
+                        if numeric_flag(wanted) {
+                            value.unwrap_or(Value::Null)
+                        } else {
+                            Value::Null
+                        }
+                    };
+                    outputs.push(Value::object(vec![
+                        ("Count".to_owned(), Value::Int32(count as i32)),
+                        (
+                            "Average".to_owned(),
+                            stat("average", (!numeric_error).then_some(average).flatten()),
+                        ),
+                        (
+                            "Sum".to_owned(),
+                            stat("sum", (!numeric_error).then_some(Value::Double(sum))),
+                        ),
+                        ("Maximum".to_owned(), stat("maximum", maximum)),
+                        ("Minimum".to_owned(), stat("minimum", minimum)),
+                        (
+                            "StandardDeviation".to_owned(),
+                            stat(
+                                "standarddeviation",
+                                (!numeric_error).then_some(deviation).flatten(),
+                            ),
+                        ),
+                        ("Property".to_owned(), Value::String(property_text.into())),
+                    ]));
+                }
+                Ok(Some(outputs))
             }
             "sort-object" => self.sort_objects(arguments, input).map(Some),
             "group-object" => {
@@ -10719,6 +10723,29 @@ fn convert_double(value: &Value) -> Result<f64, RuntimeError> {
         _ => Err(RuntimeError::NotImplemented {
             feature: "conversion to a double",
         }),
+    }
+}
+
+/// The numeric value Measure-Object uses: numbers, booleans, chars, and
+/// numeric strings, with an empty or whitespace-only string counted as zero.
+fn measure_number(value: &Value) -> Option<f64> {
+    if value.is_null_like() {
+        return Some(0.0);
+    }
+    match value.base_value() {
+        Value::String(text) => {
+            let text = text.to_string_lossy();
+            let text = text.trim();
+            if text.is_empty() {
+                Some(0.0)
+            } else {
+                text.parse().ok()
+            }
+        }
+        Value::Decimal(text) | Value::BigInteger(text) => {
+            text.to_string_lossy().trim().parse().ok()
+        }
+        _ => convert_double(value).ok(),
     }
 }
 
