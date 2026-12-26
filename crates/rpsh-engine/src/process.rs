@@ -1,0 +1,431 @@
+//! The process table behind Get-Process. Upstream: System.Diagnostics.Process
+//! walks the OS process table, which on Linux is /proc; where /proc does not
+//! exist (macOS) this falls back to the `ps` command.
+//!
+//! pwsh on Linux reports the memory counters it cannot source as zero
+//! (`NPM`, `PM`), so this mirrors that instead of inventing values.
+
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use super::{
+    Engine, EngineError, PreparedArguments, RuntimeError, errors::error_record, flatten_value,
+    string_parameter,
+};
+use rpsh_runtime::{Value, ops};
+
+/// One row of the process table. Counters the platform does not report stay
+/// `None` and become null properties.
+pub(super) struct ProcessInfo {
+    pub(super) id: i32,
+    pub(super) session: Option<i32>,
+    /// Upstream's `ProcessName`: the image name without its extension.
+    pub(super) name: String,
+    pub(super) path: Option<String>,
+    pub(super) command_line: Option<String>,
+    pub(super) handles: Option<i64>,
+    /// VirtualMemorySize64 and WorkingSet64, in bytes. pwsh on Linux reports
+    /// `PagedMemorySize64` and `NonpagedSystemMemorySize64` as zero.
+    pub(super) vm: Option<u64>,
+    pub(super) ws: Option<u64>,
+    /// TotalProcessorTime in seconds.
+    pub(super) cpu: Option<f64>,
+}
+
+impl ProcessInfo {
+    /// The properties upstream's process object exposes, in the order its
+    /// Linux build lists them. Unimplemented surfaces stay null properties so
+    /// that property-name checks match the reference.
+    pub(super) fn value(&self) -> Value {
+        let text = |field: &Option<String>| match field {
+            Some(text) => Value::String(text.clone().into()),
+            None => Value::Null,
+        };
+        let bytes = |field: Option<u64>| Value::Int64(field.unwrap_or(0) as i64);
+        Value::object(vec![
+            (
+                "__TypeName".into(),
+                Value::String("System.Diagnostics.Process".into()),
+            ),
+            ("Name".into(), self.name_value()),
+            ("SI".into(), self.session_value()),
+            ("Handles".into(), self.handles_value()),
+            ("VM".into(), bytes(self.vm)),
+            ("WS".into(), bytes(self.ws)),
+            ("PM".into(), Value::Int64(0)),
+            ("NPM".into(), Value::Int64(0)),
+            ("Path".into(), text(&self.path)),
+            ("CommandLine".into(), text(&self.command_line)),
+            ("Parent".into(), Value::Null),
+            ("Company".into(), Value::Null),
+            (
+                "CPU".into(),
+                match self.cpu {
+                    Some(seconds) => Value::Double(seconds),
+                    None => Value::Null,
+                },
+            ),
+            ("FileVersion".into(), Value::Null),
+            ("ProductVersion".into(), Value::Null),
+            ("Description".into(), Value::Null),
+            ("Product".into(), Value::Null),
+            ("__NounName".into(), Value::String("Process".into())),
+            ("Id".into(), Value::Int32(self.id)),
+            ("MachineName".into(), Value::String(".".into())),
+            ("ProcessName".into(), self.name_value()),
+            ("StartTime".into(), Value::Null),
+            ("SessionId".into(), self.session_value()),
+            ("HandleCount".into(), self.handles_value()),
+            ("VirtualMemorySize64".into(), bytes(self.vm)),
+            ("WorkingSet64".into(), bytes(self.ws)),
+        ])
+    }
+
+    fn name_value(&self) -> Value {
+        Value::String(self.name.clone().into())
+    }
+
+    fn session_value(&self) -> Value {
+        match self.session {
+            Some(session) => Value::Int32(session),
+            None => Value::Null,
+        }
+    }
+
+    fn handles_value(&self) -> Value {
+        match self.handles {
+            Some(handles) => Value::Int32(handles as i32),
+            None => Value::Int32(0),
+        }
+    }
+}
+
+/// The whole process table, ordered by id as upstream's snapshot is.
+pub(super) fn processes() -> Result<Vec<ProcessInfo>, String> {
+    let mut processes = if Path::new("/proc/self/stat").exists() {
+        proc_table()?
+    } else {
+        ps_table()?
+    };
+    processes.sort_by_key(|process| process.id);
+    Ok(processes)
+}
+
+fn proc_table() -> Result<Vec<ProcessInfo>, String> {
+    // /proc's jiffy counters tick at USER_HZ, which is fixed at 100.
+    const CLOCK_TICKS: f64 = 100.0;
+    const PAGE_SIZE: u64 = 4096;
+    let mut processes = Vec::new();
+    let entries = fs::read_dir("/proc").map_err(|error| format!("cannot read /proc: {error}"))?;
+    for entry in entries.flatten() {
+        let Ok(name) = entry.file_name().into_string() else {
+            continue;
+        };
+        let Ok(id) = name.parse::<i32>() else {
+            continue;
+        };
+        let Ok(stat) = fs::read_to_string(entry.path().join("stat")) else {
+            continue; // The process exited between listing and reading.
+        };
+        let Some(info) = parse_stat(id, &stat, CLOCK_TICKS, PAGE_SIZE) else {
+            continue;
+        };
+        processes.push(info);
+    }
+    Ok(processes)
+}
+
+/// The comm field is parenthesised and may itself contain parentheses, so the
+/// parse starts after the first '(' and ends at the last ')'. Field N of stat
+/// is then `fields[N - 3]`.
+fn parse_stat(id: i32, stat: &str, clock_ticks: f64, page_size: u64) -> Option<ProcessInfo> {
+    let open = stat.find('(')?;
+    let close = stat.rfind(')')?;
+    let comm = &stat[open + 1..close];
+    let fields: Vec<&str> = stat[close + 2..].split_whitespace().collect();
+    let field = |stat_field: usize| fields.get(stat_field - 3).copied();
+    let session: i32 = field(6)?.parse().ok()?;
+    let utime: f64 = field(14)?.parse().ok()?;
+    let stime: f64 = field(15)?.parse().ok()?;
+    let vsize: u64 = field(23)?.parse().ok()?;
+    let rss_pages: u64 = field(24)?.parse().ok()?;
+    let path = fs::read_link(format!("/proc/{id}/exe"))
+        .ok()
+        .map(|path| path.to_string_lossy().into_owned());
+    let command_line = fs::read_to_string(format!("/proc/{id}/cmdline"))
+        .ok()
+        .map(|line| line.replace('\0', " ").trim_end().to_owned());
+    let handles = fs::read_dir(format!("/proc/{id}/fd"))
+        .map(|entries| entries.flatten().count() as i64)
+        .ok();
+    Some(ProcessInfo {
+        id,
+        session: Some(session),
+        name: process_name(comm, path.as_deref()),
+        path,
+        command_line,
+        handles,
+        vm: Some(vsize),
+        ws: Some(rss_pages * page_size),
+        cpu: Some((utime + stime) / clock_ticks),
+    })
+}
+
+fn ps_table() -> Result<Vec<ProcessInfo>, String> {
+    // BSD ps has no per-process session column rpsh can parse, so SI stays
+    // null there. VSZ and RSS are kibibytes; TIME is "[DD-]HH:MM:SS.cc".
+    let output = Command::new("ps")
+        .args(["-axo", "pid=,ppid=,vsz=,rss=,time=,comm="])
+        .output()
+        .map_err(|error| format!("cannot run ps: {error}"))?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut processes = Vec::new();
+    for line in text.lines() {
+        // ps pads its columns, so the line starts with whitespace.
+        // The command is the remainder: an image path may contain spaces.
+        let columns: Vec<&str> = line.trim_start().splitn(6, char::is_whitespace).collect();
+        let [id, _parent, vsz, rss, cpu_time, command] = columns[..] else {
+            continue;
+        };
+        let Ok(id) = id.parse::<i32>() else {
+            continue;
+        };
+        let Ok(vsz_kb) = vsz.parse::<u64>() else {
+            continue;
+        };
+        let Ok(rss_kb) = rss.parse::<u64>() else {
+            continue;
+        };
+        processes.push(ProcessInfo {
+            id,
+            session: None,
+            name: process_name(command.rsplit('/').next().unwrap_or(command), None),
+            path: (!command.is_empty()).then(|| command.to_owned()),
+            command_line: None,
+            handles: None,
+            vm: Some(vsz_kb * 1024),
+            ws: Some(rss_kb * 1024),
+            cpu: cpu_seconds(cpu_time),
+        });
+    }
+    Ok(processes)
+}
+
+/// `ps`'s TIME column: "[DD-]HH:MM:SS.cc".
+fn cpu_seconds(text: &str) -> Option<f64> {
+    let (clock, centis) = text.split_once('.')?;
+    let centis: f64 = centis.parse().ok()?;
+    let (days_text, clock) = match clock.split_once('-') {
+        Some((days, rest)) => (days, rest),
+        None => ("0", clock),
+    };
+    let days: f64 = days_text.parse().ok()?;
+    let mut parts = clock.split(':').rev();
+    let seconds: f64 = parts.next()?.parse().ok()?;
+    let minutes: f64 = parts.next()?.parse().ok()?;
+    let hours: f64 = match parts.next() {
+        Some(hours) => hours.parse().ok()?,
+        None => 0.0,
+    };
+    Some(days * 86_400.0 + hours * 3_600.0 + minutes * 60.0 + seconds + centis / 100.0)
+}
+
+/// Upstream's ProcessName: the image file name without its extension, which
+/// for `pwsh` is `pwsh`. Kernel threads have no image; their comm is the name.
+fn process_name(comm: &str, path: Option<&str>) -> String {
+    if let Some(path) = path {
+        let file = path.rsplit('/').next().unwrap_or(path);
+        if let Some((stem, extension)) = file.rsplit_once('.')
+            && !stem.is_empty()
+            && extension.len() <= 4
+            && extension.chars().all(|c| c.is_ascii_alphanumeric())
+        {
+            return stem.to_owned();
+        }
+        return file.to_owned();
+    }
+    comm.to_owned()
+}
+
+fn not_found_id_message(id: i32) -> String {
+    format!("Cannot find a process with the process identifier {id}.")
+}
+
+fn not_found_name_message(name: &str) -> String {
+    format!(
+        "Cannot find a process with the name \"{name}\". Verify the process name and call the cmdlet again."
+    )
+}
+
+/// The non-terminating error record upstream writes for a missing process.
+fn not_found_record(target: String, message: &str) -> Value {
+    error_record(
+        "NoProcessFound,Microsoft.PowerShell.Commands.GetProcessCommand",
+        &format!("ObjectNotFound: ({target}) [Get-Process], ProcessCommandException"),
+        "System.Management.Automation.ProcessCommandException",
+        message,
+        message,
+    )
+}
+
+/// What -ErrorAction (or $ErrorActionPreference) does with a missing process.
+enum Action {
+    /// Display the error and continue.
+    Continue,
+    /// Record it in $Error but do not display it.
+    SilentlyContinue,
+    /// Neither display it nor remember it.
+    Ignore,
+    /// A terminating error.
+    Stop,
+}
+
+fn error_action(named: &[(String, Value)], preference: Option<&Value>) -> Action {
+    let action = named
+        .iter()
+        .find(|(name, _)| {
+            name.eq_ignore_ascii_case("ErrorAction") || name.eq_ignore_ascii_case("ea")
+        })
+        .map(|(_, value)| value)
+        .or(preference);
+    match action.map(Value::to_string).as_deref() {
+        Some(text) if text.eq_ignore_ascii_case("silentlycontinue") => Action::SilentlyContinue,
+        Some(text) if text.eq_ignore_ascii_case("ignore") => Action::Ignore,
+        Some(text) if text.eq_ignore_ascii_case("stop") => Action::Stop,
+        _ => Action::Continue,
+    }
+}
+
+impl Engine {
+    /// Get-Process resolves processes by -Name (wildcards, silent when a
+    /// pattern matches nothing) or by -Id (an error per missing id, results
+    /// deduplicated like upstream's).
+    pub(super) fn get_process(
+        &mut self,
+        arguments: &PreparedArguments<'_>,
+        input: &[Value],
+    ) -> Result<Vec<Value>, EngineError> {
+        let (positional, named) = self.evaluate_arguments(arguments)?;
+        const FLAGS: &[(&str, &str)] = &[
+            ("Module", "Get-Process -Module"),
+            ("FileVersionInfo", "Get-Process -FileVersionInfo"),
+            ("IncludeUserName", "Get-Process -IncludeUserName"),
+        ];
+        for (flag, feature) in FLAGS {
+            if named
+                .iter()
+                .any(|(name, _)| name.eq_ignore_ascii_case(flag))
+            {
+                return Err(RuntimeError::NotImplemented { feature }.into());
+            }
+        }
+        if named
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case("InputObject"))
+        {
+            return Err(RuntimeError::NotImplemented {
+                feature: "Get-Process -InputObject",
+            }
+            .into());
+        }
+        let names = string_parameter(&positional, &named, &["Name"]);
+        let ids: Vec<i32> = named
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("Id"))
+            .map(|(_, value)| process_ids(value))
+            .unwrap_or_default();
+        if ids.is_empty() && names.is_empty() && !input.is_empty() {
+            return Err(RuntimeError::NotImplemented {
+                feature: "Get-Process with pipeline input",
+            }
+            .into());
+        }
+        let table = processes().map_err(|_| RuntimeError::NotImplemented {
+            feature: "reading the process table",
+        })?;
+        let preference = self.variables.get("ErrorActionPreference");
+        let action = error_action(&named, preference.as_ref());
+        let mut outputs = Vec::new();
+        if !ids.is_empty() {
+            let mut seen = Vec::new();
+            for id in &ids {
+                if seen.contains(id) {
+                    continue;
+                }
+                seen.push(*id);
+                match table.iter().find(|process| process.id == *id) {
+                    Some(process) => outputs.push(process.value()),
+                    None => self.missing(
+                        &action,
+                        &format!("{id}:System.Int32"),
+                        &not_found_id_message(*id),
+                    )?,
+                }
+            }
+            return Ok(outputs);
+        }
+        if names.is_empty() {
+            return Ok(table.iter().map(ProcessInfo::value).collect());
+        }
+        for name in &names {
+            let literal = !name.contains(['*', '?', '[']);
+            let matches: Vec<&ProcessInfo> = table
+                .iter()
+                .filter(|process| {
+                    if literal {
+                        process.name.eq_ignore_ascii_case(name)
+                    } else {
+                        ops::wildcard_match(&process.name, name, false)
+                    }
+                })
+                .collect();
+            if matches.is_empty() && literal {
+                self.missing(
+                    &action,
+                    &format!("\"{name}\":String"),
+                    &not_found_name_message(name),
+                )?;
+                continue;
+            }
+            outputs.extend(matches.iter().map(|process| process.value()));
+        }
+        Ok(outputs)
+    }
+
+    /// What a missing process does: an error per miss, then the run goes on.
+    fn missing(&mut self, action: &Action, target: &str, message: &str) -> Result<(), EngineError> {
+        match action {
+            Action::Continue => self.emit_error(not_found_record(target.to_owned(), message), true),
+            Action::SilentlyContinue => {
+                self.emit_error(not_found_record(target.to_owned(), message), false)
+            }
+            Action::Ignore => Ok(()),
+            Action::Stop => Err(not_found_error(target, message).into()),
+        }
+    }
+}
+
+fn not_found_error(target: &str, message: &str) -> RuntimeError {
+    RuntimeError::Script {
+        id: "NoProcessFound,Microsoft.PowerShell.Commands.GetProcessCommand",
+        category: format!("ObjectNotFound: ({target}) [Get-Process], ProcessCommandException"),
+        exception_type: "System.Management.Automation.ProcessCommandException",
+        message: message.to_owned(),
+    }
+}
+
+/// -Id binds one integer or a collection of them; upstream converts each
+/// element with the int converter.
+fn process_ids(value: &Value) -> Vec<i32> {
+    flatten_value(value.clone())
+        .into_iter()
+        .filter_map(|item| match &item {
+            Value::Int32(id) => Some(*id),
+            Value::Int64(id) if (i32::MIN as i64..=i32::MAX as i64).contains(id) => {
+                Some(*id as i32)
+            }
+            value => value.to_string().trim().parse::<i32>().ok(),
+        })
+        .collect()
+}

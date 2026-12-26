@@ -1,0 +1,13 @@
+Get-Process: <case>/get-process.ps1:12
+Line |
+  12 |  Get-Process -Id 999999
+     |  ~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find a process with the process identifier 999999.
+
+Get-Process: <case>/get-process.ps1:14
+Line |
+  14 |  Get-Process -Name no-such-proc-xyz
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find a process with the name "no-such-proc-xyz". Verify the
+     | process name and call the cmdlet again.
+

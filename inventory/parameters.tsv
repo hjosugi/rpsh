@@ -616,12 +616,12 @@ Get-Location	PSDrive	System.String[]	Location		linux-x64	todo
 Get-Location	PSProvider	System.String[]	Location		linux-x64	todo
 Get-Location	Stack	System.Management.Automation.SwitchParameter	Stack		linux-x64	todo
 Get-Location	StackName	System.String[]	Stack		linux-x64	todo
-Get-Process	FileVersionInfo	System.Management.Automation.SwitchParameter	Id,InputObject,Name	FV,FVI	linux-x64	todo
-Get-Process	Id	System.Int32[]	Id,IdWithUserName	PID	linux-x64	todo
-Get-Process	IncludeUserName	System.Management.Automation.SwitchParameter	IdWithUserName,InputObjectWithUserName,NameWithUserName		linux-x64	todo
-Get-Process	InputObject	System.Diagnostics.Process[]	InputObject,InputObjectWithUserName		linux-x64	todo
-Get-Process	Module	System.Management.Automation.SwitchParameter	Id,InputObject,Name		linux-x64	todo
-Get-Process	Name	System.String[]	Name,NameWithUserName	ProcessName	linux-x64	todo
+Get-Process	FileVersionInfo	System.Management.Automation.SwitchParameter	Id,InputObject,Name	FV,FVI	linux-x64	partial
+Get-Process	Id	System.Int32[]	Id,IdWithUserName	PID	linux-x64	partial
+Get-Process	IncludeUserName	System.Management.Automation.SwitchParameter	IdWithUserName,InputObjectWithUserName,NameWithUserName		linux-x64	partial
+Get-Process	InputObject	System.Diagnostics.Process[]	InputObject,InputObjectWithUserName		linux-x64	partial
+Get-Process	Module	System.Management.Automation.SwitchParameter	Id,InputObject,Name		linux-x64	partial
+Get-Process	Name	System.String[]	Name,NameWithUserName	ProcessName	linux-x64	partial
 Get-PSDrive	LiteralName	System.String[]	LiteralName		linux-x64	todo
 Get-PSDrive	Name	System.String[]	Name		linux-x64	todo
 Get-PSDrive	PSProvider	System.String[]	*		linux-x64	todo
