@@ -1,0 +1,21 @@
+rpsh-golden-v2
+exit=0
+one
+path
+alias
+default=97,98,99,10
+abc
+first,second
+True
+new
+NoClobber,Microsoft.PowerShell.Commands.OutFileCommand
+System.IO.IOException
+The file '<case>/rpsh-of-noclobber.txt' already exists.
+keep
+one,two,3
+
+Name Value
+---- -----
+a        1
+b        2
+

@@ -50,6 +50,7 @@ cmdlets/new-object-types
 cmdlets/new-temporarydirectory
 cmdlets/new-temporaryfile
 cmdlets/oss
+cmdlets/out-file
 cmdlets/path-ops
 cmdlets/providers
 cmdlets/proxy-command
