@@ -5,7 +5,7 @@ module	name	kind	platform	status
 (session)	Clear-Host	Function	linux-x64	todo
 (session)	exec	Function	linux-x64	done
 (session)	help	Function	linux-x64	todo
-(session)	oss	Function	linux-x64	todo
+(session)	oss	Function	linux-x64	partial
 (session)	Pause	Function	linux-x64	todo
 (session)	prompt	Function	linux-x64	todo
 (session)	TabExpansion2	Function	linux-x64	todo

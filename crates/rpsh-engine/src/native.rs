@@ -105,6 +105,9 @@ impl Engine {
         if super::invocation::script_name(&resolved)
             || self.functions.contains_key(&lower)
             || CORE_CMDLETS.binary_search(&lower.as_str()).is_ok()
+            || super::BUILTIN_FUNCTIONS
+                .binary_search(&lower.as_str())
+                .is_ok()
             || MODULES.iter().any(|module| {
                 (module.exports_cmdlet(&lower) || module.exports_alias(&resolved))
                     && (self.builtin_loaded(module) || self.autoload_unqualified())
