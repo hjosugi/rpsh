@@ -4904,13 +4904,8 @@ impl Engine {
             }
             "convertto-csv" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
-                let no_header = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("noheader") && ops::is_true(value)
-                });
-                let delimiter = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("delimiter"))
-                    .map_or_else(|| ",".to_owned(), |(_, value)| value.to_string());
+                let format = csv_format(&named)?;
+                let delimiter = format.delimiter.to_string();
                 let mut outputs: Vec<Value> = Vec::new();
                 let mut columns: Vec<String> = Vec::new();
                 for item in input {
@@ -4920,11 +4915,18 @@ impl Engine {
                                 .iter()
                                 .map(|(name, _)| (*name).clone())
                                 .collect();
-                            if !no_header {
+                            if !format.no_header {
+                                if format.include_type_information {
+                                    outputs.push(Value::String(
+                                        format!("#TYPE {}", csv_type_name(entries)).into(),
+                                    ));
+                                }
                                 outputs.push(Value::String(
                                     columns
                                         .iter()
-                                        .map(|name| csv_quote(name))
+                                        .map(|name| {
+                                            csv_format_field(name, Some(name.as_str()), &format)
+                                        })
                                         .collect::<Vec<_>>()
                                         .join(&delimiter)
                                         .into(),
@@ -4934,14 +4936,14 @@ impl Engine {
                         let cells: Vec<String> = columns
                             .iter()
                             .map(|column| {
-                                entries
+                                let value = entries
                                     .iter()
                                     .find(|(key, _)| {
                                         !is_hidden(key) && key.eq_ignore_ascii_case(column)
                                     })
-                                    .map_or_else(String::new, |(_, value)| value.to_string())
+                                    .map_or_else(String::new, |(_, value)| value.to_string());
+                                csv_format_field(&value, Some(column.as_str()), &format)
                             })
-                            .map(|value| csv_quote(&value))
                             .collect();
                         outputs.push(Value::String(cells.join(&delimiter).into()));
                     }
@@ -4964,15 +4966,11 @@ impl Engine {
                     }
                     .into());
                 };
-                let no_header = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("noheader") && ops::is_true(value)
-                });
-                let delimiter = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("delimiter"))
-                    .map_or_else(|| ",".to_owned(), |(_, value)| value.to_string());
+                let format = csv_format(&named)?;
+                let delimiter = format.delimiter.to_string();
                 let mut lines: Vec<String> = Vec::new();
                 let mut columns: Vec<String> = Vec::new();
+                let mut header_lines = 0usize;
                 for item in input {
                     if let Value::Object(entries) = item {
                         if columns.is_empty() {
@@ -4980,27 +4978,33 @@ impl Engine {
                                 .iter()
                                 .map(|(name, _)| (*name).clone())
                                 .collect();
-                            if !no_header {
+                            if !format.no_header {
+                                if format.include_type_information {
+                                    lines.push(format!("#TYPE {}", csv_type_name(entries)));
+                                }
                                 lines.push(
                                     columns
                                         .iter()
-                                        .map(|name| csv_quote(name))
+                                        .map(|name| {
+                                            csv_format_field(name, Some(name.as_str()), &format)
+                                        })
                                         .collect::<Vec<_>>()
                                         .join(&delimiter),
                                 );
+                                header_lines = lines.len();
                             }
                         }
                         let cells: Vec<String> = columns
                             .iter()
                             .map(|column| {
-                                entries
+                                let value = entries
                                     .iter()
                                     .find(|(key, _)| {
                                         !is_hidden(key) && key.eq_ignore_ascii_case(column)
                                     })
-                                    .map_or_else(String::new, |(_, value)| value.to_string())
+                                    .map_or_else(String::new, |(_, value)| value.to_string());
+                                csv_format_field(&value, Some(column.as_str()), &format)
                             })
-                            .map(|value| csv_quote(&value))
                             .collect();
                         lines.push(cells.join(&delimiter));
                     }
@@ -5012,8 +5016,12 @@ impl Engine {
                     let exists = std::fs::metadata(&path)
                         .map(|meta| meta.len() > 0)
                         .unwrap_or(false);
-                    if exists && !no_header && !lines.is_empty() {
-                        lines.remove(0);
+                    if exists
+                        && !format.no_header
+                        && header_lines > 0
+                        && lines.len() >= header_lines
+                    {
+                        lines.drain(..header_lines);
                     }
                     use std::io::Write as _;
                     let mut file = std::fs::OpenOptions::new()
@@ -9065,6 +9073,114 @@ fn sha256(data: &[u8]) -> [u8; 32] {
         digest[index * 4..index * 4 + 4].copy_from_slice(&word.to_be_bytes());
     }
     digest
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CsvUseQuotes {
+    Always,
+    AsNeeded,
+    Never,
+}
+
+struct CsvFormat {
+    delimiter: char,
+    use_quotes: CsvUseQuotes,
+    quote_fields: Option<Vec<String>>,
+    include_type_information: bool,
+    no_header: bool,
+}
+
+fn csv_format(named: &[(String, Value)]) -> Result<CsvFormat, RuntimeError> {
+    let delimiter = named
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("delimiter"))
+        .and_then(|(_, value)| value.to_string().chars().next())
+        .unwrap_or(',');
+    let no_header = named
+        .iter()
+        .any(|(name, value)| name.eq_ignore_ascii_case("noheader") && ops::is_true(value));
+    let include_type_information = named.iter().any(|(name, value)| {
+        name.eq_ignore_ascii_case("includetypeinformation") && ops::is_true(value)
+    });
+    let use_quotes = named
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("usequotes"))
+        .map(|(_, value)| value.to_string());
+    let quote_fields = named
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("quotefields"))
+        .map(|(_, value)| {
+            flatten_value(value.clone())
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        });
+    if use_quotes.is_some() && quote_fields.is_some() {
+        return Err(RuntimeError::NotImplemented {
+            feature: "CSV with both -UseQuotes and -QuoteFields",
+        });
+    }
+    let mode = match use_quotes {
+        None => CsvUseQuotes::Always,
+        Some(value) => match value.to_ascii_lowercase().as_str() {
+            "always" => CsvUseQuotes::Always,
+            "asneeded" => CsvUseQuotes::AsNeeded,
+            "never" => CsvUseQuotes::Never,
+            _ => {
+                return Err(RuntimeError::NotImplemented {
+                    feature: "CSV -UseQuotes value",
+                });
+            }
+        },
+    };
+    Ok(CsvFormat {
+        delimiter,
+        use_quotes: mode,
+        quote_fields,
+        include_type_information,
+        no_header,
+    })
+}
+
+fn csv_format_field(text: &str, column: Option<&str>, format: &CsvFormat) -> String {
+    let quote = if let Some(fields) = &format.quote_fields {
+        column.is_some_and(|name| fields.iter().any(|field| field.eq_ignore_ascii_case(name)))
+    } else {
+        match format.use_quotes {
+            CsvUseQuotes::Always => true,
+            CsvUseQuotes::Never => false,
+            CsvUseQuotes::AsNeeded => {
+                text.contains(format.delimiter) || text.contains('"') || text.contains('\n')
+            }
+        }
+    };
+    if quote {
+        csv_quote(text)
+    } else {
+        text.to_owned()
+    }
+}
+
+fn csv_type_name(entries: &[(String, Value)]) -> String {
+    if let Some((_, names)) = entries.iter().find(|(key, _)| key == "__PSTypeNames")
+        && let Value::Array(items) | Value::StringArray(items) = names
+        && let Some(first) = items.first()
+    {
+        return first.to_string();
+    }
+    entries
+        .iter()
+        .find_map(|(key, value)| {
+            if key == "__TypeName" {
+                match value {
+                    Value::String(text) => Some(text.to_string_lossy()),
+                    _ => None,
+                }
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| "System.Management.Automation.PSCustomObject".to_owned())
 }
 
 fn csv_quote(text: &str) -> String {

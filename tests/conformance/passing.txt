@@ -14,6 +14,7 @@ cmdlets/copy-glob
 cmdlets/copy-into-dir
 cmdlets/copy-recurse
 cmdlets/csv-files
+cmdlets/csv-quoting
 cmdlets/default-formatting
 cmdlets/dot-source
 cmdlets/dot-source-fixture
