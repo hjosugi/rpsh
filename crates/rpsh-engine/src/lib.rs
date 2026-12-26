@@ -4100,49 +4100,143 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "out-file" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let path = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("filepath"))
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
+                let (positional, named) =
+                    self.evaluate_arguments_matching(arguments, out_file_binding)?;
+                let named_path = function_drive::option(
+                    &named,
+                    &["FilePath", "Path", "LiteralPath", "PSPath", "LP"],
+                );
+                let (path_value, positional_encoding) = if let Some(value) = named_path {
+                    (Some(value), positional.first())
+                } else {
+                    (positional.first(), positional.get(1))
+                };
+                let path = path_value
+                    .filter(|value| !value.is_null_like())
+                    .map(ToString::to_string);
                 let Some(path) = path else {
+                    let error = out_file_error(
+                        "ArgumentNull",
+                        "InvalidArgument: (:) [Out-File], PSArgumentNullException",
+                        "System.Management.Automation.PSArgumentNullException",
+                        "Cannot process argument because the value of argument \"path\" is null. Change the value of argument \"path\" to a non-null value.",
+                        Value::Null,
+                    );
+                    self.cmdlet_result::<()>(Err(error), &named)?;
+                    return Ok(Some(Vec::new()));
+                };
+                let append = function_drive::switch(&named, "Append");
+                let force = function_drive::switch(&named, "Force");
+                let no_clobber = function_drive::option(&named, &["NoClobber", "NoOverwrite"])
+                    .is_some_and(ops::is_true);
+                let no_newline = function_drive::switch(&named, "NoNewline");
+                let what_if = function_drive::switch(&named, "WhatIf")
+                    || self
+                        .variables
+                        .get("WhatIfPreference")
+                        .is_some_and(|value| ops::is_true(&value));
+                if what_if {
+                    let action = rpsh_messages::format("FormatAndOut_out_xxx/OutFile_Action", &[]);
+                    let message = rpsh_messages::format(
+                        "CommandBaseStrings/ShouldProcessMessage",
+                        &[&action, &path],
+                    );
+                    self.host_notices.push(rpsh_messages::format(
+                        "CommandBaseStrings/ShouldProcessWhatIfMessage",
+                        &[&message],
+                    ));
+                    return Ok(Some(Vec::new()));
+                }
+                if no_clobber && !append && Path::new(&path).is_file() {
+                    let full_path = std::path::absolute(&path)
+                        .map(|path| path.to_string_lossy().into_owned())
+                        .unwrap_or_else(|_| path.clone());
+                    let message = format!("The file '{full_path}' already exists.");
+                    let error = out_file_error(
+                        "NoClobber",
+                        &format!("ResourceExists: ({full_path}:String) [Out-File], IOException"),
+                        "System.IO.IOException",
+                        &message,
+                        Value::String(full_path.clone().into()),
+                    );
+                    self.cmdlet_result::<()>(Err(error), &named)?;
+                    return Ok(Some(Vec::new()));
+                }
+                let items: Vec<Value> = function_drive::option(&named, &["InputObject"])
+                    .map_or_else(|| input.to_vec(), |value| flatten_value(value.clone()));
+                let width = function_drive::option(&named, &["Width"])
+                    .map(convert_int32)
+                    .transpose()?
+                    .unwrap_or(80);
+                if width < 2 {
                     return Err(RuntimeError::NotImplemented {
-                        feature: "Out-File without a path",
+                        feature: "Out-File Width below two columns",
                     }
                     .into());
+                }
+                let mut text = format_out_string(&items, width as usize);
+                if no_newline {
+                    text.retain(|ch| ch != '\n' && ch != '\r');
+                }
+                let encoding = if let Some((_, value)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("encoding"))
+                {
+                    out_file_encoding(value)?
+                } else if let Some(value) = positional_encoding {
+                    out_file_encoding(value)?
+                } else {
+                    encoding::UTF8
                 };
-                let no_newline = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("nonewline") && ops::is_true(value)
-                });
-                let mut text = String::new();
-                for item in input {
-                    text.push_str(&item.to_string());
-                    if !no_newline {
-                        text.push('\n');
+                let mut bytes = Vec::new();
+                let existing_len = std::fs::metadata(&path).map_or(0, |metadata| metadata.len());
+                if !append || existing_len == 0 {
+                    bytes.extend_from_slice(encoding.preamble());
+                }
+                encoding.encode(&text, &mut bytes);
+                let mut restore = None;
+                if force && let Ok(metadata) = std::fs::metadata(&path) {
+                    let permissions = metadata.permissions();
+                    if permissions.readonly() {
+                        let mut writable = permissions.clone();
+                        #[cfg(unix)]
+                        {
+                            use std::os::unix::fs::PermissionsExt as _;
+                            writable.set_mode(permissions.mode() | 0o200);
+                        }
+                        #[cfg(not(unix))]
+                        writable.set_readonly(false);
+                        if std::fs::set_permissions(&path, writable).is_ok() {
+                            restore = Some(permissions);
+                        }
                     }
                 }
-                if named
-                    .iter()
-                    .any(|(name, value)| name.eq_ignore_ascii_case("append") && ops::is_true(value))
-                {
-                    use std::io::Write as _;
-                    let mut file = std::fs::OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(&path)
-                        .map_err(|_| RuntimeError::NotImplemented {
-                            feature: "Out-File cannot open this file",
+                let result = (|| -> Result<(), RuntimeError> {
+                    if append {
+                        let mut file = std::fs::OpenOptions::new()
+                            .create(true)
+                            .append(true)
+                            .open(&path)
+                            .map_err(|_| RuntimeError::NotImplemented {
+                                feature: "Out-File cannot open this file",
+                            })?;
+                        file.write_all(&bytes)
+                            .map_err(|_| RuntimeError::NotImplemented {
+                                feature: "Out-File cannot write this file",
+                            })?;
+                    } else {
+                        std::fs::write(&path, &bytes).map_err(|_| {
+                            RuntimeError::NotImplemented {
+                                feature: "Out-File cannot write this file",
+                            }
                         })?;
-                    file.write_all(text.as_bytes())
-                        .map_err(|_| RuntimeError::NotImplemented {
-                            feature: "Out-File cannot write this file",
-                        })?;
-                } else {
-                    std::fs::write(&path, text).map_err(|_| RuntimeError::NotImplemented {
-                        feature: "Out-File cannot write this file",
-                    })?;
+                    }
+                    Ok(())
+                })();
+                if let Some(permissions) = restore {
+                    let _ = std::fs::set_permissions(&path, permissions);
                 }
+                result?;
                 Ok(Some(Vec::new()))
             }
             "get-content" => {
@@ -8262,6 +8356,59 @@ fn format_command_table(first: &Value, input: &[Value], width: usize) -> String 
         })
         .collect();
     command_table(&items, width, flag("__AutoSize"), flag("__HideHeaders"))
+}
+
+fn out_file_binding(key: &str) -> ArgumentBinding {
+    match key.to_ascii_lowercase().as_str() {
+        "append" | "force" | "noclobber" | "nooverwrite" | "nonewline" | "whatif" | "confirm"
+        | "verbose" | "debug" => ArgumentBinding::Switch,
+        other => functions::common_binding(other).unwrap_or(ArgumentBinding::Named),
+    }
+}
+
+fn out_file_encoding(value: &Value) -> Result<Encoding, RuntimeError> {
+    if let Some(encoding) = Encoding::from_value(value) {
+        return Ok(encoding);
+    }
+    if let Value::String(text) = value {
+        let lower = text.to_string_lossy().to_ascii_lowercase();
+        let encoding = match lower.as_str() {
+            "utf8" | "utf8nobom" | "default" | "oem" => Some(encoding::UTF8),
+            "utf8bom" => Some(Encoding::new_utf8(true)),
+            "ascii" => Encoding::property("ascii"),
+            "unicode" => Encoding::property("unicode"),
+            "bigendianunicode" => Encoding::property("bigendianunicode"),
+            "utf32" => Encoding::property("utf32"),
+            _ => Encoding::by_name(value),
+        };
+        return encoding.ok_or(RuntimeError::NotImplemented {
+            feature: "Out-File cannot convert this encoding",
+        });
+    }
+    Encoding::by_name(value).ok_or(RuntimeError::NotImplemented {
+        feature: "Out-File cannot convert this encoding",
+    })
+}
+
+fn out_file_error(
+    id: &str,
+    category: &str,
+    exception_type: &str,
+    message: &str,
+    target: Value,
+) -> EngineError {
+    let exception = Value::object(vec![
+        ("__TypeName".into(), Value::String(exception_type.into())),
+        ("Message".into(), Value::String(message.into())),
+        ("InnerException".into(), Value::Null),
+    ]);
+    EngineError::Script(ScriptException::new(errors::record_with_exception(
+        &format!("{id},Microsoft.PowerShell.Commands.OutFileCommand"),
+        category,
+        exception,
+        message,
+        target,
+    )))
 }
 
 fn format_out_string(input: &[Value], width: usize) -> String {

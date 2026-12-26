@@ -1546,15 +1546,15 @@ New-Variable	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	
 New-Variable	Scope	System.String	*		linux-x64	todo
 New-Variable	Value	System.Object	*		linux-x64	todo
 New-Variable	Visibility	System.Management.Automation.SessionStateEntryVisibility	*		linux-x64	todo
-Out-File	Append	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Out-File	Encoding	System.Text.Encoding	*		linux-x64	todo
-Out-File	FilePath	System.String	ByPath	Path	linux-x64	todo
-Out-File	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Out-File	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Out-File	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	todo
-Out-File	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	todo
-Out-File	NoNewline	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Out-File	Width	System.Int32	*		linux-x64	todo
+Out-File	Append	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Out-File	Encoding	System.Text.Encoding	*		linux-x64	done
+Out-File	FilePath	System.String	ByPath	Path	linux-x64	done
+Out-File	Force	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Out-File	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
+Out-File	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	done
+Out-File	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	done
+Out-File	NoNewline	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Out-File	Width	System.Int32	*		linux-x64	done
 Out-String	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Out-String	NoNewline	System.Management.Automation.SwitchParameter	NoNewLineFormatting		linux-x64	todo
 Out-String	Stream	System.Management.Automation.SwitchParameter	StreamFormatting		linux-x64	todo
