@@ -1,7 +1,7 @@
 //! Command discovery and the syntax rendered from executable parameter declarations.
 use super::{
-    ArgumentBinding, BUILTIN_COMMANDS, Engine, EngineError, PreparedArguments, aliases, functions,
-    invocation, member, native, string_parameter, wildcards,
+    ArgumentBinding, BUILTIN_COMMANDS, BUILTIN_FUNCTIONS, Engine, EngineError, PreparedArguments,
+    aliases, functions, invocation, member, native, string_parameter, wildcards,
 };
 use rpsh_commands::{MODULES, signature};
 use rpsh_runtime::{RuntimeError, Value, ops};
@@ -152,6 +152,11 @@ impl Engine {
             .collect();
         for builtin in BUILTIN_COMMANDS {
             names.push(((*builtin).to_owned(), "Cmdlet"));
+        }
+        for function in BUILTIN_FUNCTIONS {
+            if !self.functions.contains_key(function) {
+                names.push(((*function).to_owned(), "Function"));
+            }
         }
         names.extend(
             self.aliases

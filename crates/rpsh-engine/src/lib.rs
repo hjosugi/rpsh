@@ -6133,6 +6133,44 @@ impl Engine {
                     input,
                 )?))
             }
+            "oss" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let width = if let Some((_, value)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("width"))
+                {
+                    convert_int32(value)?
+                } else if let Some(value) = positional.first() {
+                    convert_int32(value)?
+                } else {
+                    redirection::text_output_width() as i32
+                };
+                if width < 2 {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "oss Width below two columns",
+                    }
+                    .into());
+                }
+                let items: Vec<Value> = if let Some((_, value)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                {
+                    flatten_value(value.clone())
+                } else {
+                    input.to_vec()
+                };
+                let text = format_out_string(&items, width as usize);
+                let mut lines: Vec<String> = text.split('\n').map(ToOwned::to_owned).collect();
+                if text.ends_with('\n') {
+                    lines.pop();
+                }
+                Ok(Some(
+                    lines
+                        .into_iter()
+                        .map(|line| Value::String(line.into()))
+                        .collect(),
+                ))
+            }
             "out-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
                 let width = named
@@ -8805,6 +8843,8 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Select-String",
     "Tee-Object",
 ];
+
+const BUILTIN_FUNCTIONS: &[&str] = &["oss"];
 
 fn guid_random_bytes() -> [u8; 10] {
     use std::io::Read as _;
