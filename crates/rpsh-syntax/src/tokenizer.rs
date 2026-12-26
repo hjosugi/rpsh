@@ -158,11 +158,11 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, ParseError> {
                 TokenKind::ExpandableString(span.text(source).to_owned())
             }
             FullTokenKind::HereStringLiteral => TokenKind::HereString {
-                text: span.text(source).to_owned(),
+                text: here_string_text(span.text(source), span)?,
                 expandable: false,
             },
             FullTokenKind::HereStringExpandable => TokenKind::HereString {
-                text: span.text(source).to_owned(),
+                text: here_string_text(span.text(source), span)?,
                 expandable: true,
             },
             FullTokenKind::Identifier => TokenKind::Identifier(span.text(source).to_owned()),
@@ -246,6 +246,20 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, ParseError> {
         tokens.push(Token { kind, span });
     }
     Ok(tokens)
+}
+
+/// The full tokenizer runs an unterminated here-string to the end of input.
+fn here_string_text(text: &str, span: Span) -> Result<String, ParseError> {
+    // The footer is a quote and "@" at the start of a line after the header.
+    let closed = text.len() >= 5
+        && ["\n'@", "\n\"@"]
+            .iter()
+            .any(|footer| text.ends_with(footer));
+    if closed {
+        Ok(text.to_owned())
+    } else {
+        Err(unterminated(span))
+    }
 }
 
 fn unterminated(span: Span) -> ParseError {
@@ -350,6 +364,17 @@ mod tests {
 
     fn refused(source: &str) -> &'static str {
         tokenize(source).unwrap_err().feature()
+    }
+
+    #[test]
+    fn refuses_an_unterminated_here_string() {
+        for source in ["@\"\r", "@'\n", "@\"\nabc", "@\"\n\"x"] {
+            assert_eq!(
+                refused(source),
+                "syntax error reporting (unterminated string)",
+                "{source:?}"
+            );
+        }
     }
 
     #[test]
