@@ -1132,17 +1132,17 @@ ConvertTo-Csv	NoTypeInformation	System.Management.Automation.SwitchParameter	*	N
 ConvertTo-Csv	QuoteFields	System.String[]	*	QF	linux-x64	done
 ConvertTo-Csv	UseCulture	System.Management.Automation.SwitchParameter	UseCulture		linux-x64	todo
 ConvertTo-Csv	UseQuotes	Microsoft.PowerShell.Commands.BaseCsvWritingCommand+QuoteKind	*	UQ	linux-x64	done
-ConvertTo-Html	As	System.String	*		linux-x64	todo
+ConvertTo-Html	As	System.String	*		linux-x64	done
 ConvertTo-Html	Body	System.String[]	Page		linux-x64	todo
 ConvertTo-Html	Charset	System.String	Page		linux-x64	todo
 ConvertTo-Html	CssUri	System.Uri	Page	cu,uri	linux-x64	todo
-ConvertTo-Html	Fragment	System.Management.Automation.SwitchParameter	Fragment		linux-x64	todo
+ConvertTo-Html	Fragment	System.Management.Automation.SwitchParameter	Fragment		linux-x64	done
 ConvertTo-Html	Head	System.String[]	Page		linux-x64	todo
-ConvertTo-Html	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
+ConvertTo-Html	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
 ConvertTo-Html	Meta	System.Collections.Hashtable	Page		linux-x64	todo
 ConvertTo-Html	PostContent	System.String[]	*		linux-x64	todo
 ConvertTo-Html	PreContent	System.String[]	*		linux-x64	todo
-ConvertTo-Html	Property	System.Object[]	*		linux-x64	todo
+ConvertTo-Html	Property	System.Object[]	*		linux-x64	done
 ConvertTo-Html	Title	System.String	Page		linux-x64	todo
 ConvertTo-Html	Transitional	System.Management.Automation.SwitchParameter	Page		linux-x64	todo
 ConvertTo-Json	AsArray	System.Management.Automation.SwitchParameter	*		linux-x64	todo

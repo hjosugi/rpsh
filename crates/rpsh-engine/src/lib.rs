@@ -6203,6 +6203,133 @@ impl Engine {
                 }
                 Ok(Some(vec![Value::String(text.into())]))
             }
+            "convertto-html" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                if positional.len() > 1 {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "ConvertTo-Html with extra positional arguments",
+                    }
+                    .into());
+                }
+                for (name, _) in &named {
+                    let unsupported = match name.to_ascii_lowercase().as_str() {
+                        "head" => Some("ConvertTo-Html -Head"),
+                        "title" => Some("ConvertTo-Html -Title"),
+                        "body" => Some("ConvertTo-Html -Body"),
+                        "cssuri" | "cu" | "uri" => Some("ConvertTo-Html -CssUri"),
+                        "meta" => Some("ConvertTo-Html -Meta"),
+                        "charset" => Some("ConvertTo-Html -Charset"),
+                        "transitional" => Some("ConvertTo-Html -Transitional"),
+                        "precontent" => Some("ConvertTo-Html -PreContent"),
+                        "postcontent" => Some("ConvertTo-Html -PostContent"),
+                        _ => None,
+                    };
+                    if let Some(feature) = unsupported {
+                        return Err(RuntimeError::NotImplemented { feature }.into());
+                    }
+                }
+                let fragment = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("fragment") && ops::is_true(value)
+                });
+                let as_list = match named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("as"))
+                {
+                    None => false,
+                    Some((_, value)) => match value.to_string().to_ascii_lowercase().as_str() {
+                        "table" => false,
+                        "list" => true,
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "ConvertTo-Html -As value",
+                            }
+                            .into());
+                        }
+                    },
+                };
+                let property_value = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("property"))
+                    .map(|(_, value)| value)
+                    .or_else(|| positional.first());
+                let property = match property_value {
+                    None => None,
+                    Some(value) if value.is_null_like() => None,
+                    Some(value) => {
+                        let values = flatten_value(value.clone());
+                        if values.is_empty() {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "ConvertTo-Html with an empty -Property list",
+                            }
+                            .into());
+                        }
+                        let mut specs = Vec::with_capacity(values.len());
+                        for value in values {
+                            let Value::String(text) = value else {
+                                let feature = if calculated_property(&value).is_some()
+                                    || hidden_type(&value).is_some_and(|ty| {
+                                        ty.contains("Hashtable") || ty.contains("Dictionary")
+                                    }) {
+                                    "ConvertTo-Html calculated properties"
+                                } else {
+                                    "ConvertTo-Html property argument"
+                                };
+                                return Err(RuntimeError::NotImplemented { feature }.into());
+                            };
+                            specs.push(text.to_string_lossy());
+                        }
+                        Some(specs)
+                    }
+                };
+                let input_object = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                    .map(|(_, value)| value.clone());
+                let objects: Vec<Value> = match input_object {
+                    Some(_) if !input.is_empty() => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "ConvertTo-Html with pipeline input and -InputObject",
+                        }
+                        .into());
+                    }
+                    Some(value) if value.sequence().is_some() => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "ConvertTo-Html -InputObject array",
+                        }
+                        .into());
+                    }
+                    Some(value) => vec![value],
+                    None => input.to_vec(),
+                };
+                for item in &objects {
+                    if matches!(
+                        item,
+                        Value::Array(_)
+                            | Value::StringArray(_)
+                            | Value::ArrayList(_)
+                            | Value::ObjectList(_)
+                            | Value::Collection(_)
+                            | Value::InputEnumerator(_)
+                            | Value::ScriptBlock(_)
+                            | Value::Module(_)
+                            | Value::Type(_)
+                    ) || matches!(item, Value::Object(entries)
+                        if entries.iter().any(|(key, _)| key == "__Text"))
+                    {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "ConvertTo-Html for this object type",
+                        }
+                        .into());
+                    }
+                }
+                let lines = html_table_lines(&objects, property.as_deref(), as_list, fragment);
+                Ok(Some(
+                    lines
+                        .into_iter()
+                        .map(|line| Value::String(line.into()))
+                        .collect(),
+                ))
+            }
             "convertto-json" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let compress = named.iter().any(|(name, value)| {
@@ -8777,6 +8904,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertFrom-StringData",
     "New-Object",
     "New-TimeSpan",
+    "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
     "ForEach-Object",
@@ -9199,6 +9327,165 @@ fn csv_format_field(text: &str, column: Option<&str>, format: &CsvFormat) -> Str
     } else {
         text.to_owned()
     }
+}
+
+fn html_property_names(item: &Value) -> Vec<String> {
+    match item {
+        Value::Object(entries) => visible_entries(entries)
+            .into_iter()
+            .map(|(name, _)| name.clone())
+            .collect(),
+        Value::String(_) => vec!["Length".to_owned()],
+        _ => Vec::new(),
+    }
+}
+
+fn html_object_property(item: &Value, name: &str) -> Option<Value> {
+    match item {
+        Value::Object(entries) => visible_entries(entries)
+            .into_iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone()),
+        Value::String(text) if name.eq_ignore_ascii_case("Length") => {
+            Some(Value::Int32(text.units().count() as i32))
+        }
+        _ => None,
+    }
+}
+
+fn html_properties_for(item: &Value, property: Option<&[String]>) -> Vec<String> {
+    let actual = html_property_names(item);
+    let Some(property) = property else {
+        return actual;
+    };
+    let mut selected = Vec::new();
+    for spec in property {
+        if spec.contains(['*', '?']) {
+            for name in &actual {
+                if ops::wildcard_match(name, spec, false) {
+                    selected.push(name.clone());
+                }
+            }
+        } else if let Some(name) = actual.iter().find(|name| name.eq_ignore_ascii_case(spec)) {
+            selected.push(name.clone());
+        }
+    }
+    selected
+}
+
+fn html_text(value: &Value) -> String {
+    match value {
+        Value::Null | Value::AutomationNull => String::new(),
+        Value::Array(_) => "System.Object[]".to_owned(),
+        Value::StringArray(_) => "System.String[]".to_owned(),
+        Value::ArrayList(_) => rpsh_runtime::ArrayList::TYPE.to_owned(),
+        Value::ObjectList(_) => rpsh_runtime::ArrayList::OBJECT_LIST_DISPLAY.to_owned(),
+        Value::Collection(collection) => collection.ty.display_name.to_owned(),
+        other => other.to_string(),
+    }
+}
+
+fn html_encode(text: &str) -> String {
+    let mut output = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => output.push_str("&amp;"),
+            '<' => output.push_str("&lt;"),
+            '>' => output.push_str("&gt;"),
+            '"' => output.push_str("&quot;"),
+            '\'' => output.push_str("&#39;"),
+            character => {
+                let code = character as u32;
+                if (0xA0..=0xFF).contains(&code) || code > 0xFFFF {
+                    output.push_str(&format!("&#{code};"));
+                } else {
+                    output.push(character);
+                }
+            }
+        }
+    }
+    output
+}
+
+fn html_table_lines(
+    objects: &[Value],
+    property: Option<&[String]>,
+    as_list: bool,
+    fragment: bool,
+) -> Vec<String> {
+    let mut lines = Vec::new();
+    if !fragment {
+        lines.push(
+            "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\"  \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">".to_owned(),
+        );
+        lines.push("<html xmlns=\"http://www.w3.org/1999/xhtml\">".to_owned());
+        lines.push("<head>".to_owned());
+        lines.push("<title>HTML TABLE</title>".to_owned());
+        lines.push("</head><body>".to_owned());
+    }
+    lines.push("<table>".to_owned());
+    if as_list {
+        for (index, item) in objects.iter().enumerate() {
+            let names = html_properties_for(item, property);
+            if names.is_empty() {
+                continue;
+            }
+            if index > 0 {
+                lines.push("<tr><td><hr></td></tr>".to_owned());
+            }
+            for name in names {
+                let text = html_object_property(item, &name)
+                    .map(|value| html_text(&value))
+                    .unwrap_or_default();
+                lines.push(format!(
+                    "<tr><td>{name}:</td><td>{}</td></tr>",
+                    html_encode(&text)
+                ));
+            }
+        }
+    } else {
+        let mut columns = Vec::new();
+        let mut start = objects.len();
+        for (index, item) in objects.iter().enumerate() {
+            let names = html_properties_for(item, property);
+            if !names.is_empty() {
+                columns = names;
+                start = index;
+                break;
+            }
+        }
+        if !columns.is_empty() {
+            lines.push(format!(
+                "<colgroup>{}</colgroup>",
+                "<col/>".repeat(columns.len())
+            ));
+            lines.push(format!(
+                "<tr>{}</tr>",
+                columns
+                    .iter()
+                    .map(|name| format!("<th>{name}</th>"))
+                    .collect::<Vec<_>>()
+                    .join("")
+            ));
+            for item in &objects[start..] {
+                let cells: String = columns
+                    .iter()
+                    .map(|name| {
+                        let text = html_object_property(item, name)
+                            .map(|value| html_text(&value))
+                            .unwrap_or_default();
+                        format!("<td>{}</td>", html_encode(&text))
+                    })
+                    .collect();
+                lines.push(format!("<tr>{cells}</tr>"));
+            }
+        }
+    }
+    lines.push("</table>".to_owned());
+    if !fragment {
+        lines.push("</body></html>".to_owned());
+    }
+    lines
 }
 
 fn csv_type_name(entries: &[(String, Value)]) -> String {
