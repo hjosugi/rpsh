@@ -76,7 +76,7 @@ Microsoft.PowerShell.Management	Get-Item	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-ItemProperty	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-ItemPropertyValue	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-Location	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Management	Get-Process	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Management	Get-Process	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Management	Get-PSDrive	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-PSProvider	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-TimeZone	Cmdlet	linux-x64	todo

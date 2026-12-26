@@ -27,6 +27,7 @@ cmdlets/format-table
 cmdlets/get-date
 cmdlets/get-help
 cmdlets/get-securerandom
+cmdlets/get-process
 cmdlets/get-unique
 cmdlets/get-uptime
 cmdlets/get-verb

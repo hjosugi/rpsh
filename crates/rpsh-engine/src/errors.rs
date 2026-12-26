@@ -261,6 +261,45 @@ pub struct ScriptException {
     explicit_throw: bool,
 }
 
+/// Greedy word wrap; a word longer than the width keeps its own line.
+fn wrap_words(text: &str, width: usize) -> String {
+    let mut wrapped = String::new();
+    for line in text.lines() {
+        let mut current = String::new();
+        for word in line.split(' ') {
+            if current.is_empty() {
+                current.push_str(word);
+            } else if current.chars().count() + 1 + word.chars().count() <= width {
+                current.push(' ');
+                current.push_str(word);
+            } else {
+                wrapped.push_str(&current);
+                wrapped.push('\n');
+                current.clear();
+                current.push_str(word);
+            }
+        }
+        wrapped.push_str(&current);
+        wrapped.push('\n');
+    }
+    wrapped
+}
+
+pub(super) fn is_error_record(value: &Value) -> bool {
+    if super::hidden_type(value).as_deref() != Some(RECORD) {
+        return false;
+    }
+    // Native stderr records flow as pipeline objects and keep their own
+    // rendering; a `2>&1` merge marks what it produced.
+    if super::native::error_prefix(value).is_some() {
+        return false;
+    }
+    let Value::Object(entries) = value else {
+        return false;
+    };
+    !entries.iter().any(|(key, _)| key == "__Merged")
+}
+
 impl ScriptException {
     pub(super) fn new(record: Value) -> Self {
         Self {
@@ -357,9 +396,10 @@ impl ScriptException {
             .max(1);
         let label = self.label();
         let path = path.canonicalize().unwrap_or_else(|_| path.to_owned());
-        let message = self
-            .record
-            .to_string()
+        // ConsoleHost's ConciseView wraps the message at the console width,
+        // 80 columns in the reference environment, with every message line
+        // under the same `     | ` gutter.
+        let message = wrap_words(&self.record.to_string(), 80 - "     | ".len())
             .lines()
             .collect::<Vec<_>>()
             .join("\n     | ");
@@ -469,6 +509,54 @@ impl Engine {
         }
         entries.truncate(255);
         entries.insert(0, record.clone());
+    }
+
+    /// Outputs of an unredirected command: error records do not enter the
+    /// pipeline, they are displayed and remembered. Records that a `2>&1`
+    /// merge converted into pipeline objects carry `__Merged` and flow on.
+    pub(super) fn emit_plain_errors(
+        &mut self,
+        values: Vec<Value>,
+    ) -> Result<Vec<Value>, EngineError> {
+        let mut rest = Vec::with_capacity(values.len());
+        for value in values {
+            if is_error_record(&value) {
+                self.emit_error(value, true)?;
+            } else {
+                rest.push(value);
+            }
+        }
+        Ok(rest)
+    }
+
+    /// A non-terminating cmdlet error: remembered in $Error, counted by $?,
+    /// and, unless `-ErrorAction` suppressed the display, shown the way
+    /// ConsoleHost's ConciseView shows it. The record does not enter the
+    /// pipeline.
+    pub(super) fn emit_error(&mut self, record: Value, display: bool) -> Result<(), EngineError> {
+        self.remember_error(&record);
+        self.last_failed = true;
+        self.cmdlet_has_errors = true;
+        if !display {
+            return Ok(());
+        }
+        let mut stderr = std::io::stderr().lock();
+        let line = match (
+            &self.script_text,
+            self.source_file.as_ref(),
+            self.statement_span,
+        ) {
+            (Some(source), Some(path), Some(span)) => {
+                let mut exception = ScriptException::new(record.clone());
+                exception.span = Some(span);
+                let path = std::path::PathBuf::from(path.to_string_lossy());
+                let source = source.to_string_lossy();
+                exception.diagnostic(&source, Some(&path))
+            }
+            _ => ScriptException::new(record).to_string(),
+        };
+        self.write_host(&mut stderr, format_args!("{line}\n"))?;
+        Ok(())
     }
 
     pub(super) fn record_exception(&mut self, err: EngineError, span: Span) -> EngineError {

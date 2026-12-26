@@ -34,6 +34,7 @@ mod metadata;
 mod method_error;
 mod native;
 mod preferences;
+mod process;
 mod proxy_command;
 mod ps_variable;
 mod redirection;
@@ -51,7 +52,7 @@ use aliases::Aliases;
 use command_arguments::{CallArgument, PreparedArguments};
 use encoding::Encoding;
 pub use errors::ScriptException;
-use errors::error_record;
+use errors::{error_record, is_error_record};
 use function_drive::Command as ProviderCommand;
 use invocation::{CallTarget, PipelineStage, ScriptCall, StageCommand};
 use method_error::{ambiguous_overload, overload_error};
@@ -79,6 +80,9 @@ pub struct Engine {
     variables: Variables,
     statement_span: Option<rpsh_syntax::Span>,
     source_file: Option<PsString>,
+    /// The script text under execution, for ConciseView diagnostics of
+    /// non-terminating errors.
+    script_text: Option<PsString>,
     active_module: Option<rpsh_runtime::ScriptModule>,
     suspended_global: Option<Box<closure::Frames>>,
     help_topics: Option<Box<help::topics::Cache>>,
@@ -496,7 +500,9 @@ impl Engine {
         let file = path.as_ref().map(|p| p.to_string_lossy().as_ref().into());
         self.variables.set_invocation(args, path);
         let caller = std::mem::replace(&mut self.source_file, file);
+        let script_text = self.script_text.replace(source.to_owned().into());
         let result = self.run_ast(&script, out);
+        self.script_text = script_text;
         self.source_file = caller;
         result
     }
@@ -1674,6 +1680,7 @@ impl Engine {
                     return Ok((Vec::new(), flow));
                 }
                 input = self.run_object_stage(&command.command, input, has_upstream, None)?;
+                input = self.emit_plain_errors(input)?;
             } else {
                 input = self.run_redirected(
                     &command.command,
@@ -1759,6 +1766,7 @@ impl Engine {
                 self.switch_process(arguments, input)?;
                 Ok(Some(Vec::new()))
             }
+            "get-process" => Ok(Some(self.get_process(arguments, input)?)),
             "write-verbose" | "write-debug" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let is_verbose = name.eq_ignore_ascii_case("write-verbose");
@@ -1821,6 +1829,25 @@ impl Engine {
                     } else {
                         outputs.extend(flatten_value(value));
                     }
+                }
+                if lower == "write-error" {
+                    // The error stream does not feed the pipeline: each value
+                    // becomes a record that the plain-output path displays.
+                    return Ok(Some(
+                        outputs
+                            .into_iter()
+                            .map(|value| {
+                                let text = value.to_string();
+                                error_record(
+                                    "Microsoft.PowerShell.Commands.WriteErrorException",
+                                    "NotSpecified: (:) [Write-Error], WriteErrorException",
+                                    "Microsoft.PowerShell.Commands.WriteErrorException",
+                                    &text,
+                                    &text,
+                                )
+                            })
+                            .collect(),
+                    ));
                 }
                 Ok(Some(outputs))
             }
@@ -7117,6 +7144,11 @@ impl Engine {
     /// Cmdlets and pipeline stages have already enumerated their output.
     /// A record can itself be an array, for example Get-Content -ReadCount.
     fn write_record(&mut self, value: Value, out: &mut dyn Write) -> Result<(), EngineError> {
+        // A plain error record does not enter the pipeline or a capture: it
+        // is displayed and remembered, the way the error stream works.
+        if is_error_record(&value) {
+            return self.emit_error(value, true);
+        }
         if let Some(capture) = &mut self.capture {
             if !matches!(value, Value::AutomationNull) {
                 capture.push(value);
@@ -8914,6 +8946,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Help",
     "Get-ItemProperty",
     "Get-PSDrive",
+    "Get-Process",
     "Get-PSProvider",
     "Remove-Module",
     "Set-ItemProperty",

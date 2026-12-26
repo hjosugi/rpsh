@@ -11,6 +11,8 @@ pub enum ParameterType {
     ObjectArray,
     PsObject,
     ActionPreference,
+    Int32Array,
+    ProcessArray,
 }
 
 impl ParameterType {
@@ -23,6 +25,8 @@ impl ParameterType {
             Self::ObjectArray => "System.Object[]",
             Self::PsObject => "System.Management.Automation.PSObject",
             Self::ActionPreference => "System.Management.Automation.ActionPreference",
+            Self::Int32Array => "System.Int32[]",
+            Self::ProcessArray => "System.Diagnostics.Process[]",
         }
     }
 
@@ -35,6 +39,8 @@ impl ParameterType {
             Self::ObjectArray => "Object[]",
             Self::PsObject => "psobject",
             Self::ActionPreference => "ActionPreference",
+            Self::Int32Array => "int[]",
+            Self::ProcessArray => "Process[]",
         }
     }
 }
@@ -305,7 +311,9 @@ impl Signature {
     }
 }
 
-use ParameterType::{Int32, ObjectArray, PsObject, String as Text, StringArray, Switch};
+use ParameterType::{
+    Int32, Int32Array, ObjectArray, ProcessArray, PsObject, String as Text, StringArray, Switch,
+};
 
 // Declaration order is also the order returned for ambiguous abbreviations.
 pub static GET_HELP: Signature = Signature {
@@ -445,7 +453,51 @@ pub static COMMON_PARAMETERS: &[Parameter] = &[
         .aliases(&["pv"]),
 ];
 
-pub static SIGNATURES: &[&Signature] = &[&GET_HELP, &SORT_OBJECT, &SWITCH_PROCESS, &WRITE_OUTPUT];
+pub static GET_PROCESS: Signature = Signature {
+    name: "Get-Process",
+    module: "Microsoft.PowerShell.Management",
+    remoting_capability: "PowerShell",
+    implementation: "Microsoft.PowerShell.Commands.GetProcessCommand",
+    help_uri: "https://go.microsoft.com/fwlink/?LinkID=2096625",
+    default_set: Some("Name"),
+    sets: &[
+        "Id",
+        "IdWithUserName",
+        "InputObject",
+        "InputObjectWithUserName",
+        "Name",
+        "NameWithUserName",
+    ],
+    unix_only: false,
+    parameters: &[
+        Parameter::new("FileVersionInfo", Switch)
+            .in_sets(&["Id", "InputObject", "Name"])
+            .aliases(&["FV", "FVI"]),
+        Parameter::new("Id", Int32Array)
+            .in_sets(&["Id", "IdWithUserName"])
+            .aliases(&["PID"]),
+        Parameter::new("IncludeUserName", Switch).in_sets(&[
+            "IdWithUserName",
+            "InputObjectWithUserName",
+            "NameWithUserName",
+        ]),
+        Parameter::new("InputObject", ProcessArray)
+            .in_sets(&["InputObject", "InputObjectWithUserName"]),
+        Parameter::new("Module", Switch).in_sets(&["Id", "InputObject", "Name"]),
+        Parameter::new("Name", StringArray)
+            .positional(0)
+            .in_sets(&["Name", "NameWithUserName"])
+            .aliases(&["ProcessName"]),
+    ],
+};
+
+pub static SIGNATURES: &[&Signature] = &[
+    &GET_HELP,
+    &GET_PROCESS,
+    &SORT_OBJECT,
+    &SWITCH_PROCESS,
+    &WRITE_OUTPUT,
+];
 
 pub fn lookup(name: &str) -> Option<&'static Signature> {
     SIGNATURES
