@@ -1,4 +1,5 @@
 # Conformance cases rpsh passes. Maintained by `cargo harness conform check --bless`.
+cmdlets/add-member
 cmdlets/alias-management
 cmdlets/child-item
 cmdlets/clear-content
@@ -24,8 +25,11 @@ cmdlets/format-table
 cmdlets/get-date
 cmdlets/get-help
 cmdlets/get-securerandom
+cmdlets/get-unique
 cmdlets/get-uptime
 cmdlets/get-verb
+cmdlets/group-object-culture
+cmdlets/group-object-options
 cmdlets/help-topics
 cmdlets/help-topics-fr
 cmdlets/hidden
@@ -34,16 +38,24 @@ cmdlets/json
 cmdlets/json-pretty
 cmdlets/locations
 cmdlets/measure-command
+cmdlets/measure-object
+cmdlets/measure-options
 cmdlets/named-paths
 cmdlets/new-guid
 cmdlets/new-object
+cmdlets/new-object-types
 cmdlets/new-temporarydirectory
 cmdlets/new-temporaryfile
 cmdlets/path-ops
 cmdlets/providers
 cmdlets/proxy-command
 cmdlets/remove-glob
+cmdlets/select-input-object
+cmdlets/select-wait
+cmdlets/sort-options
+cmdlets/tee-object
 cmdlets/test-json
+cmdlets/update-list
 cmdlets/write-input
 cmdlets/write-output
 cmdlets/write-output-binding
@@ -188,6 +200,7 @@ pipeline/compare-object
 pipeline/csv
 pipeline/foreach-blocks
 pipeline/get-member
+pipeline/get-member-members
 pipeline/group-measure-property
 pipeline/group-select
 pipeline/join-string

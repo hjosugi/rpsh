@@ -245,8 +245,10 @@ impl Tokenizer<'_> {
             if self.bareword() {
                 continue;
             }
-            self.push(FullTokenKind::Unknown, start, start + 1);
-            self.pos = start + 1;
+            // A whole character: the fallback can be reached on a multi-byte one.
+            let end = start + self.char().map_or(1, char::len_utf8);
+            self.push(FullTokenKind::Unknown, start, end);
+            self.pos = end;
             self.mode = Mode::Expression;
             self.statement_start = false;
         }
@@ -1464,6 +1466,14 @@ mod tests {
             .into_iter()
             .map(|token| token.kind)
             .collect()
+    }
+
+    #[test]
+    fn a_multi_byte_unknown_character_is_one_token() {
+        assert_eq!(
+            kinds("\u{2fd}"),
+            vec![FullTokenKind::Unknown, FullTokenKind::EndOfInput]
+        );
     }
 
     #[test]

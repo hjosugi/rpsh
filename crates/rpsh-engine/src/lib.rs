@@ -9293,10 +9293,10 @@ fn ps_version_table() -> Value {
     let mut entries = vec![
         (
             "PSVersion".to_owned(),
-            typed_scalar("System.Management.Automation.SemanticVersion", "7.7.0"),
+            typed_scalar("System.Management.Automation.SemanticVersion", "7.7.1"),
         ),
         ("PSEdition".to_owned(), Value::String("Core".into())),
-        ("GitCommitId".to_owned(), Value::String("7.7.0".into())),
+        ("GitCommitId".to_owned(), Value::String("7.7.1".into())),
         ("OS".to_owned(), Value::String("Linux 0.0.0".into())),
         ("Platform".to_owned(), Value::String("Unix".into())),
         (
@@ -9340,7 +9340,7 @@ fn automatic_variable(name: &str) -> Option<Value> {
         "PSApplicationOutputEncoding" => Some(Value::Null),
         "Host" => Some(Value::object(vec![
             ("Name".to_owned(), Value::String("ConsoleHost".into())),
-            ("Version".to_owned(), Value::String("7.7.0".into())),
+            ("Version".to_owned(), Value::String("7.7.1".into())),
             (
                 "UI".to_owned(),
                 Value::object(vec![(
@@ -9665,6 +9665,29 @@ fn format_timespan(ticks: i64) -> String {
     text
 }
 
+// macOS has no /proc: the boot time comes from sysctl, and unsafe code is
+// denied, so through the system tool rather than the C call.
+#[cfg(target_os = "macos")]
+fn system_uptime_seconds() -> Result<f64, RuntimeError> {
+    let unavailable = || RuntimeError::NotImplemented {
+        feature: "Get-Uptime without kern.boottime",
+    };
+    let output = std::process::Command::new("/usr/sbin/sysctl")
+        .args(["-n", "kern.boottime"])
+        .output()
+        .map_err(|_| unavailable())?;
+    // { sec = 1700000000, usec = 0 } Tue Nov 14 22:13:20 2023
+    let boot = String::from_utf8_lossy(&output.stdout)
+        .split_once("sec = ")
+        .and_then(|(_, rest)| rest.split(',').next()?.trim().parse::<u64>().ok())
+        .ok_or_else(unavailable)?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| unavailable())?;
+    Ok((now.as_secs_f64() - boot as f64).max(0.0))
+}
+
+#[cfg(not(target_os = "macos"))]
 fn system_uptime_seconds() -> Result<f64, RuntimeError> {
     let text =
         std::fs::read_to_string("/proc/uptime").map_err(|_| RuntimeError::NotImplemented {

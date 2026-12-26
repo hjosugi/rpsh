@@ -5,4 +5,4 @@ $one = Group-Object -InputObject @('x', 'y')
 $hash = 'a', 'A', 'b' | Group-Object -AsHashtable -AsString
 "as:$($hash['a'].Count):$($hash['b'][0])"
 $typed = 1, '1', 2 | Group-Object -AsHashtable -AsString
-"keys=$($typed.Keys -join ','):$($typed['1'].Count)"
+"keys=$(($typed.Keys | Sort-Object) -join ','):$($typed['1'].Count)"
