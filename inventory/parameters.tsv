@@ -1125,13 +1125,13 @@ ConvertFrom-StringData	StringData	System.String	*		linux-x64	done
 ConvertTo-CliXml	Depth	System.Int32	*		linux-x64	todo
 ConvertTo-CliXml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 ConvertTo-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
-ConvertTo-Csv	IncludeTypeInformation	System.Management.Automation.SwitchParameter	*	ITI	linux-x64	todo
+ConvertTo-Csv	IncludeTypeInformation	System.Management.Automation.SwitchParameter	*	ITI	linux-x64	done
 ConvertTo-Csv	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 ConvertTo-Csv	NoHeader	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 ConvertTo-Csv	NoTypeInformation	System.Management.Automation.SwitchParameter	*	NTI	linux-x64	todo
-ConvertTo-Csv	QuoteFields	System.String[]	*	QF	linux-x64	todo
+ConvertTo-Csv	QuoteFields	System.String[]	*	QF	linux-x64	done
 ConvertTo-Csv	UseCulture	System.Management.Automation.SwitchParameter	UseCulture		linux-x64	todo
-ConvertTo-Csv	UseQuotes	Microsoft.PowerShell.Commands.BaseCsvWritingCommand+QuoteKind	*	UQ	linux-x64	todo
+ConvertTo-Csv	UseQuotes	Microsoft.PowerShell.Commands.BaseCsvWritingCommand+QuoteKind	*	UQ	linux-x64	done
 ConvertTo-Html	As	System.String	*		linux-x64	todo
 ConvertTo-Html	Body	System.String[]	Page		linux-x64	todo
 ConvertTo-Html	Charset	System.String	Page		linux-x64	todo
@@ -1202,16 +1202,16 @@ Export-Csv	Append	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Export-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 Export-Csv	Encoding	System.Text.Encoding	*		linux-x64	todo
 Export-Csv	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Export-Csv	IncludeTypeInformation	System.Management.Automation.SwitchParameter	*	ITI	linux-x64	todo
+Export-Csv	IncludeTypeInformation	System.Management.Automation.SwitchParameter	*	ITI	linux-x64	done
 Export-Csv	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Export-Csv	LiteralPath	System.String	*	PSPath,LP	linux-x64	todo
 Export-Csv	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	todo
 Export-Csv	NoHeader	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Export-Csv	NoTypeInformation	System.Management.Automation.SwitchParameter	*	NTI	linux-x64	todo
 Export-Csv	Path	System.String	*		linux-x64	todo
-Export-Csv	QuoteFields	System.String[]	*	QF	linux-x64	todo
+Export-Csv	QuoteFields	System.String[]	*	QF	linux-x64	done
 Export-Csv	UseCulture	System.Management.Automation.SwitchParameter	UseCulture		linux-x64	todo
-Export-Csv	UseQuotes	Microsoft.PowerShell.Commands.BaseCsvWritingCommand+QuoteKind	*	UQ	linux-x64	todo
+Export-Csv	UseQuotes	Microsoft.PowerShell.Commands.BaseCsvWritingCommand+QuoteKind	*	UQ	linux-x64	done
 Export-FormatData	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Export-FormatData	IncludeScriptBlock	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Export-FormatData	InputObject	System.Management.Automation.ExtendedTypeDefinition[]	*		linux-x64	todo
