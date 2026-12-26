@@ -1,0 +1,91 @@
+name: Release
+
+# A tag push publishes the binary a user would install. Alpha tags
+# (v0.0.NNN-alpha.M) produce prereleases; the source release step stays the
+# repository's own procedure (version bump commit, tag, gh release create).
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
+        with:
+          toolchain: 1.100.0
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@c8037a86dde8214a8310e9f54a8fc61ab362aa31 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The release profile in Cargo.toml (lto = fat, one codegen unit, strip)
+      # is the binary the startup budget (DESIGN.md §4) is measured against.
+      - run: cargo build --release --target ${{ matrix.target }}
+      # A binary that cannot evaluate an expression is not a release. This
+      # also catches a stripped build whose panic handler is broken.
+      - name: Smoke test
+        run: ./target/${{ matrix.target }}/release/rpsh -Command '(1 + 2) * 3' | grep -qx 9
+      - name: Package
+        run: |
+          version="${{ github.ref_name }}"
+          dir="rpsh-${version}-${{ matrix.target }}"
+          mkdir "$dir"
+          cp "target/${{ matrix.target }}/release/rpsh" "$dir/"
+          cp README.md LICENSE NOTICE "$dir/"
+          tar czf "$dir.tar.gz" "$dir"
+          sha256sum "$dir.tar.gz" > "$dir.tar.gz.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpsh-${{ github.ref_name }}-${{ matrix.target }}
+          path: |
+            rpsh-*.tar.gz
+            rpsh-*.tar.gz.sha256
+
+  publish:
+    name: attach artifacts to the release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: artifacts
+          pattern: rpsh-${{ github.ref_name }}-*
+          merge-multiple: true
+      - name: Collect checksums
+        run: |
+          cd artifacts
+          sha256sum --check --strict ./*.sha256
+          cat ./*.sha256 > SHA256SUMS
+      # Appends the artifacts to the release the tag already has (created by
+      # `gh release create --prerelease`); creates it when the tag was pushed
+      # without one. An alpha tag stays a prerelease.
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: |
+            artifacts/rpsh-*.tar.gz
+            artifacts/rpsh-*.tar.gz.sha256
+            artifacts/SHA256SUMS
+          prerelease: ${{ contains(github.ref_name, 'alpha') }}
+          fail_on_unmatched_files: true
