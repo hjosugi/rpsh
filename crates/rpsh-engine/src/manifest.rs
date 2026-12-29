@@ -19,7 +19,7 @@ fn refuse(feature: &'static str) -> EngineError {
 }
 
 /// The passwd entry's name, as `Environment.UserName` reports it.
-fn user_name() -> Option<String> {
+pub(super) fn user_name() -> Option<String> {
     let status = std::fs::read_to_string("/proc/self/status").ok()?;
     let uid = status
         .lines()
@@ -77,7 +77,7 @@ fn version(text: &str) -> Option<String> {
     })
 }
 
-fn guid(text: &str) -> Option<String> {
+pub(super) fn guid(text: &str) -> Option<String> {
     let valid = text.len() == 36
         && text.bytes().enumerate().all(|(index, byte)| match index {
             8 | 13 | 18 | 23 => byte == b'-',

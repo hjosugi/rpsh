@@ -47,6 +47,7 @@ mod ps_variable;
 mod redirection;
 mod script_methods;
 mod script_module;
+mod session_files;
 mod sorting;
 pub mod startup;
 mod string_compare;
@@ -4611,6 +4612,8 @@ impl Engine {
             "new-modulemanifest" => self.new_module_manifest(arguments).map(Some),
             "test-modulemanifest" => self.test_module_manifest(arguments, pipeline).map(Some),
             "export-modulemember" => self.export_module_member(arguments).map(Some),
+            "new-psrolecapabilityfile" => self.new_session_file(true, arguments).map(Some),
+            "new-pssessionconfigurationfile" => self.new_session_file(false, arguments).map(Some),
             "invoke-expression" => {
                 let (positional, _) = self.evaluate_arguments(arguments)?;
                 let Some(source) = positional.first() else {
@@ -9093,6 +9096,8 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Job",
     "Receive-Job",
     "Test-ModuleManifest",
+    "New-PSRoleCapabilityFile",
+    "New-PSSessionConfigurationFile",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",

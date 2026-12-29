@@ -1,0 +1,228 @@
+rpsh-golden-v2
+exit=0
+@{
+
+# ID used to uniquely identify this document
+GUID = '11111111-2222-3333-4444-555555555555'
+
+# Author of this document
+Author = 'An Author'
+
+# Description of the functionality provided by these settings
+# Description = ''
+
+# Company associated with this document
+CompanyName = 'Unknown'
+
+# Copyright statement for this document
+Copyright = '(c) An Author. All rights reserved.'
+
+# Modules to import when applied to a session
+# ModulesToImport = 'MyCustomModule', @{ ModuleName = 'MyCustomModule'; ModuleVersion = '1.0.0.0'; GUID = '4d30d5f0-cb16-4898-812d-f20a6c596bdf' }
+
+# Aliases to make visible when applied to a session
+# VisibleAliases = 'Item1', 'Item2'
+
+# Cmdlets to make visible when applied to a session
+# VisibleCmdlets = 'Invoke-Cmdlet1', @{ Name = 'Invoke-Cmdlet2'; Parameters = @{ Name = 'Parameter1'; ValidateSet = 'Item1', 'Item2' }, @{ Name = 'Parameter2'; ValidatePattern = 'L*' } }
+
+# Functions to make visible when applied to a session
+# VisibleFunctions = 'Invoke-Function1', @{ Name = 'Invoke-Function2'; Parameters = @{ Name = 'Parameter1'; ValidateSet = 'Item1', 'Item2' }, @{ Name = 'Parameter2'; ValidatePattern = 'L*' } }
+
+# External commands (scripts and applications) to make visible when applied to a session
+# VisibleExternalCommands = 'Item1', 'Item2'
+
+# Providers to make visible when applied to a session
+# VisibleProviders = 'Item1', 'Item2'
+
+# Scripts to run when applied to a session
+# ScriptsToProcess = 'C:\ConfigData\InitScript1.ps1', 'C:\ConfigData\InitScript2.ps1'
+
+# Aliases to be defined when applied to a session
+# AliasDefinitions = @{ Name = 'Alias1'; Value = 'Invoke-Alias1'}, @{ Name = 'Alias2'; Value = 'Invoke-Alias2'}
+
+# Functions to define when applied to a session
+# FunctionDefinitions = @{ Name = 'MyFunction'; ScriptBlock = { param($MyInput) $MyInput } }
+
+# Variables to define when applied to a session
+# VariableDefinitions = @{ Name = 'Variable1'; Value = { 'Dynamic' + 'InitialValue' } }, @{ Name = 'Variable2'; Value = 'StaticInitialValue' }
+
+# Environment variables to define when applied to a session
+# EnvironmentVariables = @{ Variable1 = 'Value1'; Variable2 = 'Value2' }
+
+# Type files (.ps1xml) to load when applied to a session
+# TypesToProcess = 'C:\ConfigData\MyTypes.ps1xml', 'C:\ConfigData\OtherTypes.ps1xml'
+
+# Format files (.ps1xml) to load when applied to a session
+# FormatsToProcess = 'C:\ConfigData\MyFormats.ps1xml', 'C:\ConfigData\OtherFormats.ps1xml'
+
+# Assemblies to load when applied to a session
+# AssembliesToLoad = 'System.Web', 'System.OtherAssembly, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a'
+
+}
+@{
+
+# ID used to uniquely identify this document
+GUID = '11111111-2222-3333-4444-555555555555'
+
+# Author of this document
+Author = 'O''Brien'
+
+# Description of the functionality provided by these settings
+Description = 'd'
+
+# Company associated with this document
+CompanyName = 'Acme'
+
+# Copyright statement for this document
+Copyright = '(c) x'
+
+# Modules to import when applied to a session
+ModulesToImport = 'm1', 'm2'
+
+# Aliases to make visible when applied to a session
+VisibleAliases = 'a1'
+
+# Cmdlets to make visible when applied to a session
+VisibleCmdlets = 'c1', 'c2'
+
+# Functions to make visible when applied to a session
+VisibleFunctions = 'f1'
+
+# External commands (scripts and applications) to make visible when applied to a session
+VisibleExternalCommands = 'e1', 'e2'
+
+# Providers to make visible when applied to a session
+VisibleProviders = 'p1'
+
+# Scripts to run when applied to a session
+ScriptsToProcess = 's1', 's2'
+
+# Aliases to be defined when applied to a session
+# AliasDefinitions = @{ Name = 'Alias1'; Value = 'Invoke-Alias1'}, @{ Name = 'Alias2'; Value = 'Invoke-Alias2'}
+
+# Functions to define when applied to a session
+# FunctionDefinitions = @{ Name = 'MyFunction'; ScriptBlock = { param($MyInput) $MyInput } }
+
+# Variables to define when applied to a session
+# VariableDefinitions = @{ Name = 'Variable1'; Value = { 'Dynamic' + 'InitialValue' } }, @{ Name = 'Variable2'; Value = 'StaticInitialValue' }
+
+# Environment variables to define when applied to a session
+# EnvironmentVariables = @{ Variable1 = 'Value1'; Variable2 = 'Value2' }
+
+# Type files (.ps1xml) to load when applied to a session
+TypesToProcess = 't1'
+
+# Format files (.ps1xml) to load when applied to a session
+FormatsToProcess = 'o1'
+
+# Assemblies to load when applied to a session
+AssembliesToLoad = 'x1', 'x2'
+
+}
+@{
+
+# Version number of the schema used for this document
+SchemaVersion = '2.0.0.0'
+
+# ID used to uniquely identify this document
+GUID = '11111111-2222-3333-4444-555555555555'
+
+# Author of this document
+Author = 'An Author'
+
+# Description of the functionality provided by these settings
+# Description = ''
+
+# Session type defaults to apply for this session configuration. Can be 'RestrictedRemoteServer' (recommended), 'Empty', or 'Default'
+SessionType = 'Default'
+
+# Directory to place session transcripts for this session configuration
+# TranscriptDirectory = 'C:\Transcripts\'
+
+# Whether to run this session configuration as the machine's (virtual) administrator account
+# RunAsVirtualAccount = $true
+
+# Scripts to run when applied to a session
+# ScriptsToProcess = 'C:\ConfigData\InitScript1.ps1', 'C:\ConfigData\InitScript2.ps1'
+
+# User roles (security groups), and the role capabilities that should be applied to them when applied to a session
+# RoleDefinitions = @{ 'CONTOSO\SqlAdmins' = @{ RoleCapabilities = 'SqlAdministration' }; 'CONTOSO\SqlManaged' = @{ RoleCapabilityFiles = 'C:\RoleCapability\SqlManaged.psrc' }; 'CONTOSO\ServerMonitors' = @{ VisibleCmdlets = 'Get-Process' } } 
+
+}
+@{
+
+# Version number of the schema used for this document
+SchemaVersion = '1.0.0.0'
+
+# ID used to uniquely identify this document
+GUID = '11111111-2222-3333-4444-555555555555'
+
+# Author of this document
+Author = 'a'
+
+# Description of the functionality provided by these settings
+Description = 'd'
+
+# Company associated with this document
+CompanyName = 'c'
+
+# Copyright statement for this document
+Copyright = 'y'
+
+# Session type defaults to apply for this session configuration. Can be 'RestrictedRemoteServer' (recommended), 'Empty', or 'Default'
+SessionType = 'Empty'
+
+# Directory to place session transcripts for this session configuration
+TranscriptDirectory = 't'
+
+# Whether to run this session configuration as the machine's (virtual) administrator account
+RunAsVirtualAccount = $true
+
+# Scripts to run when applied to a session
+ScriptsToProcess = 's'
+
+# User roles (security groups), and the role capabilities that should be applied to them when applied to a session
+# RoleDefinitions = @{ 'CONTOSO\SqlAdmins' = @{ RoleCapabilities = 'SqlAdministration' }; 'CONTOSO\SqlManaged' = @{ RoleCapabilityFiles = 'C:\RoleCapability\SqlManaged.psrc' }; 'CONTOSO\ServerMonitors' = @{ VisibleCmdlets = 'Get-Process' } } 
+
+# Language mode to apply when applied to a session. Can be 'NoLanguage' (recommended), 'RestrictedLanguage', 'ConstrainedLanguage', or 'FullLanguage'
+LanguageMode = 'FullLanguage'
+
+# Execution policy to apply when applied to a session
+ExecutionPolicy = 'Bypass'
+
+# Modules to import when applied to a session
+ModulesToImport = 'm'
+
+# Aliases to make visible when applied to a session
+VisibleAliases = 'a'
+
+# Cmdlets to make visible when applied to a session
+VisibleCmdlets = 'b'
+
+# Functions to make visible when applied to a session
+VisibleFunctions = 'f'
+
+# External commands (scripts and applications) to make visible when applied to a session
+VisibleExternalCommands = 'e'
+
+# Providers to make visible when applied to a session
+VisibleProviders = 'p'
+
+# Type files (.ps1xml) to load when applied to a session
+TypesToProcess = 't'
+
+# Format files (.ps1xml) to load when applied to a session
+FormatsToProcess = 'o'
+
+# Assemblies to load when applied to a session
+AssembliesToLoad = 'x'
+
+}
+SchemaVersion = '2.0'
+SessionType = 'RestrictedRemoteServer'
+LanguageMode = 'NoLanguage'
+ExecutionPolicy = 'RemoteSigned'
+255 254 64 0 125
+InvalidRoleCapabilityFilePath,Microsoft.PowerShell.Commands.NewPSRoleCapabilityFileCommand | Role Capability file path 'bad.txt' is not valid. The path argument must resolve to a single file in the file system with a '.psrc' extension. Please fix the path specification and try again. | InvalidArgument: (bad.txt:String) [New-PSRoleCapabilityFile], InvalidOperationException
+InvalidPSSessionConfigurationFilePath,Microsoft.PowerShell.Commands.NewPSSessionConfigurationFileCommand | PSSession Configuration file path 'bad.txt' is not valid. The path argument must resolve to a single file in the file system with a '.pssc' extension. Please fix the path specification and try again. | InvalidArgument: (bad.txt:String) [New-PSSessionConfigurationFile], InvalidOperationException

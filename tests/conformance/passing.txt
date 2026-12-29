@@ -64,6 +64,7 @@ cmdlets/proxy-command
 cmdlets/remove-glob
 cmdlets/select-input-object
 cmdlets/select-wait
+cmdlets/session-files
 cmdlets/sort-options
 cmdlets/tee-object
 cmdlets/test-json
