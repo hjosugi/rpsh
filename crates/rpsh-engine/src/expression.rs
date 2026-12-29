@@ -4,8 +4,8 @@ use super::{
     Engine, EngineError, Variables, add_values, as_operator, bitwise_values, cast_in_scope,
     compare_values, expansion_text, get_type, index_value, invoke_member, invoke_static,
     join_values, lookup, mark_hashtable, member, negate_value, number_value, object_class,
-    order_hashtable, regex_match, regex_replace, regex_split, static_member, subtract_values,
-    type_full_name, type_is,
+    order_hashtable, regex_match, regex_ops, regex_replace, regex_split, static_member,
+    subtract_values, type_full_name, type_is,
 };
 use rpsh_runtime::{PsString, RuntimeError, Value, ops};
 use rpsh_syntax::{BinaryOp, Expr, ExprKind, StringPart, UnaryOp};
@@ -194,7 +194,14 @@ impl Engine {
                     return Ok(Value::Bool(true));
                 }
                 let right = self.eval_expression(right)?;
-                binary(*op, &left, &right, &mut self.variables)?
+                if matches!(op, BinaryOp::Replace | BinaryOp::CReplace)
+                    && let (pattern, Value::ScriptBlock(block)) = regex_ops::replacement(&right)?
+                {
+                    let case_sensitive = *op == BinaryOp::CReplace;
+                    self.replace_with_block(&left, &pattern, &block, case_sensitive)?
+                } else {
+                    binary(*op, &left, &right, &mut self.variables)?
+                }
             }
         };
         Ok(result)

@@ -1,0 +1,151 @@
+rpsh-golden-v2
+exit=0
+-- dynamic properties
+NotSupported,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+NotImplemented New-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+NotImplemented Remove-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.CopyItemPropertyCommand
+NotImplemented Copy-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.MoveItemPropertyCommand
+NotImplemented Move-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.RenameItemPropertyCommand
+NotImplemented Rename-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+-- once per path and name
+NotSupported,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+NotImplemented New-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+count=0
+NotSupported,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+NotImplemented Remove-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+NotSupported,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+NotImplemented Remove-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+NotSupported,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+NotImplemented Remove-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+NotSupported,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+NotImplemented Remove-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=4
+NotSupported,Microsoft.PowerShell.Commands.MoveItemPropertyCommand
+NotImplemented Move-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+NotSupported,Microsoft.PowerShell.Commands.MoveItemPropertyCommand
+NotImplemented Move-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=2
+-- missing paths
+NotSupported,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+NotImplemented New-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+PathNotFound,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+ObjectNotFound New-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'ROOT/missing' because it does not exist.
+target=ROOT/missing
+NotSupported,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+NotImplemented New-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=3
+PathNotFound,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+ObjectNotFound Remove-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path '*.txt' because it does not exist.
+target=*.txt
+count=1
+PathNotFound,Microsoft.PowerShell.Commands.CopyItemPropertyCommand
+ObjectNotFound Copy-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'ROOT/missing' because it does not exist.
+target=ROOT/missing
+count=1
+PathNotFound,Microsoft.PowerShell.Commands.MoveItemPropertyCommand
+ObjectNotFound Move-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'ROOT/gone' because it does not exist.
+target=ROOT/gone
+count=1
+PathNotFound,Microsoft.PowerShell.Commands.RenameItemPropertyCommand
+ObjectNotFound Rename-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'ROOT/missing' because it does not exist.
+target=ROOT/missing
+count=1
+-- other providers
+NotSupported,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+NotImplemented New-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.ClearItemPropertyCommand
+NotImplemented Clear-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IPropertyCmdletProvider interface is not supported by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+NotImplemented Remove-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IDynamicPropertyCmdletProvider interface is not implemented by this provider.
+target=
+count=1
+NotSupported,Microsoft.PowerShell.Commands.ClearItemPropertyCommand
+NotImplemented Clear-ItemProperty PSNotSupportedException
+System.Management.Automation.PSNotSupportedException: Cannot use interface. The IPropertyCmdletProvider interface is not supported by this provider.
+target=
+count=1
+PathNotFound,Microsoft.PowerShell.Commands.RenameItemPropertyCommand
+ObjectNotFound Rename-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'Env:/rpsh_item_property_missing' because it does not exist.
+target=Env:/rpsh_item_property_missing
+count=1
+PathNotFound,Microsoft.PowerShell.Commands.RemoveItemPropertyCommand
+ObjectNotFound Remove-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'Env:rpsh_item_property_missing' because it does not exist.
+target=Env:rpsh_item_property_missing
+count=1
+-- error action
+NotSupported,Microsoft.PowerShell.Commands.NewItemPropertyCommand
+-- clear
+terminating
+Argument,Microsoft.PowerShell.Commands.ClearItemPropertyCommand
+InvalidArgument Clear-ItemProperty PSArgumentException
+System.Management.Automation.PSArgumentException: The property cannot be cleared because the property is not supported. Only the Attributes property can be cleared.
+target=
+count=1
+PathNotFound,Microsoft.PowerShell.Commands.ClearItemPropertyCommand
+ObjectNotFound Clear-ItemProperty ItemNotFoundException
+System.Management.Automation.ItemNotFoundException: Cannot find path 'ROOT/missing' because it does not exist.
+target=ROOT/missing
+count=1
+read-only
+writable
+read-only
+writable
+writable
+count=0
+-- aliases
+Clear-ItemProperty
+Move-ItemProperty
+Rename-ItemProperty
+Remove-ItemProperty

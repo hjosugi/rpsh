@@ -30,6 +30,7 @@ fn main() {
     let mut output = String::from("pub static MODULES: &[BuiltinModule] = &[\n");
     for module in [
         "Microsoft.PowerShell.Management",
+        "Microsoft.PowerShell.Security",
         "Microsoft.PowerShell.Utility",
     ] {
         let cmdlets = cmdlet_names(&commands, module);

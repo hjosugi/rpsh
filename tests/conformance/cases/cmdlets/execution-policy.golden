@@ -1,0 +1,32 @@
+rpsh-golden-v2
+exit=0
+Unrestricted
+Unrestricted 0 0 Unrestricted ExecutionPolicy
+True True True False True True
+Unrestricted
+Unrestricted
+5
+MachinePolicy=Unrestricted 4
+UserPolicy=Unrestricted 3
+Process=Unrestricted 0
+CurrentUser=Unrestricted 1
+LocalMachine=Unrestricted 2
+True
+System.PlatformNotSupportedException,Microsoft.PowerShell.Commands.SetExecutionPolicyCommand | NotSpecified: (:) [Set-ExecutionPolicy], PlatformNotSupportedException | Operation is not supported on this platform.
+System.PlatformNotSupportedException,Microsoft.PowerShell.Commands.SetExecutionPolicyCommand | NotSpecified: (:) [Set-ExecutionPolicy], PlatformNotSupportedException | Operation is not supported on this platform.
+env=[] now=Unrestricted
+What if: Performing the operation "Set-ExecutionPolicy" on target "RemoteSigned".
+What if: Performing the operation "Set-ExecutionPolicy" on target "AllSigned".
+CannotConvertArgumentNoMessage,Microsoft.PowerShell.Commands.GetExecutionPolicyCommand | InvalidArgument: (:) [Get-ExecutionPolicy], ParameterBindingException | Cannot bind parameter 'Scope'. Cannot convert value "Nope" to type "Microsoft.PowerShell.ExecutionPolicyScope". Error: "Unable to match the identifier name Nope to a valid enumerator name. Specify one of the following enumerator names and try again:
+Process, CurrentUser, LocalMachine, UserPolicy, MachinePolicy"
+CannotConvertArgumentNoMessage,Microsoft.PowerShell.Commands.SetExecutionPolicyCommand | InvalidArgument: (:) [Set-ExecutionPolicy], ParameterBindingException | Cannot bind parameter 'ExecutionPolicy'. Cannot convert value "Sometimes" to type "Microsoft.PowerShell.ExecutionPolicy". Error: "Unable to match the identifier name Sometimes to a valid enumerator name. Specify one of the following enumerator names and try again:
+Unrestricted, RemoteSigned, AllSigned, Restricted, Default, Bypass, Undefined"
+
+        Scope ExecutionPolicy
+        ----- ---------------
+MachinePolicy    Unrestricted
+   UserPolicy    Unrestricted
+      Process    Unrestricted
+  CurrentUser    Unrestricted
+ LocalMachine    Unrestricted
+

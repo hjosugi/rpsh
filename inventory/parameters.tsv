@@ -523,15 +523,15 @@ Clear-Item	Path	System.String[]	Path		linux-x64	todo
 Clear-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Clear-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Clear-ItemProperty	Filter	System.String	*		linux-x64	todo
-Clear-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Clear-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Clear-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Clear-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Clear-ItemProperty	Name	System.String	*		linux-x64	todo
+Clear-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Clear-ItemProperty	Name	System.String	*		linux-x64	partial
 Clear-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Clear-ItemProperty	Path	System.String[]	Path		linux-x64	todo
-Convert-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Convert-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Convert-Path	Path	System.String[]	Path		linux-x64	todo
+Clear-ItemProperty	Path	System.String[]	Path		linux-x64	partial
+Convert-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Convert-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Convert-Path	Path	System.String[]	Path		linux-x64	partial
 Copy-Item	Container	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Copy-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Copy-Item	Destination	System.String	*		linux-x64	todo
@@ -546,15 +546,15 @@ Copy-Item	Path	System.String[]	Path		linux-x64	todo
 Copy-Item	Recurse	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Copy-Item	ToSession	System.Management.Automation.Runspaces.PSSession	*		linux-x64	todo
 Copy-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
-Copy-ItemProperty	Destination	System.String	*		linux-x64	todo
+Copy-ItemProperty	Destination	System.String	*		linux-x64	partial
 Copy-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Copy-ItemProperty	Filter	System.String	*		linux-x64	todo
-Copy-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Copy-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Copy-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Copy-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Copy-ItemProperty	Name	System.String	*	PSProperty	linux-x64	todo
-Copy-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Copy-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Copy-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Copy-ItemProperty	Name	System.String	*	PSProperty	linux-x64	partial
+Copy-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Copy-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 Debug-Process	Id	System.Int32[]	Id	PID,ProcessId	linux-x64	todo
 Debug-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	todo
 Debug-Process	Name	System.String[]	Name	ProcessName	linux-x64	todo
@@ -652,15 +652,15 @@ Move-Item	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
 Move-Item	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Move-Item	Path	System.String[]	Path		linux-x64	todo
 Move-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
-Move-ItemProperty	Destination	System.String	*		linux-x64	todo
+Move-ItemProperty	Destination	System.String	*		linux-x64	partial
 Move-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Move-ItemProperty	Filter	System.String	*		linux-x64	todo
-Move-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Move-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Move-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Move-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Move-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	todo
-Move-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Move-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Move-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Move-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	partial
+Move-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Move-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 New-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 New-Item	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 New-Item	ItemType	System.String	*	Type	linux-x64	todo
@@ -670,13 +670,13 @@ New-Item	Value	System.Object	*	Target	linux-x64	todo
 New-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 New-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 New-ItemProperty	Filter	System.String	*		linux-x64	todo
-New-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+New-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 New-ItemProperty	Include	System.String[]	*		linux-x64	todo
-New-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-New-ItemProperty	Name	System.String	*	PSProperty	linux-x64	todo
-New-ItemProperty	Path	System.String[]	Path		linux-x64	todo
-New-ItemProperty	PropertyType	System.String	*	Type	linux-x64	todo
-New-ItemProperty	Value	System.Object	*		linux-x64	todo
+New-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+New-ItemProperty	Name	System.String	*	PSProperty	linux-x64	partial
+New-ItemProperty	Path	System.String[]	Path		linux-x64	partial
+New-ItemProperty	PropertyType	System.String	*	Type	linux-x64	partial
+New-ItemProperty	Value	System.Object	*		linux-x64	partial
 New-PSDrive	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 New-PSDrive	Description	System.String	*		linux-x64	todo
 New-PSDrive	Name	System.String	*		linux-x64	todo
@@ -700,11 +700,11 @@ Remove-Item	Recurse	System.Management.Automation.SwitchParameter	*		linux-x64	to
 Remove-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Remove-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Remove-ItemProperty	Filter	System.String	*		linux-x64	todo
-Remove-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Remove-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Remove-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Remove-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Remove-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	todo
-Remove-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Remove-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Remove-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	partial
+Remove-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 Remove-PSDrive	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Remove-PSDrive	LiteralName	System.String[]	LiteralName		linux-x64	todo
 Remove-PSDrive	Name	System.String[]	Name		linux-x64	todo
@@ -719,13 +719,13 @@ Rename-Item	Path	System.String	ByPath		linux-x64	todo
 Rename-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Rename-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Rename-ItemProperty	Filter	System.String	*		linux-x64	todo
-Rename-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Rename-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Rename-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Rename-ItemProperty	LiteralPath	System.String	LiteralPath	PSPath,LP	linux-x64	todo
-Rename-ItemProperty	Name	System.String	*	PSProperty	linux-x64	todo
-Rename-ItemProperty	NewName	System.String	*		linux-x64	todo
-Rename-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Rename-ItemProperty	Path	System.String	Path		linux-x64	todo
+Rename-ItemProperty	LiteralPath	System.String	LiteralPath	PSPath,LP	linux-x64	partial
+Rename-ItemProperty	Name	System.String	*	PSProperty	linux-x64	partial
+Rename-ItemProperty	NewName	System.String	*		linux-x64	partial
+Rename-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Rename-ItemProperty	Path	System.String	Path		linux-x64	partial
 Resolve-Path	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Resolve-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Resolve-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
@@ -783,26 +783,26 @@ Split-Path	Parent	System.Management.Automation.SwitchParameter	ParentSet		linux-
 Split-Path	Path	System.String[]	ExtensionSet,IsAbsoluteSet,LeafBaseSet,LeafSet,NoQualifierSet,ParentSet,QualifierSet		linux-x64	todo
 Split-Path	Qualifier	System.Management.Automation.SwitchParameter	QualifierSet		linux-x64	todo
 Split-Path	Resolve	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Start-Process	ArgumentList	System.String[]	*	Args	linux-x64	todo
+Start-Process	ArgumentList	System.String[]	*	Args	linux-x64	partial
 Start-Process	Credential	System.Management.Automation.PSCredential	Default	RunAs	linux-x64	todo
-Start-Process	Environment	System.Collections.Hashtable	*		linux-x64	todo
-Start-Process	FilePath	System.String	*	PSPath,Path	linux-x64	todo
+Start-Process	Environment	System.Collections.Hashtable	*		linux-x64	partial
+Start-Process	FilePath	System.String	*	PSPath,Path	linux-x64	partial
 Start-Process	LoadUserProfile	System.Management.Automation.SwitchParameter	Default	Lup	linux-x64	todo
-Start-Process	NoNewWindow	System.Management.Automation.SwitchParameter	Default	nnw	linux-x64	todo
-Start-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Start-Process	RedirectStandardError	System.String	Default	RSE	linux-x64	todo
-Start-Process	RedirectStandardInput	System.String	Default	RSI	linux-x64	todo
-Start-Process	RedirectStandardOutput	System.String	Default	RSO	linux-x64	todo
+Start-Process	NoNewWindow	System.Management.Automation.SwitchParameter	Default	nnw	linux-x64	partial
+Start-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Start-Process	RedirectStandardError	System.String	Default	RSE	linux-x64	partial
+Start-Process	RedirectStandardInput	System.String	Default	RSI	linux-x64	partial
+Start-Process	RedirectStandardOutput	System.String	Default	RSO	linux-x64	partial
 Start-Process	UseNewEnvironment	System.Management.Automation.SwitchParameter	Default		linux-x64	todo
-Start-Process	Verb	System.String	UseShellExecute		linux-x64	todo
-Start-Process	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Start-Process	WindowStyle	System.Diagnostics.ProcessWindowStyle	*		linux-x64	todo
-Start-Process	WorkingDirectory	System.String	*		linux-x64	todo
-Stop-Process	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Stop-Process	Id	System.Int32[]	Id		linux-x64	todo
-Stop-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	todo
-Stop-Process	Name	System.String[]	Name	ProcessName	linux-x64	todo
-Stop-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Start-Process	Verb	System.String	UseShellExecute		linux-x64	partial
+Start-Process	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Start-Process	WindowStyle	System.Diagnostics.ProcessWindowStyle	*		linux-x64	partial
+Start-Process	WorkingDirectory	System.String	*		linux-x64	partial
+Stop-Process	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Stop-Process	Id	System.Int32[]	Id		linux-x64	partial
+Stop-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	partial
+Stop-Process	Name	System.String[]	Name	ProcessName	linux-x64	partial
+Stop-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Test-Connection	BufferSize	System.Int32	DefaultPing,RepeatPing	Size,Bytes,BS	linux-x64	todo
 Test-Connection	Count	System.Int32	DefaultPing,TcpPort		linux-x64	todo
 Test-Connection	Delay	System.Int32	DefaultPing,RepeatPing,TcpPort		linux-x64	todo
@@ -813,13 +813,13 @@ Test-Connection	IPv6	System.Management.Automation.SwitchParameter	DefaultPing,Mt
 Test-Connection	MaxHops	System.Int32	DefaultPing,RepeatPing,TraceRoute	Ttl,TimeToLive,Hops	linux-x64	todo
 Test-Connection	MtuSize	System.Management.Automation.SwitchParameter	MtuSizeDetect	MtuSizeDetect	linux-x64	todo
 Test-Connection	Ping	System.Management.Automation.SwitchParameter	DefaultPing,RepeatPing		linux-x64	todo
-Test-Connection	Quiet	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Test-Connection	Quiet	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Test-Connection	Repeat	System.Management.Automation.SwitchParameter	RepeatPing,TcpPort	Continuous	linux-x64	todo
 Test-Connection	ResolveDestination	System.Management.Automation.SwitchParameter	DefaultPing,MtuSizeDetect,RepeatPing,TcpPort,TraceRoute		linux-x64	todo
 Test-Connection	Source	System.String	DefaultPing,RepeatPing,TcpPort,TraceRoute		linux-x64	todo
-Test-Connection	TargetName	System.String[]	*	ComputerName	linux-x64	todo
-Test-Connection	TcpPort	System.Int32	TcpPort		linux-x64	todo
-Test-Connection	TimeoutSeconds	System.Int32	*		linux-x64	todo
+Test-Connection	TargetName	System.String[]	*	ComputerName	linux-x64	partial
+Test-Connection	TcpPort	System.Int32	TcpPort		linux-x64	partial
+Test-Connection	TimeoutSeconds	System.Int32	*		linux-x64	partial
 Test-Connection	Traceroute	System.Management.Automation.SwitchParameter	TraceRoute		linux-x64	todo
 Test-Path	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Test-Path	Exclude	System.String[]	*		linux-x64	todo
@@ -831,12 +831,12 @@ Test-Path	NewerThan	System.Nullable`1[[System.DateTime, System.Private.CoreLib, 
 Test-Path	OlderThan	System.Nullable`1[[System.DateTime, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]	*		linux-x64	todo
 Test-Path	Path	System.String[]	Path		linux-x64	todo
 Test-Path	PathType	Microsoft.PowerShell.Commands.TestPathType	*	Type	linux-x64	todo
-Wait-Process	Any	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Wait-Process	Id	System.Int32[]	Id	PID,ProcessId	linux-x64	todo
-Wait-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	todo
-Wait-Process	Name	System.String[]	Name	ProcessName	linux-x64	todo
-Wait-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Wait-Process	Timeout	System.Int32	*	TimeoutSec	linux-x64	todo
+Wait-Process	Any	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Wait-Process	Id	System.Int32[]	Id	PID,ProcessId	linux-x64	partial
+Wait-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	partial
+Wait-Process	Name	System.String[]	Name	ProcessName	linux-x64	partial
+Wait-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Wait-Process	Timeout	System.Int32	*	TimeoutSec	linux-x64	partial
 Compress-PSResource	DestinationPath	System.String	*		linux-x64	todo
 Compress-PSResource	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Compress-PSResource	Path	System.String	*		linux-x64	todo
@@ -1021,15 +1021,15 @@ Update-PSScriptFileInfo	RequiredModules	System.Collections.Hashtable[]	*		linux-
 Update-PSScriptFileInfo	RequiredScripts	System.String[]	*		linux-x64	todo
 Update-PSScriptFileInfo	Tags	System.String[]	*	Tag	linux-x64	todo
 Update-PSScriptFileInfo	Version	System.String	*		linux-x64	todo
-ConvertFrom-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	AsPlainText		linux-x64	todo
+ConvertFrom-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	AsPlainText		linux-x64	partial
 ConvertFrom-SecureString	Key	System.Byte[]	Open		linux-x64	todo
 ConvertFrom-SecureString	SecureKey	System.Security.SecureString	Secure		linux-x64	todo
-ConvertFrom-SecureString	SecureString	System.Security.SecureString	*		linux-x64	todo
-ConvertTo-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	PlainText		linux-x64	todo
-ConvertTo-SecureString	Force	System.Management.Automation.SwitchParameter	PlainText		linux-x64	todo
+ConvertFrom-SecureString	SecureString	System.Security.SecureString	*		linux-x64	partial
+ConvertTo-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	PlainText		linux-x64	partial
+ConvertTo-SecureString	Force	System.Management.Automation.SwitchParameter	PlainText		linux-x64	partial
 ConvertTo-SecureString	Key	System.Byte[]	Open		linux-x64	todo
 ConvertTo-SecureString	SecureKey	System.Security.SecureString	Secure		linux-x64	todo
-ConvertTo-SecureString	String	System.String	*		linux-x64	todo
+ConvertTo-SecureString	String	System.String	*		linux-x64	partial
 Get-CmsMessage	Content	System.String	ByContent		linux-x64	todo
 Get-CmsMessage	LiteralPath	System.String	ByLiteralPath		linux-x64	todo
 Get-CmsMessage	Path	System.String	ByPath		linux-x64	todo
@@ -1037,8 +1037,8 @@ Get-Credential	Credential	System.Management.Automation.PSCredential	CredentialSe
 Get-Credential	Message	System.String	MessageSet		linux-x64	todo
 Get-Credential	Title	System.String	MessageSet		linux-x64	todo
 Get-Credential	UserName	System.String	MessageSet		linux-x64	todo
-Get-ExecutionPolicy	List	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	todo
+Get-ExecutionPolicy	List	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Get-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	partial
 Get-PfxCertificate	FilePath	System.String[]	ByPath		linux-x64	todo
 Get-PfxCertificate	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	todo
 Get-PfxCertificate	NoPromptForPassword	System.Management.Automation.SwitchParameter	*		linux-x64	todo
@@ -1048,9 +1048,9 @@ Protect-CmsMessage	LiteralPath	System.String	ByLiteralPath		linux-x64	todo
 Protect-CmsMessage	OutFile	System.String	*		linux-x64	todo
 Protect-CmsMessage	Path	System.String	ByPath		linux-x64	todo
 Protect-CmsMessage	To	System.Management.Automation.CmsMessageRecipient[]	*		linux-x64	todo
-Set-ExecutionPolicy	ExecutionPolicy	Microsoft.PowerShell.ExecutionPolicy	*		linux-x64	todo
-Set-ExecutionPolicy	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Set-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	todo
+Set-ExecutionPolicy	ExecutionPolicy	Microsoft.PowerShell.ExecutionPolicy	*		linux-x64	partial
+Set-ExecutionPolicy	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Set-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	partial
 Unprotect-CmsMessage	Content	System.String	ByContent		linux-x64	todo
 Unprotect-CmsMessage	EventLogRecord	System.Management.Automation.PSObject	ByWinEvent		linux-x64	todo
 Unprotect-CmsMessage	IncludeContext	System.Management.Automation.SwitchParameter	*		linux-x64	todo
@@ -1106,7 +1106,7 @@ Compare-Object	PassThru	System.Management.Automation.SwitchParameter	*		linux-x6
 Compare-Object	Property	System.Object[]	*		linux-x64	partial
 Compare-Object	ReferenceObject	System.Management.Automation.PSObject[]	*		linux-x64	done
 Compare-Object	SyncWindow	System.Int32	*		linux-x64	done
-ConvertFrom-CliXml	InputObject	System.String	*		linux-x64	todo
+ConvertFrom-CliXml	InputObject	System.String	*		linux-x64	partial
 ConvertFrom-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 ConvertFrom-Csv	Header	System.String[]	*		linux-x64	todo
 ConvertFrom-Csv	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	todo
@@ -1122,8 +1122,8 @@ ConvertFrom-Markdown	LiteralPath	System.String[]	LiteralParamSet	PSPath,LP	linux
 ConvertFrom-Markdown	Path	System.String[]	PathParamSet		linux-x64	todo
 ConvertFrom-StringData	Delimiter	System.Char	*		linux-x64	done
 ConvertFrom-StringData	StringData	System.String	*		linux-x64	done
-ConvertTo-CliXml	Depth	System.Int32	*		linux-x64	todo
-ConvertTo-CliXml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
+ConvertTo-CliXml	Depth	System.Int32	*		linux-x64	partial
+ConvertTo-CliXml	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
 ConvertTo-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 ConvertTo-Csv	IncludeTypeInformation	System.Management.Automation.SwitchParameter	*	ITI	linux-x64	done
 ConvertTo-Csv	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
@@ -1151,10 +1151,10 @@ ConvertTo-Json	Depth	System.Int32	*		linux-x64	todo
 ConvertTo-Json	EnumsAsStrings	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 ConvertTo-Json	EscapeHandling	Newtonsoft.Json.StringEscapeHandling	*		linux-x64	todo
 ConvertTo-Json	InputObject	System.Object	*		linux-x64	todo
-ConvertTo-Xml	As	System.String	*		linux-x64	todo
-ConvertTo-Xml	Depth	System.Int32	*		linux-x64	todo
-ConvertTo-Xml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-ConvertTo-Xml	NoTypeInformation	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+ConvertTo-Xml	As	System.String	*		linux-x64	partial
+ConvertTo-Xml	Depth	System.Int32	*		linux-x64	partial
+ConvertTo-Xml	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+ConvertTo-Xml	NoTypeInformation	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Debug-Runspace	BreakAll	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Debug-Runspace	Id	System.Int32	IdParameterSet		linux-x64	todo
 Debug-Runspace	InstanceId	System.Guid	InstanceIdParameterSet		linux-x64	todo
@@ -1191,13 +1191,13 @@ Export-Alias	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrit
 Export-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Export-Alias	Path	System.String	ByPath		linux-x64	partial
 Export-Alias	Scope	System.String	*		linux-x64	todo
-Export-Clixml	Depth	System.Int32	*		linux-x64	todo
-Export-Clixml	Encoding	System.Text.Encoding	*		linux-x64	todo
-Export-Clixml	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Export-Clixml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Export-Clixml	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	todo
-Export-Clixml	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	todo
-Export-Clixml	Path	System.String	ByPath		linux-x64	todo
+Export-Clixml	Depth	System.Int32	*		linux-x64	partial
+Export-Clixml	Encoding	System.Text.Encoding	*		linux-x64	partial
+Export-Clixml	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Export-Clixml	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+Export-Clixml	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	partial
+Export-Clixml	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	partial
+Export-Clixml	Path	System.String	ByPath		linux-x64	partial
 Export-Csv	Append	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Export-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 Export-Csv	Encoding	System.Text.Encoding	*		linux-x64	todo
@@ -1230,22 +1230,22 @@ Export-PSSession	FullyQualifiedModule	Microsoft.PowerShell.Commands.ModuleSpecif
 Export-PSSession	Module	System.String[]	*	PSSnapin	linux-x64	todo
 Export-PSSession	OutputModule	System.String	*	PSPath,ModuleName	linux-x64	todo
 Export-PSSession	Session	System.Management.Automation.Runspaces.PSSession	*		linux-x64	todo
-Format-Custom	Depth	System.Int32	*		linux-x64	todo
+Format-Custom	Depth	System.Int32	*		linux-x64	partial
 Format-Custom	DisplayError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	ExcludeProperty	System.String[]	*		linux-x64	todo
 Format-Custom	Expand	System.String	*		linux-x64	todo
 Format-Custom	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	GroupBy	System.Object	*		linux-x64	todo
-Format-Custom	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Format-Custom	Property	System.Object[]	*		linux-x64	todo
+Format-Custom	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+Format-Custom	Property	System.Object[]	*		linux-x64	partial
 Format-Custom	ShowError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	View	System.String	*		linux-x64	todo
-Format-Hex	Count	System.Int64	*		linux-x64	todo
-Format-Hex	Encoding	System.Text.Encoding	ByInputObject		linux-x64	todo
-Format-Hex	InputObject	System.Management.Automation.PSObject	ByInputObject		linux-x64	todo
-Format-Hex	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Format-Hex	Offset	System.Int64	*		linux-x64	todo
-Format-Hex	Path	System.String[]	Path		linux-x64	todo
+Format-Hex	Count	System.Int64	*		linux-x64	partial
+Format-Hex	Encoding	System.Text.Encoding	ByInputObject		linux-x64	partial
+Format-Hex	InputObject	System.Management.Automation.PSObject	ByInputObject		linux-x64	partial
+Format-Hex	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Format-Hex	Offset	System.Int64	*		linux-x64	partial
+Format-Hex	Path	System.String[]	Path		linux-x64	partial
 Format-Hex	Raw	System.Management.Automation.SwitchParameter	ByInputObject		linux-x64	todo
 Format-List	DisplayError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-List	ExcludeProperty	System.String[]	*		linux-x64	todo
@@ -1269,15 +1269,15 @@ Format-Table	RepeatHeader	System.Management.Automation.SwitchParameter	*		linux-
 Format-Table	ShowError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Table	View	System.String	*		linux-x64	todo
 Format-Table	Wrap	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Format-Wide	AutoSize	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Format-Wide	Column	System.Int32	*		linux-x64	todo
+Format-Wide	AutoSize	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Format-Wide	Column	System.Int32	*		linux-x64	partial
 Format-Wide	DisplayError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Wide	ExcludeProperty	System.String[]	*		linux-x64	todo
 Format-Wide	Expand	System.String	*		linux-x64	todo
 Format-Wide	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Wide	GroupBy	System.Object	*		linux-x64	todo
-Format-Wide	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Format-Wide	Property	System.Object	*		linux-x64	todo
+Format-Wide	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+Format-Wide	Property	System.Object	*		linux-x64	partial
 Format-Wide	ShowError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Wide	View	System.String	*		linux-x64	todo
 Get-Alias	Definition	System.String[]	Definition		linux-x64	partial
@@ -1373,8 +1373,8 @@ Import-Alias	Path	System.String	ByPath		linux-x64	partial
 Import-Alias	Scope	System.String	*		linux-x64	todo
 Import-Clixml	First	System.UInt64	*		linux-x64	todo
 Import-Clixml	IncludeTotalCount	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Import-Clixml	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	todo
-Import-Clixml	Path	System.String[]	ByPath		linux-x64	todo
+Import-Clixml	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	partial
+Import-Clixml	Path	System.String[]	ByPath		linux-x64	partial
 Import-Clixml	Skip	System.UInt64	*		linux-x64	todo
 Import-Csv	Delimiter	System.Char	DelimiterLiteralPath,DelimiterPath		linux-x64	todo
 Import-Csv	Encoding	System.Text.Encoding	*		linux-x64	todo

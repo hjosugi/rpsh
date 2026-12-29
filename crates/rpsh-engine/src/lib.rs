@@ -14,19 +14,29 @@
 mod alias_files;
 mod aliases;
 mod array_list;
+mod child_process;
+mod clixml;
 mod closure;
 mod cmdlet;
+mod cmdlet_params;
 mod command_arguments;
 mod content;
+mod convert_path;
+mod convert_to_xml;
 mod data_file;
+mod dictionary_view;
 mod encoding;
 mod enum_table;
 mod environment;
 mod errors;
 mod events;
-mod jobs;
-pub use jobs::HOST_SWITCH as JOB_HOST_SWITCH;
+mod execution_policy;
 mod expression;
+mod format_custom;
+mod format_hex;
+mod format_views;
+mod format_wide;
+mod fs_paths;
 mod function_drive;
 mod functions;
 mod get_command;
@@ -36,17 +46,26 @@ mod input;
 mod invocation;
 mod invoke_context;
 mod item_property;
+mod item_property_changes;
+mod jobs;
 mod localized_data;
 mod manifest;
+use item_property_changes::Change;
 mod metadata;
 mod method_error;
 mod native;
 mod preferences;
 mod process;
+mod process_control;
+mod secure_string;
+mod test_connection;
+use process_control::Control;
 mod progress;
 mod proxy_command;
 mod ps_variable;
 mod redirection;
+mod regex_ops;
+use regex_ops::{regex_match, regex_replace, regex_split};
 mod script_methods;
 mod script_module;
 mod session_files;
@@ -58,6 +77,8 @@ mod string_search;
 mod switch_process;
 mod variables;
 mod wildcards;
+mod xml_reader;
+pub use jobs::HOST_SWITCH as JOB_HOST_SWITCH;
 
 use aliases::Aliases;
 use command_arguments::{CallArgument, PreparedArguments};
@@ -2923,6 +2944,57 @@ impl Engine {
             "import-powershelldatafile" => self.import_powershell_data_file(arguments).map(Some),
             "write-progress" => self.write_progress(arguments).map(Some),
             "import-localizeddata" => self.import_localized_data(arguments).map(Some),
+            "convert-path" => self
+                .convert_path(arguments, input, pipeline.is_some())
+                .map(Some),
+            "new-itemproperty" => self
+                .change_item_property(Change::New, arguments, pipeline.is_some())
+                .map(Some),
+            "remove-itemproperty" => self
+                .change_item_property(Change::Remove, arguments, pipeline.is_some())
+                .map(Some),
+            "clear-itemproperty" => self
+                .change_item_property(Change::Clear, arguments, pipeline.is_some())
+                .map(Some),
+            "copy-itemproperty" => self
+                .change_item_property(Change::Copy, arguments, pipeline.is_some())
+                .map(Some),
+            "move-itemproperty" => self
+                .change_item_property(Change::Move, arguments, pipeline.is_some())
+                .map(Some),
+            "rename-itemproperty" => self
+                .change_item_property(Change::Rename, arguments, pipeline.is_some())
+                .map(Some),
+            "start-process" => self.start_process(arguments, pipeline.is_some()).map(Some),
+            "wait-process" => self
+                .control_process(Control::Wait, arguments, input, pipeline.is_some())
+                .map(Some),
+            "stop-process" => self
+                .control_process(Control::Stop, arguments, input, pipeline.is_some())
+                .map(Some),
+            "get-executionpolicy" => self
+                .get_execution_policy(arguments, pipeline.is_some())
+                .map(Some),
+            "set-executionpolicy" => self
+                .set_execution_policy(arguments, pipeline.is_some())
+                .map(Some),
+            "convertto-securestring" => self
+                .convert_to_secure_string(arguments, input, pipeline.is_some())
+                .map(Some),
+            "convertfrom-securestring" => self
+                .convert_from_secure_string(arguments, input, pipeline.is_some())
+                .map(Some),
+            "test-connection" => self
+                .test_connection(arguments, input, pipeline.is_some())
+                .map(Some),
+            "format-hex" => self.format_hex(arguments, pipeline).map(Some),
+            "convertto-xml" => self.convert_to_xml(arguments, pipeline).map(Some),
+            "format-custom" => self.format_custom(arguments, pipeline).map(Some),
+            "convertto-clixml" => self.convert_to_clixml(arguments, pipeline).map(Some),
+            "convertfrom-clixml" => self.convert_from_clixml(arguments, pipeline).map(Some),
+            "export-clixml" => self.export_clixml(arguments, pipeline).map(Some),
+            "import-clixml" => self.import_clixml(arguments, pipeline).map(Some),
+            "format-wide" => self.format_wide(arguments, pipeline).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -4243,7 +4315,9 @@ impl Engine {
                     }
                     .into());
                 }
-                let mut text = format_out_string(&items, width as usize);
+                let given = function_drive::option(&named, &["Width"]).is_some();
+                let mut text =
+                    format_views::sized(given, || format_out_string(&items, width as usize));
                 if no_newline {
                     text.retain(|ch| ch != '\n' && ch != '\r');
                 }
@@ -6262,7 +6336,11 @@ impl Engine {
                 } else {
                     input.to_vec()
                 };
-                let text = format_out_string(&items, width as usize);
+                let given = !positional.is_empty()
+                    || named
+                        .iter()
+                        .any(|(name, _)| name.eq_ignore_ascii_case("width"));
+                let text = format_views::sized(given, || format_out_string(&items, width as usize));
                 let mut lines: Vec<String> = text.split('\n').map(ToOwned::to_owned).collect();
                 if text.ends_with('\n') {
                     lines.pop();
@@ -6291,7 +6369,10 @@ impl Engine {
                     }
                     .into());
                 }
-                let text = format_out_string(input, width as usize);
+                let given = named
+                    .iter()
+                    .any(|(name, _)| name.eq_ignore_ascii_case("width"));
+                let text = format_views::sized(given, || format_out_string(input, width as usize));
                 let stream = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("stream") && ops::is_true(value)
                 });
@@ -7209,6 +7290,7 @@ impl Engine {
             && !is_command_info(first)
             && !ps_variable::is_instance(first)
             && !help::format::supported(first)
+            && !format_views::supported(first)
             && datetime_fields(first).is_none()
             && format_marker(first).is_none();
         let continuation = list && self.host_list_started;
@@ -7292,8 +7374,19 @@ impl Engine {
             }
             return Ok(());
         }
+        // A dictionary view is for dictionaries alone.
+        if matches!(value, Value::Object(_))
+            && !dictionary_view::is_dictionary(&value)
+            && self
+                .host_objects
+                .first()
+                .is_some_and(dictionary_view::is_dictionary)
+        {
+            self.flush_host(out)?;
+        }
         if self.host_objects.first().is_some_and(|first| {
-            uses_command_table(first)
+            joins_table(first, &value)
+                || uses_command_table(first)
                 || help::topics::short(first)
                 || ps_variable::is_instance(first)
         }) {
@@ -7345,6 +7438,7 @@ impl Engine {
             let text = entries
                 .iter()
                 .find(|(key, _)| key == "__Text")
+                .filter(|_| !clixml::has_to_string(entries))
                 .and_then(|(_, value)| match value {
                     Value::String(text) => Some(text.clone()),
                     _ => None,
@@ -7380,6 +7474,27 @@ impl Engine {
         }
         Ok(())
     }
+}
+
+/// Strings and other scalars are written out of band: they join an open table
+/// without closing it.
+fn joins_table(first: &Value, value: &Value) -> bool {
+    let object = |value: &Value| matches!(value, Value::Object(_));
+    if object(value)
+        || value
+            .sequence()
+            .is_some_and(|items| items.iter().any(object))
+    {
+        return false;
+    }
+    let Value::Object(entries) = first else {
+        return false;
+    };
+    dictionary_view::is_dictionary(first)
+        || datetime_fields(first).is_some()
+        || (visible_entries(entries).len() <= 4
+            && format_marker(first).is_none()
+            && !help::format::supported(first))
 }
 
 /// How a statement finishes. Only `Normal` continues with the next statement;
@@ -8136,8 +8251,17 @@ fn get_type(value: &Value) -> Value {
     Value::Type(value.type_name().to_owned().into())
 }
 
+/// An enum value that knows its type's names.
+fn is_named_enum(value: &Value) -> bool {
+    matches!(value.base_value(), Value::Object(entries) if entries.iter().any(|(key, _)| key == "__EnumNames"))
+}
+
 fn is_numeric_value(value: &Value) -> bool {
     let value = value.base_value();
+    // Enum columns align right like the numbers behind them.
+    if is_named_enum(value) {
+        return true;
+    }
     matches!(
         value,
         Value::Int32(_)
@@ -8478,7 +8602,13 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     if let Some(text) = help::format::group(input, width) {
         return text;
     }
+    if let Some(text) = format_views::group(input, width) {
+        return text;
+    }
     if let Some(text) = ps_variable::table(input, width) {
+        return text;
+    }
+    if let Some(text) = dictionary_view::view(input, width) {
         return text;
     }
     if uses_command_table(first) {
@@ -8495,34 +8625,6 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         }
         return text;
     };
-    let hashtable = hidden_type(first)
-        .is_some_and(|name| name.contains("Dictionary") || name.contains("Hashtable"));
-    let entries = entries.as_ref();
-    if hashtable {
-        let visible = visible_entries(entries);
-        let rows: Vec<(String, String)> = visible
-            .iter()
-            .map(|(key, value)| ((*key).clone(), value.to_string()))
-            .collect();
-        let value_width = rows
-            .iter()
-            .map(|(_, value)| value.chars().count())
-            .chain(std::iter::once("Value".len()))
-            .max()
-            .unwrap_or(5);
-        let mut text = String::from("\n");
-        text.push_str(&format!("{:<30} {}", "Name", "Value"));
-        text.push('\n');
-        text.push_str(&format!("{:<30} {}", "----", "-".repeat(5)));
-        text.push('\n');
-        let _ = value_width;
-        for (name, value) in &rows {
-            text.push_str(format!("{:<30} {}", name, value).trim_end());
-            text.push('\n');
-        }
-        text.push('\n');
-        return text;
-    }
     let force_list = format_marker(first).as_deref() == Some("List");
     let force_table = format_marker(first).as_deref() == Some("Table");
     let visible = visible_entries(entries);
@@ -8535,14 +8637,16 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                     let value = visible
                         .iter()
                         .find(|(key, _)| key.eq_ignore_ascii_case(&name))
-                        .map_or_else(String::new, |(_, value)| value.to_string());
+                        .map_or_else(String::new, |(_, value)| {
+                            dictionary_view::display_text(value)
+                        });
                     (name, value)
                 })
                 .collect()
         } else {
             visible
                 .iter()
-                .map(|(name, value)| ((*name).clone(), value.to_string()))
+                .map(|(name, value)| ((*name).clone(), dictionary_view::display_text(value)))
                 .collect()
         };
         let width = rows
@@ -8564,21 +8668,24 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     } else {
         visible.iter().map(|(name, _)| (*name).clone()).collect()
     };
-    let rows: Vec<Vec<String>> = input
+    // `Err` is text written among the rows.
+    let rows: Vec<Result<Vec<String>, String>> = input
         .iter()
         .map(|item| {
             let Value::Object(entries) = item else {
-                return Vec::new();
+                return Err(item.to_string());
             };
-            columns
+            Ok(columns
                 .iter()
                 .map(|column| {
                     entries
                         .iter()
                         .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(column))
-                        .map_or_else(String::new, |(_, value)| value.to_string())
+                        .map_or_else(String::new, |(_, value)| {
+                            dictionary_view::display_text(value)
+                        })
                 })
-                .collect()
+                .collect())
         })
         .collect();
     let widths: Vec<usize> = columns
@@ -8586,6 +8693,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         .enumerate()
         .map(|(index, column)| {
             rows.iter()
+                .filter_map(|row| row.as_ref().ok())
                 .map(|row| row[index].chars().count())
                 .chain(std::iter::once(column.chars().count()))
                 .max()
@@ -8623,6 +8731,17 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     );
     let mut text = String::from("\n");
     if !hide_headers {
+        // The headers of policy enum columns sit on the right, like their values.
+        let head = |index: usize, text: String, slot: usize| {
+            let right = matches!(input.first(), Some(Value::Object(entries)) if entries.iter().any(
+                |(key, value)| key.eq_ignore_ascii_case(&columns[index]) && is_named_enum(value)
+            ));
+            if right {
+                format!("{text:>slot$}")
+            } else {
+                format!("{text:<slot$}")
+            }
+        };
         text.push_str(
             layout
                 .iter()
@@ -8632,7 +8751,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                     } else {
                         columns[index].clone()
                     };
-                    format!("{cell:<slot$}")
+                    head(index, cell, slot)
                 })
                 .collect::<Vec<_>>()
                 .join(" ")
@@ -8644,7 +8763,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                 .iter()
                 .map(|&(index, slot, _)| {
                     let length = columns[index].chars().count().min(slot);
-                    format!("{:<slot$}", "-".repeat(length))
+                    head(index, "-".repeat(length), slot)
                 })
                 .collect::<Vec<_>>()
                 .join(" ")
@@ -8652,11 +8771,19 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         );
         text.push('\n');
     }
-    for (row, _) in rows.iter().enumerate() {
+    for (row, fields) in rows.iter().enumerate() {
+        let fields = match fields {
+            Ok(fields) => fields,
+            Err(line) => {
+                text.push_str(line);
+                text.push('\n');
+                continue;
+            }
+        };
         let cells: Vec<String> = layout
             .iter()
             .map(|&(index, slot, cut)| {
-                let mut cell = rows[row][index].clone();
+                let mut cell = dictionary_view::one_line(&fields[index]);
                 if cut {
                     cell = truncated(&cell, slot);
                 }
@@ -8783,9 +8910,15 @@ fn format_host_stream(objects: &[Value]) -> String {
     if let Some(text) = help::format::group(objects, 79) {
         return text;
     }
+    if let Some(text) = format_views::group(objects, 79) {
+        return text;
+    }
     // ConsoleHost reserves the last column of the reference 80-column
     // buffer when emitting newlines.
     if let Some(text) = ps_variable::table(objects, 79) {
+        return text;
+    }
+    if let Some(text) = dictionary_view::view(objects, 79) {
         return text;
     }
     if uses_command_table(first) {
@@ -8797,10 +8930,11 @@ fn format_host_stream(objects: &[Value]) -> String {
     if datetime_fields(first).is_some() {
         let mut text = String::from("\n");
         for object in objects {
-            if let Some(fields) = datetime_fields(object) {
-                text.push_str(&format_datetime_long(fields));
-                text.push('\n');
+            match datetime_fields(object) {
+                Some(fields) => text.push_str(&format_datetime_long(fields)),
+                None => text.push_str(&object.to_string()),
             }
+            text.push('\n');
         }
         text.push('\n');
         return text;
@@ -8817,9 +8951,11 @@ fn format_host_stream(objects: &[Value]) -> String {
                 let mut text = String::from("\n");
                 for object in objects {
                     let Value::Object(entries) = object else {
+                        text.push_str(&format!("{object}\n"));
                         continue;
                     };
                     for (name, value) in visible_entries(entries) {
+                        let value = dictionary_view::display_text(value);
                         text.push_str(&format!("{:<width$} : {}", name, value, width = width));
                         text.push('\n');
                     }
@@ -8831,81 +8967,102 @@ fn format_host_stream(objects: &[Value]) -> String {
         }
         _ => return String::new(),
     };
-    let mut rows: Vec<Vec<(String, bool)>> = Vec::new();
+    // `Err` is text written among the rows.
+    let mut rows: Vec<Result<Vec<(String, bool)>, String>> = Vec::new();
     for object in objects {
         let Value::Object(entries) = object else {
+            rows.push(Err(object.to_string()));
             continue;
         };
-        let hashtable = hidden_type(object)
-            .is_some_and(|name| name.contains("Dictionary") || name.contains("Hashtable"));
-        if hashtable {
+        // Columns are measured before the text is cut to a line.
+        let field = |value: &Value| {
+            (
+                dictionary_view::display_text(value),
+                is_numeric_value(value),
+            )
+        };
+        // A dictionary is enumerated here: each entry has a Name and a Value.
+        if dictionary_view::is_dictionary(object) {
             for (key, value) in visible_entries(entries) {
-                rows.push(
-                    columns
-                        .iter()
-                        .map(|column| {
-                            if column.eq_ignore_ascii_case("Name") {
-                                ((*key).clone(), false)
-                            } else if column.eq_ignore_ascii_case("Value") {
-                                (value.to_string(), is_numeric_value(value))
-                            } else {
-                                (String::new(), false)
-                            }
-                        })
-                        .collect(),
-                );
-            }
-        } else {
-            rows.push(
-                columns
+                rows.push(Ok(columns
                     .iter()
                     .map(|column| {
-                        entries
-                            .iter()
-                            .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(column))
-                            .map_or((String::new(), false), |(_, value)| {
-                                (value.to_string(), is_numeric_value(value))
-                            })
+                        if column.eq_ignore_ascii_case("Name") {
+                            ((*key).clone(), false)
+                        } else if column.eq_ignore_ascii_case("Value") {
+                            field(value)
+                        } else {
+                            (String::new(), false)
+                        }
                     })
-                    .collect(),
-            );
+                    .collect()));
+            }
+            continue;
         }
+        rows.push(Ok(columns
+            .iter()
+            .map(|column| {
+                entries
+                    .iter()
+                    .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(column))
+                    .map_or((String::new(), false), |(_, value)| field(value))
+            })
+            .collect()));
     }
     let widths: Vec<usize> = columns
         .iter()
         .enumerate()
         .map(|(index, column)| {
             rows.iter()
+                .filter_map(|row| row.as_ref().ok())
                 .map(|row| row[index].0.chars().count())
                 .chain(std::iter::once(column.chars().count()))
                 .max()
                 .unwrap_or(0)
         })
         .collect();
+    // The headers of policy enum columns sit on the right, like their values.
+    let head = |column: &String, header: String, width: usize| {
+        let right = matches!(first, Value::Object(entries) if entries.iter().any(
+            |(key, value)| key.eq_ignore_ascii_case(column) && is_named_enum(value)
+        ));
+        if right {
+            format!("{header:>width$}")
+        } else {
+            format!("{header:<width$}")
+        }
+    };
     let mut text = String::from("\n");
-    text.push_str(
-        &columns
+    // The last column is never padded.
+    let line = |cells: Vec<String>| format!("{}\n", cells.join(" ").trim_end());
+    text.push_str(&line(
+        columns
             .iter()
             .zip(&widths)
-            .map(|(column, width)| format!("{column:<width$}"))
-            .collect::<Vec<_>>()
-            .join(" "),
-    );
-    text.push('\n');
-    text.push_str(
-        &columns
+            .map(|(column, width)| head(column, column.clone(), *width))
+            .collect(),
+    ));
+    text.push_str(&line(
+        columns
             .iter()
             .zip(&widths)
-            .map(|(column, width)| format!("{:<width$}", "-".repeat(column.chars().count())))
-            .collect::<Vec<_>>()
-            .join(" "),
-    );
-    text.push('\n');
+            .map(|(column, width)| head(column, "-".repeat(column.chars().count()), *width))
+            .collect(),
+    ));
     for row in &rows {
+        let row = match row {
+            Ok(row) => row,
+            Err(line) => {
+                text.push_str(line);
+                text.push('\n');
+                continue;
+            }
+        };
         let cells: Vec<String> = row
             .iter()
             .enumerate()
             .map(|(index, (value, numeric))| {
+                let value = dictionary_view::one_line(value);
                 if *numeric {
                     format!("{:>width$}", value, width = widths[index])
                 } else {
@@ -9147,6 +9304,29 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Test-ModuleManifest",
     "New-PSRoleCapabilityFile",
     "New-PSSessionConfigurationFile",
+    "ConvertTo-SecureString",
+    "ConvertFrom-SecureString",
+    "Test-Connection",
+    "Get-ExecutionPolicy",
+    "Set-ExecutionPolicy",
+    "Start-Process",
+    "Wait-Process",
+    "Stop-Process",
+    "New-ItemProperty",
+    "Remove-ItemProperty",
+    "Clear-ItemProperty",
+    "Copy-ItemProperty",
+    "Move-ItemProperty",
+    "Rename-ItemProperty",
+    "Convert-Path",
+    "Format-Hex",
+    "ConvertTo-Xml",
+    "Format-Custom",
+    "ConvertTo-CliXml",
+    "ConvertFrom-CliXml",
+    "Export-Clixml",
+    "Import-Clixml",
+    "Format-Wide",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",
@@ -11413,6 +11593,14 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
             items.iter().map(|v| Some(v.to_ps_string())),
         ));
     }
+    if type_name.eq_ignore_ascii_case("byte[]") || type_name.eq_ignore_ascii_case("System.Byte[]") {
+        let items = flatten_value(value).into_iter();
+        return Ok(Value::array(
+            items
+                .map(|item| cast_to("byte", item))
+                .collect::<Result<_, _>>()?,
+        ));
+    }
     if type_name.ends_with("[]") {
         return Ok(match value {
             Value::Array(_) | Value::StringArray(_) => value,
@@ -11763,61 +11951,6 @@ fn type_is(left: &Value, right: &Value, negate: bool) -> Result<Value, RuntimeEr
     Ok(Value::Bool(if negate { !same } else { same }))
 }
 
-fn regex_match(
-    left: &Value,
-    right: &Value,
-    case_sensitive: bool,
-    negate: bool,
-    variables: &mut Variables,
-) -> Result<Value, RuntimeError> {
-    let regex = rpsh_runtime::regex::Regex::new(&right.to_string(), case_sensitive)
-        .map_err(|feature| RuntimeError::NotImplemented { feature })?;
-    let text = left.to_string();
-    let matches = regex.find(&text);
-    let mut object = Vec::new();
-    if let Some(found) = &matches {
-        let chars: Vec<char> = text.chars().collect();
-        for (index, capture) in found.groups.iter().enumerate() {
-            if let Some((start, end)) = capture {
-                let value: String = chars[*start..*end].iter().collect();
-                object.push((index.to_string(), Value::String(value.into())));
-            }
-        }
-    }
-    let matched = matches.is_some();
-    if matched {
-        variables.insert("Matches".to_owned(), Value::object(object));
-    }
-    Ok(Value::Bool(if negate { !matched } else { matched }))
-}
-
-fn regex_replace(left: &Value, right: &Value, case_sensitive: bool) -> Result<Value, RuntimeError> {
-    let (pattern, replacement) = match right {
-        Value::Array(items) | Value::StringArray(items) => (
-            items.first().map_or_else(String::new, ToString::to_string),
-            items.get(1).map_or_else(String::new, ToString::to_string),
-        ),
-        other => (other.to_string(), String::new()),
-    };
-    let regex = rpsh_runtime::regex::Regex::new(&pattern, case_sensitive)
-        .map_err(|feature| RuntimeError::NotImplemented { feature })?;
-    Ok(Value::String(
-        regex.replace_all(&left.to_string(), &replacement).into(),
-    ))
-}
-
-fn regex_split(left: &Value, right: &Value, case_sensitive: bool) -> Result<Value, RuntimeError> {
-    let regex = rpsh_runtime::regex::Regex::new(&right.to_string(), case_sensitive)
-        .map_err(|feature| RuntimeError::NotImplemented { feature })?;
-    Ok(Value::array(
-        regex
-            .split(&left.to_string())
-            .into_iter()
-            .map(|text| Value::String(text.into()))
-            .collect(),
-    ))
-}
-
 fn number_value(value: &NumberLiteral) -> Value {
     match value {
         NumberLiteral::Int32(value) => Value::Int32(*value),
@@ -12072,6 +12205,9 @@ fn object_method(
     name: &str,
     arguments: &[Value],
 ) -> Result<Value, RuntimeError> {
+    if let Some(result) = child_process::method(entries, name, arguments) {
+        return result;
+    }
     if arguments.is_empty() && name.eq_ignore_ascii_case("ToString") {
         if entries.iter().any(|(key, _)| key == "__PSTypeNames") {
             return Ok(entries
@@ -12083,7 +12219,7 @@ fn object_method(
             globalization::CULTURE_TYPE | globalization::FORM_TYPE | globalization::COMPARISON_TYPE
             | preferences::TYPE | preferences::ARGUMENT_TYPE | "System.Management.Automation.ErrorRecord" | "System.Management.Automation.ErrorCategoryInfo"
             | "System.Management.Automation.ErrorCategory" | "System.Management.Automation.ScopedItemOptions"
-            | "System.Guid" | "System.Management.Automation.VerbInfo"
+            | "System.Guid" | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
         ))));
         if text_type && let Some((_, text)) = entries.iter().find(|(key, _)| key == "__Text") {
             return Ok(text.clone());
@@ -12513,6 +12649,9 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
             member_enumeration(items.as_slice(), name)
         }
         Value::Object(entries) => {
+            if let Some(result) = child_process::member(value, entries, name) {
+                return result;
+            }
             if name.eq_ignore_ascii_case("psobject") || name.eq_ignore_ascii_case("pscustomobject")
             {
                 return Ok(psobject_view(value, entries.as_slice()));

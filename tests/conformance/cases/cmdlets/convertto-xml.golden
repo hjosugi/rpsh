@@ -1,0 +1,208 @@
+rpsh-golden-v2
+exit=0
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Int32">5</Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.String">a&lt;b&gt;&amp;"'</Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.String">a
+b
+c	d  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.String"></Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="A" Type="System.Int32">1</Property>
+    <Property Name="B" Type="System.String">x</Property>
+    <Property Name="C" Type="System.Object" />
+    <Property Name="D" Type="System.String"></Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object>
+    <Property Name="A">1</Property>
+    <Property Name="B">x</Property>
+    <Property Name="C" />
+    <Property Name="D"></Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Int32">1</Property>
+    <Property Type="System.String">x</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Int32">1</Object>
+  <Object />
+  <Object Type="System.Int32">2</Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Collections.Specialized.OrderedDictionary">
+    <Property Name="Key" Type="System.String">a</Property>
+    <Property Name="Value" Type="System.Int32">1</Property>
+    <Property Name="Key" Type="System.String">b</Property>
+    <Property Name="Value" Type="System.Object[]">
+      <Property Type="System.Int32">1</Property>
+      <Property Type="System.Int32">2</Property>
+    </Property>
+    <Property Name="Key" Type="System.String">c</Property>
+    <Property Name="Value" />
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Collections.Specialized.OrderedDictionary">
+    <Property Name="Key" Type="System.String">a</Property>
+    <Property Name="Value" Type="System.Collections.Specialized.OrderedDictionary">
+      <Property Name="Key" Type="System.String">b</Property>
+      <Property Name="Value" Type="System.Int32">1</Property>
+    </Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Collections.Specialized.OrderedDictionary">
+    <Property Name="Key" Type="System.String">a</Property>
+    <Property Name="Value" Type="System.Management.Automation.PSCustomObject">
+      <Property Name="b" Type="System.Object[]">
+        <Property Type="System.Int32">1</Property>
+      </Property>
+    </Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Management.Automation.PSCustomObject">
+      <Property Name="B" Type="System.Object[]">
+        <Property Type="System.Int32">1</Property>
+        <Property Type="System.Object[]">
+          <Property Type="System.Int32">2</Property>
+        </Property>
+      </Property>
+      <Property Name="H" Type="System.Collections.Hashtable">
+        <Property Name="Key" Type="System.String">k</Property>
+        <Property Name="Value" Type="System.Int32">1</Property>
+      </Property>
+    </Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Collections.Specialized.OrderedDictionary">
+      <Property Name="Key" Type="System.String">a</Property>
+      <Property Name="Value" Type="System.Int32">1</Property>
+    </Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="a b" Type="System.String">  </Property>
+    <Property Name="c&lt;&quot;d" Type="System.Int32">2</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject" />
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]" />
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Collections.Hashtable" />
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Object[]">
+      <Property Type="System.Object[]">
+        <Property Type="System.Object[]">
+          <Property Type="System.Int32">1</Property>
+        </Property>
+      </Property>
+    </Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Boolean">True</Property>
+    <Property Type="System.Char">a</Property>
+    <Property Type="System.Double">1.5</Property>
+    <Property Type="System.Decimal">1.5</Property>
+    <Property Type="System.Int64">1</Property>
+    <Property Type="System.Byte">2</Property>
+    <Property Type="System.Double">0.3333333333333333</Property>
+    <Property Type="System.Double">1E+20</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Guid">00000000-0000-0000-0000-000000000000</Property>
+    <Property Type="System.Version">1.2</Property>
+    <Property Type="System.TimeSpan">00:00:01</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Byte[]">System.Byte[]</Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.String[]">
+    <Property Type="System.String">a</Property>
+    <Property Type="System.String">b</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Collections.ArrayList">
+    <Property Type="System.Int32">1</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects />
+--- stream
+5
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+<Object Type="System.Int32">1</Object>
+<Object Type="System.Int32">2</Object>
+</Objects>
+4
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+<Object Type="System.Management.Automation.PSCustomObject">
+  <Property Name="A" Type="System.Int32">1</Property>
+  <Property Name="B" Type="System.String">x
+y</Property>
+</Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+<Object />
+</Objects>
+--- errors
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.ConvertToXmlCommand
+Cannot validate argument on parameter 'Depth'. The 0 argument is less than the minimum allowed range of 1. Supply an argument that is greater than or equal to 1 and then try the command again.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.ConvertToXmlCommand
+Cannot validate argument on parameter 'As'. The argument "Foo" does not belong to the set "Stream,String,Document" specified by the ValidateSet attribute. Supply an argument that is in the set and then try the command again.

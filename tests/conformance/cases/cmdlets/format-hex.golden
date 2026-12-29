@@ -1,0 +1,124 @@
+rpsh-golden-v2
+exit=0
+String (System.String)|0|48 65 6C 6C 6F 2C 20 57 6F 72 6C 64 21|Hello, World!
+String (System.String)|0|61 62 63|abc
+String (System.String)|0|64 65|de
+Int32 (System.Int32)|0|01 00 00 00 02 00 00 00 03 00 00 00 04 00 00 00|�   �   �   �   
+Int32 (System.Int32)|16|05 00 00 00|�   
+Int32 (System.Int32)|0|01 00 00 00|�   
+String (System.String)|0|61|a
+String (System.String)|0|62|b
+Int32 (System.Int32)|0|02 00 00 00 03 00 00 00|�   �   
+Boolean (System.Boolean)|0|01 00 00 00|�   
+Char (System.Char)|0|78|x
+Double (System.Double)|0|00 00 00 00 00 00 F8 3F|      ø?
+Int16 (System.Int16)|0|FE FF|þÿ
+UInt16 (System.UInt16)|0|03 00|� 
+SByte (System.SByte)|0|FF|ÿ
+UInt32 (System.UInt32)|0|04 00 00 00|�   
+UInt64 (System.UInt64)|0|05 00 00 00 00 00 00 00|�       
+Int32 (System.Int32)|0|FF FF FF FF|ÿÿÿÿ
+Int64 (System.Int64)|0|FE FF FF FF FF FF FF FF|þÿÿÿÿÿÿÿ
+Byte (System.Byte)|0|01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10|����������������
+Byte (System.Byte)|16|11|�
+Byte[] (System.Byte[])|0|01 02|��
+Byte[] (System.Byte[])|0|03 04|��
+Byte (System.Byte)|0|01 02|��
+Int32 (System.Int32)|0|03 00 00 00|�   
+Byte (System.Byte)|0|04|�
+String (System.String)|0|64 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70 71 72 73|defghijklmnopqrs
+String (System.String)|16|74 75 76 77|tuvw
+String (System.String)|0|63 64 65 66|cdef
+String (System.String)|0|69 6A 6B 6C|ijkl
+Int32 (System.Int32)|0|00 00 02 00 00 00|  �   
+Int32 (System.Int32)|0|00 00 05 00 00 00 06 00 00 00 07 00 00 00 08 00|  �   �   �   � 
+Int32 (System.Int32)|16|00 00 09 00|  � 
+String (System.String)|0|61 00 62 00|a b 
+String (System.String)|0|E9|é
+String (System.String)|0|3F|?
+String (System.String)|0|61 00 00 00|a   
+Int32 (System.Int32)|0|03 00 00 00|�   
+String (System.String)|0|61 20 62|a b
+String (System.String)|0|78 00 01|x �
+0
+Microsoft.PowerShell.Commands.ByteCollection
+UInt32
+UInt64
+0000000000000000
+97,98
+True
+[0000000000000000   61 62                                            ab              ]
+[0000000000000000   41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50  ABCDEFGHIJKLMNOP
+]
+f36.bin|0|41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50
+f36.bin|16|51 52 53 54 55 56 57 58 59 5A 30 31 32 33 34 35
+f36.bin|32|36 37 38 39
+f36.bin|2|43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52
+f36.bin|18|53 54 55 56
+b.bin|2|62 62
+f36.bin|0|41 42 43
+b.bin|0|62 62
+f36.bin|0|41 42
+f36.bin|34|38 39
+b.bin
+FileNotFound,Microsoft.PowerShell.Commands.FormatHex
+ObjectNotFound
+System.UnauthorizedAccessException,Microsoft.PowerShell.Commands.FormatHex
+FormatHexTypeNotSupported,Microsoft.PowerShell.Commands.FormatHex
+Cannot convert input of type 'System.Management.Automation.PSCustomObject' to hexadecimal. To view the hexadecimal formatting of its string representation, pipe it to the Out-String cmdlet before piping it to Format-Hex.
+InvalidArgument: (System.Management.A…tion.PSCustomObject:RuntimeType) [Format-Hex], ArgumentException
+01 00 00 00
+Cannot convert input of type 'System.Decimal' to hexadecimal. To view the hexadecimal formatting of its string representation, pipe it to the Out-String cmdlet before piping it to Format-Hex.
+Cannot convert input of type 'System.Collections.Hashtable' to hexadecimal. To view the hexadecimal formatting of its string representation, pipe it to the Out-String cmdlet before piping it to Format-Hex.
+Cannot convert input of type 'System.Object[]' to hexadecimal. To view the hexadecimal formatting of its string representation, pipe it to the Out-String cmdlet before piping it to Format-Hex.
+ParameterArgumentValidationErrorNullNotAllowed,Microsoft.PowerShell.Commands.FormatHex
+Cannot bind argument to parameter 'InputObject' because it is null.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.FormatHex
+Cannot validate argument on parameter 'Offset'. The argument "-1" cannot be validated because its value is not greater than or equal to zero.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.FormatHex
+Cannot validate argument on parameter 'Count'. The argument "0" cannot be validated because its value is not greater than zero.
+[]
+[]
+[          Offset Bytes                                           Ascii]
+[                 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F]
+[          ------ ----------------------------------------------- -----]
+[0000000000000000 61 62 63 64 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70 abcdefghijklmnop]
+[0000000000000010 71 72 73 74                                     qrst]
+[]
+[]
+[]
+[          Offset Bytes                                           Ascii]
+[                 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F]
+[          ------ ----------------------------------------------- -----]
+[0000000000000000 01 00 00 00 02 00 00 00 03 00 00 00 04 00 00 00 �   �   �   � …]
+[0000000000000010 05 00 00 00                                     �   ]
+[]
+[]
+[]
+[          Offset Bytes                                           As]
+[                 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F ci]
+[                                                                 i]
+[          ------ ----------------------------------------------- --]
+[0000000000000000 61 62 63 64 65 66 67 68 69 6A 6B 6C 6D 6E 6F 70 a…]
+[]
+[]
+[]
+[          Offset Bytes]
+[                 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D]
+[                 0E 0F]
+[          ------ -------------------------------------------]
+[0000000000000000 61 62 63 64 65 66 67 68 69 6A 6B 6C 6D 6E …]
+[]
+[]
+[]
+[          Offset Bytes                                           Ascii]
+[                 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F]
+[          ------ ----------------------------------------------- -----]
+[0000000000000000 61                                              a]
+[]
+[]
+[          Offset Bytes                                           Ascii]
+[                 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F]
+[          ------ ----------------------------------------------- -----]
+[0000000000000000 62                                              b]
+[]
