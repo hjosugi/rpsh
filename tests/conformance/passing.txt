@@ -211,6 +211,7 @@ lang/loop-enumerators
 lang/loops
 lang/matches-variable
 lang/minus-comments
+lang/native-byte-input
 lang/nested-expressions
 lang/numeric-bareword
 lang/numeric-literals

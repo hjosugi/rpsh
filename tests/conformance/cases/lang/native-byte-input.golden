@@ -1,0 +1,11 @@
+rpsh-golden-v2
+exit=0
+bytes 41 42 0a ff
+one 41
+mixed 41 78 0a 42
+nested 01 02
+nulls 61 0a 62 0a
+null 
+empty-text 0a
+numbers 31 0a 32 0a
+direct 5

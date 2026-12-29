@@ -226,7 +226,7 @@ impl Engine {
                 .and_then(Encoding::from_value)
                 .unwrap_or(encoding::UTF8);
             bytes.extend_from_slice(encoding.preamble());
-            encoding.encode(&format_out_string(values, text_output_width()), &mut bytes);
+            append_input(values, encoding, &mut bytes);
         }
         let destination = match (&last_redirection.output, destination) {
             (Some(target), _) | (None, NativeOutput::Redirected(target)) => {
@@ -297,6 +297,35 @@ impl Engine {
             .and_then(Encoding::from_value)
             .unwrap_or_else(encoding::console)
     }
+}
+
+/// What a native command reads for piped objects: bytes go as they are,
+/// `$null` sends nothing, and the rest is written as text.
+fn append_input(values: &[Value], encoding: Encoding, bytes: &mut Vec<u8>) {
+    let text = |run: &[Value], bytes: &mut Vec<u8>| {
+        if !run.is_empty() {
+            encoding.encode(&format_out_string(run, text_output_width()), bytes);
+        }
+    };
+    let byte = |value: &Value| match value {
+        Value::Byte(byte) => Some(*byte),
+        _ => None,
+    };
+    let mut start = 0;
+    for (index, value) in values.iter().enumerate() {
+        let raw: Option<Vec<u8>> = match value {
+            Value::Null | Value::AutomationNull => Some(Vec::new()),
+            Value::Byte(one) => Some(vec![*one]),
+            Value::Array(items) => items.iter().map(byte).collect(),
+            _ => None,
+        };
+        if let Some(raw) = raw {
+            text(&values[start..index], bytes);
+            bytes.extend(raw);
+            start = index + 1;
+        }
+    }
+    text(&values[start..], bytes);
 }
 
 fn pipeline_error(error: PipelineError) -> EngineError {
