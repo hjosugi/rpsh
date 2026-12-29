@@ -26,6 +26,26 @@ pub(super) fn path() -> String {
     })
 }
 
+/// Takes the location the process was started in from `PWD`, the way a unix
+/// shell passes its location on. The variable only counts when it names the
+/// directory the kernel reports.
+pub fn adopt_environment() {
+    if LOGICAL.with_borrow(Option::is_some) {
+        return;
+    }
+    let (Ok(physical), Some(spelled)) = (
+        std::env::current_dir(),
+        std::env::var("PWD")
+            .ok()
+            .filter(|path| path.starts_with('/')),
+    ) else {
+        return;
+    };
+    if std::fs::canonicalize(&spelled).is_ok_and(|real| real == physical) {
+        LOGICAL.set(Some((physical, spelled)));
+    }
+}
+
 /// Upstream's `PathInfo` for the FileSystem provider. Its default view shows
 /// the path alone.
 pub(super) fn current() -> Value {

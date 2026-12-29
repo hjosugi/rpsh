@@ -3,7 +3,9 @@
 # blocks.
 function f { 'a'; Get-Item /rpsh-no-such; 'b'; Write-Error boom; 'c' }
 function g { 1 / 0; 'after' }
-function n { ls /rpsh-no-such; "n $LASTEXITCODE" }
+# The native's exit code and its suppressed stderr, with a command whose code
+# does not depend on the platform `ls`.
+function n { /bin/sh -c 'echo n-stderr >&2; exit 2'; "n $LASTEXITCODE" }
 function w { Write-Warning w1; Write-Host h1; 'o' }
 "--functions"; f 2>$null; g 2>$null; "$?"
 "--native"; n 2>$null

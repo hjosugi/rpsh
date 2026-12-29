@@ -101,18 +101,15 @@ impl Expression {
 }
 
 /// The effective user and group, which decide what is read only.
+#[cfg(unix)]
+#[allow(unsafe_code)]
 fn identity() -> Option<(u32, u32)> {
-    let status = std::fs::read_to_string("/proc/self/status").ok()?;
-    let effective = |label: &str| {
-        status
-            .lines()
-            .find_map(|line| line.strip_prefix(label))?
-            .split_whitespace()
-            .nth(1)?
-            .parse()
-            .ok()
-    };
-    Some((effective("Uid:")?, effective("Gid:")?))
+    unsafe extern "C" {
+        fn geteuid() -> u32;
+        fn getegid() -> u32;
+    }
+    // SAFETY: plain libc queries without side effects.
+    Some((unsafe { geteuid() }, unsafe { getegid() }))
 }
 
 #[cfg(unix)]

@@ -607,6 +607,7 @@ impl Engine {
     /// Initialize a real console host, optionally disallowing prompts.
     pub fn for_console_with_mode(non_interactive: bool) -> Self {
         Stage::Session.enter();
+        location::adopt_environment();
         Self {
             console_stdio: true,
             non_interactive,

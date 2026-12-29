@@ -65,7 +65,18 @@ fn culture_name(name: &str) -> Option<String> {
 
 /// `Path.GetFullPath`: absolute, with `.` and `..` folded away.
 pub(super) fn full_path(path: &Path) -> PathBuf {
-    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    // A relative path goes from the location as PowerShell spells it, which
+    // keeps the name of a symbolic link it was reached through.
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        let base = super::location::path();
+        if base.is_empty() {
+            std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
+        } else {
+            std::path::Path::new(&base).join(path)
+        }
+    };
     let mut full = PathBuf::new();
     for component in absolute.components() {
         match component {

@@ -388,6 +388,8 @@ impl Background {
                 None => command.env_remove(name),
             };
         }
+        // The job starts in the caller's location, as PowerShell spells it.
+        command.env("PWD", super::location::path());
         let mut child = command
             .arg(HOST_SWITCH)
             .stdin(Stdio::piped())
