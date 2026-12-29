@@ -144,6 +144,7 @@ lang/division
 lang/dotnet-random
 lang/double-format
 lang/dsc-boundary
+lang/element-assignment
 lang/enum
 lang/error-history
 lang/fixtures/invocation-file with spaces

@@ -215,13 +215,20 @@ impl Engine {
     }
 
     fn increment(&mut self, operand: &Expr, op: UnaryOp) -> Result<Value, EngineError> {
-        let ExprKind::Variable(name) = &operand.kind else {
-            return Err(RuntimeError::NotImplemented {
-                feature: "incrementing anything but a variable",
+        let old = match &operand.kind {
+            ExprKind::Variable(name) => self.read_variable(name)?,
+            // The target is read and then written, so it must name the same
+            // element both times.
+            ExprKind::Index { .. } | ExprKind::Member { .. } if operand.is_repeatable() => {
+                self.eval_expression(operand)?
             }
-            .into());
+            _ => {
+                return Err(RuntimeError::NotImplemented {
+                    feature: "incrementing anything but a variable",
+                }
+                .into());
+            }
         };
-        let old = self.read_variable(name)?;
         if matches!(old, Value::String(_)) {
             return Err(RuntimeError::NotImplemented {
                 feature: "incrementing a string",
@@ -234,7 +241,22 @@ impl Engine {
             UnaryOp::Decrement | UnaryOp::PostDecrement => ops::subtract(&old, &one)?,
             _ => unreachable!("increment is called only for increment operators"),
         };
-        self.assign_variable(name, updated.clone())?;
+        match &operand.kind {
+            ExprKind::Variable(name) => {
+                self.assign_variable(name, updated.clone())?;
+            }
+            ExprKind::Index { target, index } => {
+                let index = self.eval_expression(index)?;
+                self.assign_index(target, index, updated.clone())?;
+            }
+            ExprKind::Member { target, name } => self.assign_property(
+                target,
+                name,
+                updated.clone(),
+                "incrementing a member of this value",
+            )?,
+            _ => unreachable!("other operands are refused above"),
+        }
         Ok(match op {
             UnaryOp::PostIncrement | UnaryOp::PostDecrement => old,
             _ => updated,

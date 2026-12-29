@@ -25,6 +25,7 @@ mod convert_path;
 mod convert_to_xml;
 mod data_file;
 mod dictionary_view;
+mod element_assign;
 mod encoding;
 mod enum_table;
 mod environment;
@@ -943,18 +944,7 @@ impl Engine {
             } => {
                 let value = self.eval_expression(value)?;
                 let index = self.eval_expression(index)?;
-                match self.eval_expression(target)? {
-                    Value::ArrayList(list) | Value::ObjectList(list) => {
-                        array_list::set_index(&list, &index, value)?
-                    }
-                    Value::Collection(c) => metadata::assign_index(&c, &index, value)?,
-                    _ => self.assign_property(
-                        target,
-                        &index.to_string(),
-                        value,
-                        "index assignment on a value that is not an object",
-                    )?,
-                }
+                self.assign_index(target, index, value)?;
                 self.last_failed = false;
                 Ok(Flow::Normal)
             }

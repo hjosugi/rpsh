@@ -12,6 +12,17 @@ const SYNTAX_ERRORS: &str = "syntax error reporting";
 /// this many expression nodes.
 const MAX_EXPRESSION_NODES: usize = 1000;
 
+fn compound_operator(kind: &TokenKind) -> Option<BinaryOp> {
+    Some(match kind {
+        TokenKind::PlusEquals => BinaryOp::Add,
+        TokenKind::MinusEquals => BinaryOp::Subtract,
+        TokenKind::MultiplyEquals => BinaryOp::Multiply,
+        TokenKind::DivideEquals => BinaryOp::Divide,
+        TokenKind::RemainderEquals => BinaryOp::Remainder,
+        _ => return None,
+    })
+}
+
 fn assignment_target(expr: &Expr) -> bool {
     match &expr.kind {
         ExprKind::Variable(_) | ExprKind::Member { .. } | ExprKind::Index { .. } => true,
@@ -298,6 +309,15 @@ impl Parser<'_> {
             TokenKind::Exit => self.exit_statement(),
             _ => {
                 let expression = self.expression()?;
+                if let Some(op) = compound_operator(&self.peek().kind)
+                    && matches!(
+                        expression.kind,
+                        ExprKind::Index { .. } | ExprKind::Member { .. }
+                    )
+                    && expression.is_repeatable()
+                {
+                    return self.compound_element(expression, op);
+                }
                 if self.peek().kind != TokenKind::Equals {
                     return self.pipeline_after(Statement::Expression(expression));
                 }
@@ -374,6 +394,32 @@ impl Parser<'_> {
             return self.refuse(SYNTAX_ERRORS);
         }
         Ok(value)
+    }
+
+    /// `$a[0] += 1` or `$h.n -= 1`: assign the element the result.
+    fn compound_element(&mut self, target: Expr, op: BinaryOp) -> Result<Statement, ParseError> {
+        self.pos += 1;
+        let right = self.value_expression()?;
+        let span = target.span.to(right.span);
+        if !self.at_statement_end() {
+            return self.refuse(SYNTAX_ERRORS);
+        }
+        let value = self.binary(op, target.clone(), right)?;
+        match target.kind {
+            ExprKind::Member { target, name } => Ok(Statement::MemberAssign {
+                target: *target,
+                name,
+                value,
+                span,
+            }),
+            ExprKind::Index { target, index } => Ok(Statement::IndexAssign {
+                target: *target,
+                index: *index,
+                value,
+                span,
+            }),
+            _ => self.refuse(SYNTAX_ERRORS),
+        }
     }
 
     /// A statement whose output can be a value: `$x = if (...) { ... }`.

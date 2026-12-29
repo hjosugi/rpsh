@@ -451,6 +451,21 @@ pub struct Expr {
     pub span: Span,
 }
 
+impl Expr {
+    /// Evaluating this twice reaches the same value and changes nothing.
+    pub fn is_repeatable(&self) -> bool {
+        match &self.kind {
+            ExprKind::Variable(_)
+            | ExprKind::Int32(_)
+            | ExprKind::String(_)
+            | ExprKind::Bareword(_) => true,
+            ExprKind::Member { target, .. } => target.is_repeatable(),
+            ExprKind::Index { target, index } => target.is_repeatable() && index.is_repeatable(),
+            _ => false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExprKind {
     /// Upstream: `ConstantExpressionAst` holding an `int`.

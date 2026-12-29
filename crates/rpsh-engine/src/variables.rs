@@ -370,6 +370,17 @@ impl Variables {
         }
     }
 
+    /// The stored value of an ordinary variable, for changing it in place.
+    pub(super) fn plain_mut(&mut self, name: &str, key: &str) -> Option<&mut Value> {
+        let i = self.scope(name).or_else(|| self.visible_scope(key))?;
+        let scope = self.frame_mut(i);
+        let key = scope.stored_key(key)?.clone();
+        match scope.get_mut(&key)? {
+            Binding::Plain(value) => Some(value),
+            _ => None,
+        }
+    }
+
     pub(super) fn expose(&mut self, name: &str, key: &str) -> Option<Value> {
         let i = self.scope(name).or_else(|| self.visible_scope(key))?;
         let local = i > 0;
