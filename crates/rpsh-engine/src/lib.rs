@@ -53,6 +53,7 @@ mod item_property_changes;
 mod jobs;
 mod join_path;
 mod localized_data;
+mod location;
 mod manifest;
 use item_property_changes::Change;
 mod metadata;
@@ -6118,14 +6119,7 @@ impl Engine {
                         .collect(),
                 ))
             }
-            "get-location" => Ok(Some(vec![Value::object(vec![(
-                "Path".to_owned(),
-                Value::String(
-                    std::env::current_dir()
-                        .map_or_else(|_| String::new(), |path| path.display().to_string())
-                        .into(),
-                ),
-            )])])),
+            "get-location" => Ok(Some(vec![location::current()])),
             "set-location" => {
                 self.command_paths.remember_process_directory();
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -10253,6 +10247,7 @@ fn automatic_variable(name: &str) -> Option<Value> {
         "PID",
         "HOME",
         "MaximumHistoryCount",
+        "PWD",
     ];
     let name = SPELLINGS
         .iter()
@@ -10273,6 +10268,7 @@ fn automatic_variable(name: &str) -> Option<Value> {
         "ErrorView" => Some(Value::String("ConciseView".into())),
         "OutputEncoding" => Some(encoding::UTF8.value()),
         "MaximumHistoryCount" => Some(Value::Int32(4096)),
+        "PWD" => Some(location::current()),
         "PSApplicationOutputEncoding" => Some(Value::Null),
         "Host" => Some(Value::object(vec![
             ("Name".to_owned(), Value::String("ConsoleHost".into())),

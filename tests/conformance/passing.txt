@@ -56,8 +56,8 @@ cmdlets/history
 cmdlets/history-format
 cmdlets/import-localizeddata
 cmdlets/import-powershelldatafile
-cmdlets/item-property-changes
 cmdlets/invoke-history
+cmdlets/item-property-changes
 cmdlets/item-props
 cmdlets/join-path
 cmdlets/json
@@ -84,9 +84,9 @@ cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
 cmdlets/select-wait
+cmdlets/session-files
 cmdlets/set-psdebug
 cmdlets/set-strictmode
-cmdlets/session-files
 cmdlets/sort-options
 cmdlets/start-process
 cmdlets/stop-process
@@ -162,13 +162,16 @@ lang/int-overflow
 lang/invocation-files
 lang/invocation-scope
 lang/invoke-expression
+lang/location-variable
 lang/loops
 lang/matches-variable
 lang/nested-expressions
+lang/numeric-bareword
 lang/numeric-literals
 lang/numeric-promotion
 lang/object-list
 lang/operators
+lang/parenthesized-argument
 lang/pipeline-basic
 lang/psobject
 lang/psvariable-objects

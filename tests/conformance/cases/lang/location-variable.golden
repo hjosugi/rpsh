@@ -1,0 +1,17 @@
+rpsh-golden-v2
+exit=0
+[ROOT]
+ROOT/sub
+True
+True
+True
+System.Management.Automation.PathInfo
+PathInfo
+Microsoft.PowerShell.Core\FileSystem
+False
+
+Path
+----
+/
+/
+
