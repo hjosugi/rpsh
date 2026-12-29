@@ -53,6 +53,7 @@ cmdlets/import-powershelldatafile
 cmdlets/item-property-changes
 cmdlets/invoke-history
 cmdlets/item-props
+cmdlets/join-path
 cmdlets/json
 cmdlets/json-pretty
 cmdlets/locations

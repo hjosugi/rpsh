@@ -636,12 +636,12 @@ Invoke-Item	Filter	System.String	*		linux-x64	todo
 Invoke-Item	Include	System.String[]	*		linux-x64	todo
 Invoke-Item	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
 Invoke-Item	Path	System.String[]	Path		linux-x64	todo
-Join-Path	AdditionalChildPath	System.String[]	*		linux-x64	todo
-Join-Path	ChildPath	System.String[]	*		linux-x64	todo
+Join-Path	AdditionalChildPath	System.String[]	*		linux-x64	partial
+Join-Path	ChildPath	System.String[]	*		linux-x64	partial
 Join-Path	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
-Join-Path	Extension	System.String	*		linux-x64	todo
-Join-Path	Path	System.String[]	*	PSPath	linux-x64	todo
-Join-Path	Resolve	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Join-Path	Extension	System.String	*		linux-x64	partial
+Join-Path	Path	System.String[]	*	PSPath	linux-x64	partial
+Join-Path	Resolve	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Move-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Move-Item	Destination	System.String	*		linux-x64	todo
 Move-Item	Exclude	System.String[]	*		linux-x64	todo
