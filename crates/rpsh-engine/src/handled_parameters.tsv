@@ -122,6 +122,6 @@ update-list	Add,InputObject,Property,Remove,Replace
 wait-event	SourceIdentifier,Timeout	
 wait-job	Any,Id,Job,Name,Timeout	
 wait-process	Any,Id,InputObject,Name,PassThru,Timeout	
-where-object	EQ,GE,GT,LE,LT,Like,NE,NotLike,Property	
+where-object	CContains,CEQ,CGE,CGT,CIn,CLE,CLT,CLike,CMatch,CNE,CNotContains,CNotIn,CNotLike,CNotMatch,Contains,EQ,FilterScript,GE,GT,In,Is,IsNot,LE,LT,Like,Match,NE,Not,NotContains,NotIn,NotLike,NotMatch,Property,Value	
 write-error		
 write-progress	Activity,Completed,CurrentOperation,Id,ParentId,PercentComplete,SecondsRemaining,SourceId,Status	

@@ -312,7 +312,7 @@ impl Engine {
     }
 }
 
-fn binary(
+pub(super) fn binary(
     op: BinaryOp,
     left: &Value,
     right: &Value,

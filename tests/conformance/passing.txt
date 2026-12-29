@@ -293,6 +293,7 @@ pipeline/sort-multi-property
 pipeline/sort-typed-keys
 pipeline/tee-sort
 pipeline/where-foreach
+pipeline/where-operators
 pipeline/where-property
 stmt/crlf
 stmt/empty

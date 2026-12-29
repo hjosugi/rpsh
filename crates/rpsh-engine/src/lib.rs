@@ -2178,40 +2178,73 @@ impl Engine {
             "where-object" => {
                 if script_block_argument(arguments.source).is_none() {
                     let (positional, named) = self.evaluate_arguments(arguments)?;
-                    let property = named
-                        .iter()
-                        .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                        .map(|(_, value)| value.to_string())
-                        .or_else(|| positional.first().map(ToString::to_string));
+                    let parameter = |wanted: &str| {
+                        named
+                            .iter()
+                            .find(|(name, _)| name.eq_ignore_ascii_case(wanted))
+                            .map(|(_, value)| value)
+                    };
+                    // A switch written before the property takes its word.
+                    let negated = parameter("not");
+                    let mut words = positional.iter();
+                    let property = parameter("property")
+                        .or_else(|| negated.filter(|value| !matches!(value, Value::Bool(_))))
+                        .or_else(|| words.next())
+                        .map(ToString::to_string);
+                    let mut operators = named.iter().filter_map(|(name, value)| {
+                        where_operator(name).map(|operator| (operator, value))
+                    });
+                    let operator = operators.next();
+                    let expected = parameter("value")
+                        .or_else(|| operator.map(|(_, value)| value))
+                        .or_else(|| words.next());
+                    if operators.next().is_some()
+                        || words.next().is_some()
+                        || (negated.is_some() && expected.is_some())
+                        || (operator.is_none() && expected.is_some())
+                    {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Where-Object with these parameters together",
+                        }
+                        .into());
+                    }
                     if let Some(property) = property {
-                        if let Some((comparison, expected)) =
-                            named.iter().find_map(|(name, value)| {
-                                comparison_for(name).map(|comparison| (comparison, value))
-                            })
-                        {
-                            let mut outputs = Vec::new();
-                            for item in input {
-                                self.check_strict_input_member(item, &property)?;
-                                let value = member(item, &property).unwrap_or(Value::Null);
-                                if matches!(
-                                    compare_values(&value, expected, comparison, false)?,
-                                    Value::Bool(true)
-                                ) {
-                                    outputs.push(item.clone());
+                        let operator = operator.map(|(operator, _)| operator);
+                        // `-Is [int]` passes the type's name as a word.
+                        let expected = expected.map(|expected| match (operator, expected) {
+                            (Some(BinaryOp::Is | BinaryOp::IsNot), Value::String(word)) => {
+                                let word = word.to_string_lossy();
+                                let name = word
+                                    .strip_prefix('[')
+                                    .and_then(|rest| rest.strip_suffix(']'))
+                                    .unwrap_or(&word);
+                                let full = type_full_name(name);
+                                if full.starts_with("System.") {
+                                    Value::Type(full.into())
+                                } else {
+                                    expected.clone()
                                 }
                             }
-                            return Ok(Some(outputs));
-                        }
+                            _ => expected.clone(),
+                        });
+                        let expected = expected.as_ref();
+                        let mut outputs = Vec::new();
                         for item in input {
                             self.check_strict_input_member(item, &property)?;
+                            let value = member(item, &property).unwrap_or(Value::Null);
+                            let keep = match expected {
+                                Some(expected) => ops::is_true(&expression::binary(
+                                    operator.unwrap_or(BinaryOp::Eq),
+                                    &value,
+                                    expected,
+                                    &mut self.variables,
+                                )?),
+                                None => ops::is_true(&value) != negated.is_some(),
+                            };
+                            if keep {
+                                outputs.push(item.clone());
+                            }
                         }
-                        let outputs = input
-                            .iter()
-                            .filter(|item| {
-                                member(item, &property).is_ok_and(|value| ops::is_true(&value))
-                            })
-                            .cloned()
-                            .collect();
                         return Ok(Some(outputs));
                     }
                 }
@@ -9535,16 +9568,45 @@ fn format_host_stream(objects: &[Value]) -> String {
     text
 }
 
-fn comparison_for(name: &str) -> Option<ops::Comparison> {
-    Some(match name.to_ascii_lowercase().as_str() {
-        "eq" | "ieq" => ops::Comparison::Eq,
-        "ne" | "ine" => ops::Comparison::Ne,
-        "gt" | "igt" => ops::Comparison::Gt,
-        "ge" | "ige" => ops::Comparison::Ge,
-        "lt" | "ilt" => ops::Comparison::Lt,
-        "le" | "ile" => ops::Comparison::Le,
-        "like" | "ilike" => ops::Comparison::Like,
-        "notlike" | "inotlike" => ops::Comparison::NotLike,
+/// The operator a `Where-Object` switch such as `-Match` names.
+fn where_operator(name: &str) -> Option<BinaryOp> {
+    let lower = name.to_ascii_lowercase();
+    // `-IEQ` is another spelling of `-EQ`.
+    let name = match lower.strip_prefix('i') {
+        Some(rest) if !matches!(rest, "n" | "s" | "snot") => rest,
+        _ => &lower,
+    };
+    Some(match name {
+        "eq" => BinaryOp::Eq,
+        "ne" => BinaryOp::Ne,
+        "gt" => BinaryOp::Gt,
+        "ge" => BinaryOp::Ge,
+        "lt" => BinaryOp::Lt,
+        "le" => BinaryOp::Le,
+        "ceq" => BinaryOp::CEq,
+        "cne" => BinaryOp::CNe,
+        "cgt" => BinaryOp::CGt,
+        "cge" => BinaryOp::CGe,
+        "clt" => BinaryOp::CLt,
+        "cle" => BinaryOp::CLe,
+        "like" => BinaryOp::Like,
+        "notlike" => BinaryOp::NotLike,
+        "clike" => BinaryOp::CLike,
+        "cnotlike" => BinaryOp::CNotLike,
+        "match" => BinaryOp::Match,
+        "notmatch" => BinaryOp::NotMatch,
+        "cmatch" => BinaryOp::CMatch,
+        "cnotmatch" => BinaryOp::CNotMatch,
+        "contains" => BinaryOp::Contains,
+        "notcontains" => BinaryOp::NotContains,
+        "ccontains" => BinaryOp::CContains,
+        "cnotcontains" => BinaryOp::CNotContains,
+        "in" => BinaryOp::In,
+        "notin" => BinaryOp::NotIn,
+        "cin" => BinaryOp::CIn,
+        "cnotin" => BinaryOp::CNotIn,
+        "is" => BinaryOp::Is,
+        "isnot" => BinaryOp::IsNot,
         _ => return None,
     })
 }
