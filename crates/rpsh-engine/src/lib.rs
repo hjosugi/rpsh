@@ -35,6 +35,7 @@ mod format_custom;
 mod format_hex;
 mod format_views;
 mod format_wide;
+mod file_guard;
 mod fs_item;
 mod fs_paths;
 mod function_drive;
@@ -2714,8 +2715,9 @@ impl Engine {
                 )])]))
             }
             "set-item" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::SET_ITEM, &positional, &mut named)?;
                 let named_path = function_drive::option(&named, &["Path", "LiteralPath"]);
                 let paths = string_parameter(
                     positional.get(..1).unwrap_or_default(),
@@ -3018,7 +3020,9 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "rename-item" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::RENAME_ITEM, &positional, &mut named)?;
                 let path = named
                     .iter()
                     .find(|(name, _)| {
@@ -3043,6 +3047,9 @@ impl Engine {
                     || std::path::PathBuf::from(&new_name),
                     |parent| parent.join(&new_name),
                 );
+                if !self.may_place(&file_guard::RENAME_ITEM, &path, &target, &named)? {
+                    return Ok(Some(Vec::new()));
+                }
                 std::fs::rename(&path, &target).map_err(|_| RuntimeError::Script {
                     id: "PathNotFound,Microsoft.PowerShell.Commands.RenameItemCommand",
                     category: format!(
@@ -3157,8 +3164,9 @@ impl Engine {
                 .into())
             }
             "new-item" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::NEW_ITEM, &positional, &mut named)?;
                 let path = named
                     .iter()
                     .find(|(name, _)| {
@@ -3246,10 +3254,7 @@ impl Engine {
                         ])]));
                     }
                 }
-                let item_type = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("itemtype"))
-                    .map_or_else(|| "file".to_owned(), |(_, value)| value.to_string());
+                let item_type = item_kind(function_drive::option(&named, &["ItemType"]))?;
                 let path = match named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("name"))
@@ -3259,7 +3264,11 @@ impl Engine {
                     None => path,
                 };
                 let target = std::path::Path::new(&path);
-                if item_type.eq_ignore_ascii_case("symboliclink") {
+                let directory = item_type == "directory";
+                if item_type != "symboliclink" && !self.may_create(&path, directory, &named)? {
+                    return Ok(Some(Vec::new()));
+                }
+                if item_type == "symboliclink" {
                     let Some(link_target) = named
                         .iter()
                         .find(|(name, _)| name.eq_ignore_ascii_case("target"))
@@ -3288,7 +3297,7 @@ impl Engine {
                         .into());
                     }
                 }
-                if item_type.eq_ignore_ascii_case("directory") {
+                if directory {
                     std::fs::create_dir_all(target).map_err(|_| RuntimeError::NotImplemented {
                         feature: "New-Item cannot create this directory",
                     })?;
@@ -3310,7 +3319,7 @@ impl Engine {
                     (
                         "__TypeName".to_owned(),
                         Value::String(
-                            if item_type.eq_ignore_ascii_case("directory") {
+                            if directory {
                                 "System.IO.DirectoryInfo"
                             } else {
                                 "System.IO.FileInfo"
@@ -3325,8 +3334,9 @@ impl Engine {
                 ])]))
             }
             "remove-item" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::REMOVE_ITEM, &positional, &mut named)?;
                 let paths: Vec<String> =
                     string_parameter(&positional, &named, &["Path", "LiteralPath"]);
                 if paths.is_empty() {
@@ -3344,7 +3354,8 @@ impl Engine {
                         )
                     });
                     if path.contains(['*', '?']) && !provider_path {
-                        targets.extend(expand_glob(&path));
+                        let force = function_drive::switch(&named, "Force");
+                        targets.extend(file_guard::matches(&path, force));
                     } else {
                         targets.push(path);
                     }
@@ -3439,8 +3450,10 @@ impl Engine {
                             _ => {}
                         }
                     }
-                    let target = std::path::Path::new(&path);
-                    if target.is_dir() {
+                    let Some(target) = self.may_remove(&path, &named)? else {
+                        continue;
+                    };
+                    if target.symlink_metadata().is_ok_and(|item| item.is_dir()) {
                         std::fs::remove_dir_all(target).map_err(|_| {
                             RuntimeError::NotImplemented {
                                 feature: "Remove-Item cannot remove this directory",
@@ -3455,7 +3468,9 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "copy-item" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::COPY_ITEM, &positional, &mut named)?;
                 let destination_named = named
                     .iter()
                     .any(|(name, _)| name.eq_ignore_ascii_case("destination"));
@@ -3491,7 +3506,8 @@ impl Engine {
                 let mut sources = Vec::new();
                 for path in paths.drain(..) {
                     if path.contains(['*', '?']) {
-                        sources.extend(expand_glob(&path));
+                        let force = function_drive::switch(&named, "Force");
+                        sources.extend(file_guard::matches(&path, force));
                     } else {
                         sources.push(path);
                     }
@@ -3505,6 +3521,9 @@ impl Engine {
                     } else {
                         destination.clone()
                     };
+                    if !self.may_copy(&source, &target, &named)? {
+                        continue;
+                    }
                     if std::path::Path::new(&source).is_dir() && recurse {
                         copy_directory(&source, &target).map_err(|_| {
                             RuntimeError::NotImplemented {
@@ -3522,7 +3541,9 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "move-item" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::MOVE_ITEM, &positional, &mut named)?;
                 let destination_named = named
                     .iter()
                     .any(|(name, _)| name.eq_ignore_ascii_case("destination"));
@@ -3555,7 +3576,8 @@ impl Engine {
                 let mut sources = Vec::new();
                 for path in paths {
                     if path.contains(['*', '?']) {
-                        sources.extend(expand_glob(&path));
+                        let force = function_drive::switch(&named, "Force");
+                        sources.extend(file_guard::matches(&path, force));
                     } else {
                         sources.push(path);
                     }
@@ -3569,6 +3591,10 @@ impl Engine {
                     } else {
                         destination.clone()
                     };
+                    let to = std::path::Path::new(&target);
+                    if !self.may_place(&file_guard::MOVE_ITEM, &source, to, &named)? {
+                        continue;
+                    }
                     std::fs::rename(&source, &target).map_err(|_| {
                         RuntimeError::NotImplemented {
                             feature: "Move-Item cannot move this file",
@@ -3916,8 +3942,9 @@ impl Engine {
                 )]))
             }
             "clear-content" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::CLEAR_CONTENT, &positional, &mut named)?;
                 let paths: Vec<String> =
                     string_parameter(&positional, &named, &["Path", "LiteralPath"]);
                 if paths.iter().any(|path| {
@@ -3946,7 +3973,7 @@ impl Engine {
                         continue;
                     }
                     let files = if path.contains(['*', '?']) {
-                        expand_glob(&path)
+                        file_guard::matches(&path, function_drive::switch(&named, "Force"))
                     } else {
                         vec![path]
                     };
@@ -4111,8 +4138,9 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "add-content" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::ADD_CONTENT, &positional, &mut named)?;
                 let path_named = named.iter().any(|(name, _)| {
                     name.eq_ignore_ascii_case("path") || name.eq_ignore_ascii_case("literalpath")
                 });
@@ -4186,7 +4214,7 @@ impl Engine {
                         continue;
                     }
                     let files = if path.contains(['*', '?']) {
-                        expand_glob(&path)
+                        file_guard::matches(&path, function_drive::switch(&named, "Force"))
                     } else {
                         vec![path]
                     };
@@ -4238,6 +4266,12 @@ impl Engine {
                 let no_clobber = function_drive::option(&named, &["NoClobber", "NoOverwrite"])
                     .is_some_and(ops::is_true);
                 let no_newline = function_drive::switch(&named, "NoNewline");
+                if function_drive::switch(&named, "Confirm") {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Out-File -Confirm",
+                    }
+                    .into());
+                }
                 let what_if = function_drive::switch(&named, "WhatIf")
                     || self
                         .variables
@@ -4529,8 +4563,9 @@ impl Engine {
                 Ok(Some(vec![Value::String(parts.join(&separator).into())]))
             }
             "set-content" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::SET_CONTENT, &positional, &mut named)?;
                 let path_named = named.iter().any(|(name, _)| {
                     name.eq_ignore_ascii_case("path") || name.eq_ignore_ascii_case("literalpath")
                 });
@@ -8150,6 +8185,28 @@ fn expand_home(path: &str) -> String {
         return format!("{home}/{rest}");
     }
     path.to_owned()
+}
+
+/// The New-Item type, which pwsh lets a script abbreviate.
+fn item_kind(value: Option<&Value>) -> Result<&'static str, EngineError> {
+    let typed = value.map(ToString::to_string).unwrap_or_default();
+    let typed = typed.to_ascii_lowercase();
+    [
+        ("file", "file"),
+        ("leaf", "file"),
+        ("directory", "directory"),
+        ("container", "directory"),
+        ("symboliclink", "symboliclink"),
+    ]
+    .iter()
+    .find(|(name, _)| name.starts_with(&typed))
+    .map(|(_, kind)| *kind)
+    .ok_or_else(|| {
+        RuntimeError::NotImplemented {
+            feature: "this New-Item type",
+        }
+        .into()
+    })
 }
 
 fn expand_glob(pattern: &str) -> Vec<String> {

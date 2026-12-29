@@ -188,7 +188,10 @@ impl Engine {
         }
         for path in paths {
             let files = if path.contains(['*', '?']) {
-                expand_glob(path)
+                let force = named
+                    .iter()
+                    .any(|(name, value)| name.eq_ignore_ascii_case("force") && ops::is_true(value));
+                super::file_guard::matches(path, force)
             } else {
                 vec![path.to_owned()]
             };

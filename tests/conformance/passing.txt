@@ -25,6 +25,7 @@ cmdlets/dot-source
 cmdlets/dot-source-fixture
 cmdlets/execution-policy
 cmdlets/export-import-alias
+cmdlets/file-guard
 cmdlets/file-hash
 cmdlets/file-item-members
 cmdlets/files
