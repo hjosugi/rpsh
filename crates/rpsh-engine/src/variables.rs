@@ -185,6 +185,47 @@ pub(super) struct Variables {
 }
 
 impl Variables {
+    pub(super) fn fresh_module(&self) -> Self {
+        Self {
+            parents: vec![Scope::default()],
+            script_scope: 1,
+            nested: true,
+            ..Default::default()
+        }
+    }
+
+    /// The names a module defines in its own script scope.
+    pub(super) fn module_names(&self) -> Vec<String> {
+        self.frame(1)
+            .keys()
+            .filter(|key| {
+                ![
+                    "args",
+                    "input",
+                    "PSBoundParameters",
+                    "PSScriptRoot",
+                    "PSCommandPath",
+                ]
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(key))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Share an exported variable with the importing session state.
+    pub(super) fn import_shared(&mut self, scope: usize, name: String, object: Value) {
+        let frame = self.frame_mut(scope);
+        if let Some(key) = frame.stored_key(&name).cloned() {
+            frame.remove(&key);
+        }
+        frame.insert(name, Binding::Observed(object));
+    }
+
+    pub(super) fn remove_shared(&mut self, scope: usize, name: &str) {
+        self.frame_mut(scope).discard(name);
+    }
+
     pub(super) fn capture_module(&self) -> Self {
         let mut module = Self {
             parents: vec![Scope::default()],

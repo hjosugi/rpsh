@@ -9,6 +9,8 @@ pub struct ScriptModule(Rc<Module>);
 
 struct Module {
     info: Value,
+    /// The description once the module body has run and its exports are known.
+    published: OnceCell<Value>,
     state: Box<dyn Any>,
 }
 
@@ -17,11 +19,16 @@ impl ScriptModule {
     pub fn new(info: Value, state: impl Any) -> Self {
         Self(Rc::new(Module {
             info,
+            published: OnceCell::new(),
             state: Box::new(state),
         }))
     }
     pub fn info(&self) -> &Value {
-        &self.0.info
+        self.0.published.get().unwrap_or(&self.0.info)
+    }
+    /// Replaces the description once; later calls are ignored.
+    pub fn publish(&self, info: Value) {
+        let _ = self.0.published.set(info);
     }
     pub fn state<T: Any>(&self) -> Option<&T> {
         self.0.state.downcast_ref()

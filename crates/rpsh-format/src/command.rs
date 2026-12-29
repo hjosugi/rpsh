@@ -27,6 +27,24 @@ pub fn command_table(
     )
 }
 
+/// The built-in PSModuleInfo view. ExportedCommands uses the columns left.
+pub fn module_table(items: &[CommandTableItem<5>], width: usize) -> String {
+    fixed_table(
+        items,
+        width,
+        [
+            "ModuleType",
+            "Version",
+            "PreRelease",
+            "Name",
+            "ExportedCommands",
+        ],
+        [10, 10, 10, 35, width],
+        false,
+        false,
+    )
+}
+
 /// HelpInfoShort's built-in four-column view. Synopsis uses the remaining columns.
 pub fn help_table(items: &[CommandTableItem], width: usize) -> String {
     fixed_table(

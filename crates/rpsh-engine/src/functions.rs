@@ -116,6 +116,20 @@ impl Functions {
         }]
     }
 
+    /// Every function a module defines in its own script scope.
+    pub(super) fn module_definitions(&self) -> Vec<FunctionDef> {
+        self.scopes.first().map_or_else(Vec::new, |scope| {
+            let mut all: Vec<_> = scope
+                .entries
+                .values()
+                .filter(|f| !f.private)
+                .cloned()
+                .collect();
+            all.sort_by_cached_key(|f| f.name.to_ascii_lowercase());
+            all
+        })
+    }
+
     pub(super) fn swap_scopes(&mut self, other: &mut Vec<FunctionScope>) {
         std::mem::swap(&mut self.scopes, other);
     }
@@ -316,6 +330,12 @@ impl FunctionDef {
         let script = self.script_block();
         let reference = self.source_reference();
         let ty = if self.filter { FILTER } else { FUNCTION };
+        let module_name = match &self.environment {
+            rpsh_runtime::ScriptEnvironment::Module(module) => {
+                super::script_module::module_name(module)
+            }
+            _ => String::new(),
+        };
         let mut props = command_properties(&self.name, self.kind(), ty);
         props.extend([
             (
@@ -327,9 +347,19 @@ impl FunctionDef {
                 Value::String(self.source.as_ref().into()),
             ),
             ("ScriptBlock".into(), script),
-            ("Source".into(), Value::String("".into())),
-            ("ModuleName".into(), Value::String("".into())),
-            ("Version".into(), Value::Null),
+            ("Source".into(), Value::String(module_name.as_str().into())),
+            (
+                "ModuleName".into(),
+                Value::String(module_name.as_str().into()),
+            ),
+            (
+                "Version".into(),
+                if module_name.is_empty() {
+                    Value::Null
+                } else {
+                    super::version_value("0.0".into())
+                },
+            ),
             ("Visibility".into(), Value::String("Public".into())),
             (
                 "Options".into(),
@@ -340,6 +370,9 @@ impl FunctionDef {
                 Value::String("PowerShell".into()),
             ),
         ]);
+        if let rpsh_runtime::ScriptEnvironment::Module(module) = &self.environment {
+            props.push(("Module".into(), Value::Module(module.clone())));
+        }
         Value::object(props)
     }
 }

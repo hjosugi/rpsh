@@ -47,10 +47,10 @@ Enter-PSSession	UserName	System.String	SSHHost		linux-x64	todo
 Enter-PSSession	UseSSL	System.Management.Automation.SwitchParameter	ComputerName		linux-x64	todo
 Enter-PSSession	VMId	System.Guid	VMId	VMGuid	linux-x64	todo
 Enter-PSSession	VMName	System.String	VMName		linux-x64	todo
-Export-ModuleMember	Alias	System.String[]	*		linux-x64	todo
-Export-ModuleMember	Cmdlet	System.String[]	*		linux-x64	todo
-Export-ModuleMember	Function	System.String[]	*		linux-x64	todo
-Export-ModuleMember	Variable	System.String[]	*		linux-x64	todo
+Export-ModuleMember	Alias	System.String[]	*		linux-x64	partial
+Export-ModuleMember	Cmdlet	System.String[]	*		linux-x64	partial
+Export-ModuleMember	Function	System.String[]	*		linux-x64	partial
+Export-ModuleMember	Variable	System.String[]	*		linux-x64	partial
 ForEach-Object	ArgumentList	System.Object[]	PropertyAndMethodSet	Args	linux-x64	todo
 ForEach-Object	AsJob	System.Management.Automation.SwitchParameter	ParallelParameterSet		linux-x64	todo
 ForEach-Object	Begin	System.Management.Automation.ScriptBlock	ScriptBlockSet		linux-x64	todo
@@ -113,7 +113,7 @@ Get-Module	CimResourceUri	System.Uri	CimSession		linux-x64	todo
 Get-Module	CimSession	Microsoft.Management.Infrastructure.CimSession	CimSession		linux-x64	todo
 Get-Module	FullyQualifiedName	Microsoft.PowerShell.Commands.ModuleSpecification[]	Available,CimSession,Loaded,PsSession		linux-x64	todo
 Get-Module	ListAvailable	System.Management.Automation.SwitchParameter	Available,CimSession,PsSession		linux-x64	todo
-Get-Module	Name	System.String[]	Available,CimSession,Loaded,PsSession		linux-x64	todo
+Get-Module	Name	System.String[]	Available,CimSession,Loaded,PsSession		linux-x64	partial
 Get-Module	PSEdition	System.String	Available,PsSession		linux-x64	todo
 Get-Module	PSSession	System.Management.Automation.Runspaces.PSSession	PsSession		linux-x64	todo
 Get-Module	Refresh	System.Management.Automation.SwitchParameter	Available,CimSession,PsSession		linux-x64	todo
@@ -143,24 +143,24 @@ Get-PSSession	VMName	System.String[]	VMName,VMNameInstanceId		linux-x64	todo
 Get-PSSubsystem	Kind	System.Management.Automation.Subsystem.SubsystemKind	GetByKindSet		linux-x64	todo
 Get-PSSubsystem	SubsystemType	System.Type	GetByTypeSet		linux-x64	todo
 Import-Module	Alias	System.String[]	*		linux-x64	todo
-Import-Module	ArgumentList	System.Object[]	*	Args	linux-x64	todo
+Import-Module	ArgumentList	System.Object[]	*	Args	linux-x64	partial
 Import-Module	AsCustomObject	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Import-Module	Assembly	System.Reflection.Assembly[]	Assembly		linux-x64	todo
 Import-Module	CimNamespace	System.String	CimSession		linux-x64	todo
 Import-Module	CimResourceUri	System.Uri	CimSession		linux-x64	todo
 Import-Module	CimSession	Microsoft.Management.Infrastructure.CimSession	CimSession		linux-x64	todo
 Import-Module	Cmdlet	System.String[]	*		linux-x64	todo
-Import-Module	DisableNameChecking	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Import-Module	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Import-Module	DisableNameChecking	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Import-Module	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Import-Module	FullyQualifiedName	Microsoft.PowerShell.Commands.ModuleSpecification[]	FullyQualifiedName,FullyQualifiedNameAndPSSession,FullyQualifiedNameAndWinCompat		linux-x64	todo
 Import-Module	Function	System.String[]	*		linux-x64	todo
-Import-Module	Global	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Import-Module	Global	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Import-Module	MaximumVersion	System.String	CimSession,Name,PSSession,WinCompat		linux-x64	todo
 Import-Module	MinimumVersion	System.Version	CimSession,Name,PSSession,WinCompat	Version	linux-x64	todo
-Import-Module	ModuleInfo	System.Management.Automation.PSModuleInfo[]	ModuleInfo		linux-x64	todo
-Import-Module	Name	System.String[]	CimSession,Name,PSSession,WinCompat		linux-x64	todo
+Import-Module	ModuleInfo	System.Management.Automation.PSModuleInfo[]	ModuleInfo		linux-x64	partial
+Import-Module	Name	System.String[]	CimSession,Name,PSSession,WinCompat		linux-x64	partial
 Import-Module	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	todo
-Import-Module	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Import-Module	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Import-Module	Prefix	System.String	*		linux-x64	todo
 Import-Module	PSSession	System.Management.Automation.Runspaces.PSSession	FullyQualifiedNameAndPSSession,PSSession		linux-x64	todo
 Import-Module	RequiredVersion	System.Version	CimSession,Name,PSSession,WinCompat		linux-x64	todo
@@ -206,13 +206,13 @@ Invoke-Command	UseSSL	System.Management.Automation.SwitchParameter	ComputerName,
 Invoke-Command	VMId	System.Guid[]	FilePathVMId,VMId	VMGuid	linux-x64	todo
 Invoke-Command	VMName	System.String[]	FilePathVMName,VMName		linux-x64	todo
 Invoke-History	Id	System.String	*		linux-x64	todo
-New-Module	ArgumentList	System.Object[]	*	Args	linux-x64	todo
+New-Module	ArgumentList	System.Object[]	*	Args	linux-x64	partial
 New-Module	AsCustomObject	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 New-Module	Cmdlet	System.String[]	*		linux-x64	todo
 New-Module	Function	System.String[]	*		linux-x64	todo
-New-Module	Name	System.String	Name		linux-x64	todo
-New-Module	ReturnResult	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-New-Module	ScriptBlock	System.Management.Automation.ScriptBlock	Name,ScriptBlock		linux-x64	todo
+New-Module	Name	System.String	Name		linux-x64	partial
+New-Module	ReturnResult	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+New-Module	ScriptBlock	System.Management.Automation.ScriptBlock	Name,ScriptBlock		linux-x64	partial
 New-ModuleManifest	AliasesToExport	System.String[]	*		linux-x64	todo
 New-ModuleManifest	Author	System.String	*		linux-x64	todo
 New-ModuleManifest	ClrVersion	System.Version	*		linux-x64	todo
@@ -379,10 +379,10 @@ Remove-Job	InstanceId	System.Guid[]	InstanceIdParameterSet		linux-x64	todo
 Remove-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	todo
 Remove-Job	Name	System.String[]	NameParameterSet		linux-x64	todo
 Remove-Job	State	System.Management.Automation.JobState	StateParameterSet		linux-x64	todo
-Remove-Module	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Remove-Module	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Remove-Module	FullyQualifiedName	Microsoft.PowerShell.Commands.ModuleSpecification[]	FullyQualifiedName		linux-x64	todo
-Remove-Module	ModuleInfo	System.Management.Automation.PSModuleInfo[]	ModuleInfo		linux-x64	todo
-Remove-Module	Name	System.String[]	name		linux-x64	todo
+Remove-Module	ModuleInfo	System.Management.Automation.PSModuleInfo[]	ModuleInfo		linux-x64	partial
+Remove-Module	Name	System.String[]	name		linux-x64	partial
 Remove-PSSession	ComputerName	System.String[]	ComputerName	Cn	linux-x64	todo
 Remove-PSSession	ContainerId	System.String[]	ContainerId		linux-x64	todo
 Remove-PSSession	Id	System.Int32[]	Id		linux-x64	todo

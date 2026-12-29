@@ -21,7 +21,7 @@ pub(super) struct Frames {
 
 type Parked = RefCell<Option<Box<Frames>>>;
 
-fn dynamic_name() -> String {
+pub(super) fn dynamic_name() -> String {
     // RandomState is seeded by the OS. Mark the dynamic-module identifier as
     // an RFC 4122 version 4 UUID with the standard variant.
     let random = RandomState::new();
@@ -122,6 +122,17 @@ impl Engine {
             }
             _ => Err(super::method_error::overload_error(METHOD, args.len()).into()),
         }
+    }
+
+    /// A module with its own session state. Its parent is the global scope, so
+    /// it sees none of the caller's local variables.
+    pub(super) fn new_script_module(&self, info: Value) -> ScriptModule {
+        let parked: Parked = RefCell::new(Some(Box::new(Frames {
+            variables: self.variables.fresh_module(),
+            functions: Functions::module_scopes(),
+            aliases: vec![AliasScope::default()],
+        })));
+        ScriptModule::new(info, parked)
     }
 
     pub(super) fn new_closure(&self, block: &ScriptBlock) -> Value {

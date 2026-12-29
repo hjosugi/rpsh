@@ -310,6 +310,18 @@ impl ScriptException {
         }
     }
 
+    /// A cmdlet that lets an error from a script through adds its own name.
+    pub(super) fn with_id_suffix(mut self, suffix: &str) -> Self {
+        if let Value::Object(entries) = &mut self.record {
+            for (key, value) in std::rc::Rc::make_mut(entries) {
+                if key == "FullyQualifiedErrorId" {
+                    *value = Value::String(format!("{value}{suffix}").into());
+                }
+            }
+        }
+        self
+    }
+
     pub(super) fn record(&self) -> &Value {
         &self.record
     }

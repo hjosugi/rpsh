@@ -64,7 +64,7 @@ fn culture_name(name: &str) -> Option<String> {
 }
 
 /// `Path.GetFullPath`: absolute, with `.` and `..` folded away.
-fn full_path(path: &Path) -> PathBuf {
+pub(super) fn full_path(path: &Path) -> PathBuf {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let mut full = PathBuf::new();
     for component in absolute.components() {

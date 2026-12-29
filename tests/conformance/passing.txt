@@ -38,6 +38,7 @@ cmdlets/group-object-options
 cmdlets/help-topics
 cmdlets/help-topics-fr
 cmdlets/hidden
+cmdlets/import-localizeddata
 cmdlets/import-powershelldatafile
 cmdlets/item-props
 cmdlets/json
@@ -166,6 +167,8 @@ lang/variables
 lang/wildcard
 modules/import
 modules/import-many
+modules/module-session
+modules/new-module
 modules/utility-alias
 native/application-path
 native/argument-styles

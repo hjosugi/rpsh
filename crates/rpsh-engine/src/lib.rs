@@ -44,6 +44,7 @@ mod proxy_command;
 mod ps_variable;
 mod redirection;
 mod script_methods;
+mod script_module;
 mod sorting;
 pub mod startup;
 mod string_compare;
@@ -126,6 +127,10 @@ pub struct Engine {
     modules: Vec<LoadedModule>,
     /// Functions introduced by each imported module.
     module_functions: HashMap<String, Vec<String>>,
+    /// Module bodies being run, innermost last.
+    loading: Vec<script_module::Loading>,
+    /// Every script module of the session with what it exports.
+    created_modules: Vec<(rpsh_runtime::ScriptModule, script_module::Exports)>,
     /// Locations saved by Push-Location.
     locations: Vec<std::path::PathBuf>,
     /// True when a typed host value was written, so the format stream gets a
@@ -135,20 +140,32 @@ pub struct Engine {
 
 #[derive(Debug)]
 enum LoadedModule {
-    Script(String),
+    Script(Box<script_module::Loaded>),
     Builtin(&'static BuiltinModule),
 }
 
 impl LoadedModule {
     fn name(&self) -> &str {
         match self {
-            Self::Script(name) => name,
+            Self::Script(loaded) => &loaded.name,
             Self::Builtin(module) => module.name,
         }
     }
 
     fn value(&self) -> Value {
-        let mut entries = vec![("Name".to_owned(), Value::String(self.name().into()))];
+        if let Self::Script(loaded) = self
+            && let Some(module) = &loaded.module
+        {
+            return Value::Module(module.clone());
+        }
+        let mut entries = vec![
+            ("Name".to_owned(), Value::String(self.name().into())),
+            (
+                "__TypeName".to_owned(),
+                Value::String("System.Management.Automation.PSModuleInfo".into()),
+            ),
+            ("__Text".to_owned(), Value::String(self.name().into())),
+        ];
         let kind = match self {
             Self::Script(_) => "Script",
             Self::Builtin(module) => {
@@ -4554,127 +4571,10 @@ impl Engine {
                 }
                 Ok(Some(output))
             }
-            "remove-module" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let names: Vec<String> = string_parameter(&positional, &named, &["name"]);
-                if names.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Remove-Module without a name",
-                    }
-                    .into());
-                }
-                let mut targets = Vec::new();
-                for name in names {
-                    if name.contains(['*', '?']) {
-                        targets.extend(
-                            self.modules
-                                .iter()
-                                .map(LoadedModule::name)
-                                .filter(|module| ops::wildcard_match(module, &name, false))
-                                .map(str::to_owned),
-                        );
-                    } else {
-                        targets.push(name);
-                    }
-                }
-                for target in targets {
-                    let lower = target.to_ascii_lowercase();
-                    self.modules.retain(|entry| {
-                        if entry.name().eq_ignore_ascii_case(&target) {
-                            if let LoadedModule::Builtin(module) = entry {
-                                self.aliases.unload(module);
-                            }
-                            false
-                        } else {
-                            true
-                        }
-                    });
-                    if let Some(functions) = self.module_functions.remove(&lower) {
-                        for function in functions {
-                            self.functions.remove(&function);
-                        }
-                    }
-                }
-                Ok(Some(Vec::new()))
-            }
-            "import-module" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let paths: Vec<String> = string_parameter(&positional, &named, &["name"]);
-                if paths.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Import-Module without a name",
-                    }
-                    .into());
-                }
-                let mut files = Vec::new();
-                for path in paths {
-                    if path.contains(['*', '?']) {
-                        let matches = expand_glob(&path);
-                        if matches.len() != 1 {
-                            return Err(RuntimeError::Script {
-                                id: "Modules_InvalidModulePath",
-                                category: format!(
-                                    "InvalidArgument: ({path}:String) [Import-Module], ArgumentException"
-                                ),
-                                exception_type: "System.ArgumentException",
-                                message: "The path cannot be processed because it resolved to more than one file; only one file at a time can be processed.".to_owned(),
-                            }
-                            .into());
-                        }
-                        files.push(matches[0].clone());
-                    } else {
-                        files.push(path);
-                    }
-                }
-                for path in files {
-                    if let Some(module) = MODULES
-                        .iter()
-                        .find(|module| path.eq_ignore_ascii_case(module.name))
-                    {
-                        if named.iter().any(|(key, _)| {
-                            !matches!(key.to_ascii_lowercase().as_str(), "name" | "force")
-                        }) {
-                            return Err(RuntimeError::NotImplemented {
-                                feature: "built-in module import options",
-                            }
-                            .into());
-                        }
-                        self.import_builtin(module);
-                        continue;
-                    }
-                    let source =
-                        std::fs::read_to_string(&path).map_err(|_| RuntimeError::Script {
-                            id: "Modules_ModuleNotFound",
-                            category: format!("ResourceUnavailable: ({path}:String) [Import-Module], FileNotFoundException"),
-                            exception_type: "System.IO.FileNotFoundException",
-                            message: format!("The specified module '{path}' was not loaded because no valid module file was found."),
-                        })?;
-                    let script = parse(&source)?;
-                    let before: std::collections::HashSet<String> =
-                        self.functions.keys().cloned().collect();
-                    self.exec_block(&script.statements, &mut capture_sink())?;
-                    let module_name = std::path::Path::new(&path)
-                        .file_stem()
-                        .map_or_else(|| path.clone(), |stem| stem.to_string_lossy().to_string());
-                    let added: Vec<String> = self
-                        .functions
-                        .keys()
-                        .filter(|name| !before.contains(*name))
-                        .cloned()
-                        .collect();
-                    self.module_functions
-                        .insert(module_name.to_ascii_lowercase(), added);
-                    if !self
-                        .modules
-                        .iter()
-                        .any(|module| module.name().eq_ignore_ascii_case(&module_name))
-                    {
-                        startup::module_loaded(&module_name);
-                        self.modules.push(LoadedModule::Script(module_name));
-                    }
-                }
-                Ok(Some(Vec::new()))
-            }
+            "remove-module" => self.remove_module(arguments, pipeline).map(Some),
+            "import-module" => self.import_module(arguments, pipeline).map(Some),
+            "new-module" => self.new_module(arguments).map(Some),
+            "export-modulemember" => self.export_module_member(arguments).map(Some),
             "invoke-expression" => {
                 let (positional, _) = self.evaluate_arguments(arguments)?;
                 let Some(source) = positional.first() else {
@@ -5825,7 +5725,9 @@ impl Engine {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let wanted: Vec<String> = string_parameter(&positional, &named, &["name"]);
                 let mut outputs = Vec::new();
-                for module in &self.modules {
+                let mut modules: Vec<_> = self.modules.iter().collect();
+                modules.sort_by_cached_key(|module| module.name().to_ascii_lowercase());
+                for module in modules {
                     let matches = wanted.is_empty()
                         || wanted
                             .iter()
@@ -7317,7 +7219,13 @@ impl Engine {
                 || help::topics::short(first)
                 || ps_variable::is_instance(first)
         }) {
+            self.check_module_mix(&value)?;
             self.host_objects.extend(flatten_value(value));
+            return Ok(());
+        }
+        if script_module::is_module(&value) && uses_command_table(&value) {
+            self.check_module_mix(&value)?;
+            self.host_objects.push(value);
             return Ok(());
         }
         if let Value::Object(entries) = &value {
@@ -8343,12 +8251,15 @@ fn is_command_info(value: &Value) -> bool {
 }
 
 fn uses_command_table(first: &Value) -> bool {
-    is_command_info(first)
+    (is_command_info(first) || script_module::is_module(first))
         && format_marker(first).as_deref() != Some("List")
         && format_table_properties(first).is_empty()
 }
 
 fn format_command_table(first: &Value, input: &[Value], width: usize) -> String {
+    if script_module::is_module(first) {
+        return script_module::table(input, width);
+    }
     let flag = |name| matches!(first, Value::Object(entries) if entries.iter().any(|(key, value)| key == name && ops::is_true(value)));
     let items: Vec<_> = input
         .iter()
@@ -9105,6 +9016,8 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Json",
     "Copy-Item",
     "Import-LocalizedData",
+    "Export-ModuleMember",
+    "New-Module",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",
