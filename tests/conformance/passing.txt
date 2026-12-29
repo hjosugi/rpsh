@@ -202,6 +202,7 @@ native/switch-errors
 native/switch-process
 native/unix-command-names
 ops/comparison
+ops/regex-operators
 ops/string-collation
 ops/ternary-coalesce
 ops/wildcard-escape

@@ -1,0 +1,80 @@
+rpsh-golden-v2
+exit=0
+True
+B
+False
+True
+_
+True
+True
+aaa
+True
+<a>
+True
+True
+True
+True
+a-b
+True
+True
+True
+True
+True
+False
+True
+True
+a
+True
+True
+2
+True
+1
+True
+4
+2026
+29
+True
+System.Collections.Hashtable
+
+Name                           Value
+----                           -----
+2                              b
+1                              a
+0                              ab
+--replace
+xaa
+abc!
+-a-b-c-
+-a--b--
+--
+a[b]c
+ab0c
+ab$2c
+aa|cc
+ac
+HellO World
+abc
+aBc
+a<1@1>b<22@3>
+a_
+_d
+--split
+|a|b|c|
+|abc
+|aa
+a|1|b|2|c
+a|b,c
+a,b,c
+a|b
+a|b|c
+aXb|c
+a|b|c
+1
+--collections
+ab
+cd
+--select-string and switch
+Hello
+2
+hit
+

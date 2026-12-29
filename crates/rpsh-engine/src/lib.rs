@@ -43,6 +43,8 @@ mod progress;
 mod proxy_command;
 mod ps_variable;
 mod redirection;
+mod regex_ops;
+use regex_ops::{regex_match, regex_replace, regex_split};
 mod script_methods;
 mod sorting;
 pub mod startup;
@@ -11754,61 +11756,6 @@ fn type_is(left: &Value, right: &Value, negate: bool) -> Result<Value, RuntimeEr
             .any(|base| base.to_string().eq_ignore_ascii_case(&wanted));
     }
     Ok(Value::Bool(if negate { !same } else { same }))
-}
-
-fn regex_match(
-    left: &Value,
-    right: &Value,
-    case_sensitive: bool,
-    negate: bool,
-    variables: &mut Variables,
-) -> Result<Value, RuntimeError> {
-    let regex = rpsh_runtime::regex::Regex::new(&right.to_string(), case_sensitive)
-        .map_err(|feature| RuntimeError::NotImplemented { feature })?;
-    let text = left.to_string();
-    let matches = regex.find(&text);
-    let mut object = Vec::new();
-    if let Some(found) = &matches {
-        let chars: Vec<char> = text.chars().collect();
-        for (index, capture) in found.groups.iter().enumerate() {
-            if let Some((start, end)) = capture {
-                let value: String = chars[*start..*end].iter().collect();
-                object.push((index.to_string(), Value::String(value.into())));
-            }
-        }
-    }
-    let matched = matches.is_some();
-    if matched {
-        variables.insert("Matches".to_owned(), Value::object(object));
-    }
-    Ok(Value::Bool(if negate { !matched } else { matched }))
-}
-
-fn regex_replace(left: &Value, right: &Value, case_sensitive: bool) -> Result<Value, RuntimeError> {
-    let (pattern, replacement) = match right {
-        Value::Array(items) | Value::StringArray(items) => (
-            items.first().map_or_else(String::new, ToString::to_string),
-            items.get(1).map_or_else(String::new, ToString::to_string),
-        ),
-        other => (other.to_string(), String::new()),
-    };
-    let regex = rpsh_runtime::regex::Regex::new(&pattern, case_sensitive)
-        .map_err(|feature| RuntimeError::NotImplemented { feature })?;
-    Ok(Value::String(
-        regex.replace_all(&left.to_string(), &replacement).into(),
-    ))
-}
-
-fn regex_split(left: &Value, right: &Value, case_sensitive: bool) -> Result<Value, RuntimeError> {
-    let regex = rpsh_runtime::regex::Regex::new(&right.to_string(), case_sensitive)
-        .map_err(|feature| RuntimeError::NotImplemented { feature })?;
-    Ok(Value::array(
-        regex
-            .split(&left.to_string())
-            .into_iter()
-            .map(|text| Value::String(text.into()))
-            .collect(),
-    ))
 }
 
 fn number_value(value: &NumberLiteral) -> Value {
