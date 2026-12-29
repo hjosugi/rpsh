@@ -23,6 +23,7 @@ cmdlets/copy-into-dir
 cmdlets/copy-recurse
 cmdlets/csv-files
 cmdlets/csv-quoting
+cmdlets/csv-records
 cmdlets/data-conversion
 cmdlets/date-formats
 cmdlets/default-formatting

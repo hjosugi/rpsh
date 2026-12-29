@@ -8,12 +8,12 @@ clear-variable	Confirm,Force,Name,WhatIf
 compare-object	CaseSensitive,Culture,DifferenceObject,ExcludeDifferent,IncludeEqual,PassThru,Property,ReferenceObject,SyncWindow	
 convert-path	Force,LiteralPath,Path	
 convertfrom-clixml	InputObject	
-convertfrom-csv	Delimiter,Header	
+convertfrom-csv	Delimiter,Header,InputObject	
 convertfrom-json	AsHashtable,InputObject,NoEnumerate	
 convertfrom-securestring	AsPlainText,SecureString	
 convertfrom-stringdata	Delimiter,StringData	
 convertto-clixml	Depth,InputObject	
-convertto-csv	Delimiter,IncludeTypeInformation,NoHeader,QuoteFields,UseQuotes	
+convertto-csv	Delimiter,IncludeTypeInformation,InputObject,NoHeader,NoTypeInformation,QuoteFields,UseQuotes	
 convertto-html	As,Body,Charset,CssUri,Fragment,Head,InputObject,Meta,PostContent,PreContent,Property,Title,Transitional	cu,uri
 convertto-json	AsArray,Compress,Depth,EscapeHandling,InputObject	
 convertto-securestring	AsPlainText,Force,String	
@@ -21,7 +21,7 @@ convertto-xml	As,Depth,InputObject,NoTypeInformation
 copy-item	Confirm,Destination,Force,LiteralPath,PassThru,Path,Recurse,WhatIf	
 export-alias	Append,As,Description,Force,LiteralPath,Name,NoClobber,PassThru,Path	
 export-clixml	Depth,Encoding,Force,InputObject,LiteralPath,NoClobber,Path	
-export-csv	Append,Delimiter,Encoding,Force,IncludeTypeInformation,LiteralPath,NoHeader,Path,QuoteFields,UseQuotes	
+export-csv	Append,Delimiter,Encoding,Force,IncludeTypeInformation,InputObject,LiteralPath,NoHeader,NoTypeInformation,Path,QuoteFields,UseQuotes	
 export-modulemember	Alias,Cmdlet,Function,Variable	
 foreach-object	ArgumentList,Begin,End,InputObject,MemberName,Process	
 format-custom	Depth,InputObject,Property	
