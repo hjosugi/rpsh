@@ -97,7 +97,7 @@ remove-variable	Confirm,Force,Name,WhatIf
 rename-item	Confirm,Force,LiteralPath,NewName,PassThru,Path,WhatIf	
 resolve-path	LiteralPath,Path	
 select-object	CaseInsensitive,ExcludeProperty,ExpandProperty,First,Index,InputObject,Last,Property,Skip,SkipIndex,SkipLast,Unique,Wait	
-select-string	CaseSensitive,LiteralPath,NotMatch,Path,Pattern,Quiet,SimpleMatch	
+select-string	AllMatches,CaseSensitive,Context,Exclude,Include,InputObject,List,LiteralPath,NoEmphasis,NotMatch,Path,Pattern,Quiet,Raw,SimpleMatch	
 set-alias	Description,Force,Name,Option,Value	
 set-content	AsByteStream,Confirm,Encoding,Force,LiteralPath,NoNewline,PassThru,Path,Value,WhatIf	
 set-executionpolicy	Confirm,ExecutionPolicy,Force,Scope,WhatIf	

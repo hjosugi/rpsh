@@ -94,6 +94,7 @@ cmdlets/read-host-noninteractive
 cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
+cmdlets/select-string-matches
 cmdlets/select-wait
 cmdlets/session-basics
 cmdlets/session-files

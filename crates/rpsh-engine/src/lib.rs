@@ -84,6 +84,7 @@ mod regex_ops;
 use regex_ops::{regex_match, regex_replace, regex_split};
 mod script_methods;
 mod script_module;
+mod select_string;
 mod session_files;
 mod sorting;
 pub mod startup;
@@ -5730,115 +5731,7 @@ impl Engine {
                 }
                 Ok(Some(outputs))
             }
-            "select-string" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let patterns: Vec<String> = match named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("pattern"))
-                {
-                    Some((_, value)) => flatten_value(value.clone())
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect(),
-                    None => positional
-                        .first()
-                        .map(|value| vec![value.to_string()])
-                        .unwrap_or_default(),
-                };
-                if patterns.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Select-String without a pattern",
-                    }
-                    .into());
-                }
-                let simple_match = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("simplematch") && ops::is_true(value)
-                });
-                let case_sensitive = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("casesensitive") && ops::is_true(value)
-                });
-                let regexes: Vec<rpsh_runtime::regex::Regex> = if simple_match {
-                    Vec::new()
-                } else {
-                    patterns
-                        .iter()
-                        .map(|pattern| {
-                            rpsh_runtime::regex::Regex::new(pattern, case_sensitive)
-                                .map_err(|feature| RuntimeError::NotImplemented { feature })
-                        })
-                        .collect::<Result<_, _>>()?
-                };
-                let mut lines: Vec<String> = Vec::new();
-                if input.is_empty() {
-                    let paths: Vec<String> = match named.iter().find(|(name, _)| {
-                        name.eq_ignore_ascii_case("path")
-                            || name.eq_ignore_ascii_case("literalpath")
-                    }) {
-                        Some((_, value)) => flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect(),
-                        None => positional
-                            .get(1)
-                            .map(|value| vec![value.to_string()])
-                            .unwrap_or_default(),
-                    };
-                    for path in paths {
-                        let files = if path.contains(['*', '?']) {
-                            expand_glob(&path)
-                        } else {
-                            vec![path]
-                        };
-                        for path in files {
-                            if let Ok(text) = std::fs::read_to_string(&path) {
-                                lines.extend(text.lines().map(ToOwned::to_owned));
-                            }
-                        }
-                    }
-                } else {
-                    for item in input {
-                        if let Value::Array(items) | Value::StringArray(items) = item {
-                            lines.extend(items.iter().map(ToString::to_string));
-                        } else {
-                            lines.push(item.to_string());
-                        }
-                    }
-                }
-                let not_match = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("notmatch") && ops::is_true(value)
-                });
-                let mut outputs = Vec::new();
-                for (index, line) in lines.iter().enumerate() {
-                    let matched = if simple_match {
-                        patterns.iter().any(|pattern| {
-                            if case_sensitive {
-                                line.contains(pattern)
-                            } else {
-                                line.to_lowercase().contains(&pattern.to_lowercase())
-                            }
-                        })
-                    } else {
-                        regexes.iter().any(|regex| regex.find(line).is_some())
-                    };
-                    if matched != not_match {
-                        outputs.push(Value::object(vec![
-                            ("Line".to_owned(), Value::String(line.clone().into())),
-                            ("LineNumber".to_owned(), Value::Int32(index as i32 + 1)),
-                        ]));
-                    }
-                }
-                let quiet = named
-                    .iter()
-                    .any(|(name, value)| name.eq_ignore_ascii_case("quiet") && ops::is_true(value));
-                if quiet {
-                    return Ok(Some(if outputs.is_empty() {
-                        Vec::new()
-                    } else {
-                        vec![Value::Bool(true)]
-                    }));
-                }
-                Ok(Some(outputs))
-            }
+            "select-string" => Ok(Some(self.select_string(arguments, input)?)),
             "get-date" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 // Ignoring a parameter would answer with another date.
@@ -7615,8 +7508,21 @@ impl Engine {
             }
             return Ok(());
         }
+        // The matches of a search are shown as they come, between one blank
+        // line before the first and one after the last of the script.
+        if select_string::is_match_info(&value) {
+            self.flush_host(out)?;
+            if !std::mem::replace(&mut self.host_text, true) {
+                self.write_host(out, format_args!("\n"))?;
+            }
+            let shown = select_string::view(&value);
+            self.write_host(out, format_args!("{shown}\n"))?;
+            return Ok(());
+        }
         if let Value::Array(items) | Value::StringArray(items) = &value
-            && items.iter().any(|v| native::error_prefix(v).is_some())
+            && items
+                .iter()
+                .any(|v| native::error_prefix(v).is_some() || select_string::is_match_info(v))
         {
             for item in items.iter().cloned() {
                 self.write_value(item, out)?;
@@ -9054,6 +8960,9 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     {
         let mut text = format_value_group(&input[..end], width);
         text.push_str(&format_value_group(&input[end..], width));
+        return text;
+    }
+    if let Some(text) = select_string::group(input) {
         return text;
     }
     if let Some(text) = help::format::group(input, width) {
