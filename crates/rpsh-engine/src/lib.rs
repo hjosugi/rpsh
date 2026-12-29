@@ -2207,17 +2207,35 @@ impl Engine {
                     }
                     .into());
                 }
-                let items: Vec<Value> = named
+                // A null object is not measured.
+                let mut items: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
                     .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
-                let mut properties: Vec<String> = named
+                items.retain(|item| !matches!(item, Value::Null | Value::AutomationNull));
+                let given: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
                     .map(|(_, value)| flatten_value(value.clone()))
                     .or_else(|| positional.first().map(|value| flatten_value(value.clone())))
-                    .map(|values| values.iter().map(ToString::to_string).collect())
                     .unwrap_or_default();
+                let mut block_property = None;
+                let mut properties: Vec<String> = given.iter().map(ToString::to_string).collect();
+                if let [Value::ScriptBlock(block)] = given.as_slice() {
+                    items = items
+                        .iter()
+                        .map(|item| calculated_property_value(self, block, item))
+                        .collect::<Result<_, _>>()?;
+                    block_property = properties.pop();
+                } else if given
+                    .iter()
+                    .any(|property| matches!(property, Value::ScriptBlock(_)))
+                {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Measure-Object with several script block properties",
+                    }
+                    .into());
+                }
                 if properties.iter().any(|name| name.contains(['*', '?'])) {
                     let mut expanded: Vec<String> = Vec::new();
                     for name in &properties {
@@ -2283,7 +2301,10 @@ impl Engine {
                     if target.is_some() && values.is_empty() {
                         continue;
                     }
-                    let property_text = target.clone().unwrap_or_default();
+                    let property_text = target
+                        .clone()
+                        .or_else(|| block_property.clone())
+                        .unwrap_or_default();
                     if text_mode {
                         let mut words = 0usize;
                         let mut lines = 0usize;
@@ -2453,10 +2474,11 @@ impl Engine {
                     }
                     .into());
                 }
-                let items: Vec<Value> = named
+                let mut items: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
                     .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
+                items.retain(|item| !matches!(item, Value::Null | Value::AutomationNull));
                 let properties: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
@@ -3218,10 +3240,19 @@ impl Engine {
                     }
                     return Ok(Some(vec![Value::object(Vec::new())]));
                 }
-                let arguments = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("argumentlist"))
-                    .map(|(_, value)| flatten_value(value.clone()))
+                // `New-Object Version 1,2` passes the arguments by position.
+                let by_position = positional.get(usize::from(
+                    function_drive::option(&named, &["typename"]).is_none(),
+                ));
+                if positional.len() > 2 {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-Object with more positional arguments",
+                    }
+                    .into());
+                }
+                let arguments = function_drive::option(&named, &["argumentlist"])
+                    .or(by_position)
+                    .map(|value| flatten_value(value.clone()))
                     .unwrap_or_default();
                 let constructor_failed = || RuntimeError::NotImplemented {
                     feature: "New-Object with this constructor",

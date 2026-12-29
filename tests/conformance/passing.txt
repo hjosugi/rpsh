@@ -76,6 +76,7 @@ cmdlets/json-enumerate
 cmdlets/json-pretty
 cmdlets/locations
 cmdlets/measure-command
+cmdlets/measure-nulls
 cmdlets/measure-object
 cmdlets/measure-options
 cmdlets/named-paths
