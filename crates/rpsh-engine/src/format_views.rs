@@ -7,19 +7,21 @@ use std::cell::Cell;
 use rpsh_runtime::{PsString, RuntimeError, ScriptBlock, Value};
 
 use super::{
-    Engine, EngineError, ScriptException, calculated_property_value, errors, format_hex,
-    format_value_group, format_wide, hidden_type, is_hidden, member, visible_entries,
+    Engine, EngineError, ScriptException, calculated_property_value, errors, format_custom,
+    format_hex, format_value_group, format_wide, hidden_type, is_hidden, member, visible_entries,
 };
 
 const SESSION: &str = "__FormatSession";
 const ENTRY: &str = "Microsoft.PowerShell.Commands.Internal.Format.FormatEntryData";
 /// `$FormatEnumerationLimit` at its default.
 const ENUMERATION_LIMIT: usize = 4;
+const HOST_WIDTH: usize = 79;
 
 #[derive(Clone, Copy, PartialEq)]
 enum View {
     Hex,
     Wide(i64),
+    Custom(i64),
 }
 
 fn entry_field<'a>(value: &'a Value, name: &str) -> Option<&'a Value> {
@@ -40,6 +42,9 @@ fn view(value: &Value) -> Option<View> {
                 Value::Int64(session) => *session,
                 _ => return None,
             };
+            if entry_field(value, format_custom::LINES).is_some() {
+                return Some(View::Custom(session));
+            }
             entry_field(value, format_wide::CELL).map(|_| View::Wide(session))
         }
         _ => None,
@@ -65,9 +70,32 @@ pub(super) fn group(input: &[Value], width: usize) -> Option<String> {
     text.push_str(&match kind {
         View::Hex => format_hex::render(&input[start..end], width),
         View::Wide(_) => format_wide::render(&input[start..end], width)?,
+        View::Custom(_) => format_custom::render(&input[start..end], custom_width(width)),
     });
     text.push_str(&format_value_group(&input[end..], width));
     Some(text)
+}
+
+thread_local! {
+    static WIDTH_GIVEN: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs `draw`, telling it whether the user chose the width.
+pub(super) fn sized<T>(given: bool, draw: impl FnOnce() -> T) -> T {
+    let before = WIDTH_GIVEN.replace(given);
+    let out = draw();
+    WIDTH_GIVEN.set(before);
+    out
+}
+
+/// The custom view wraps at the console's width and at `-Width`, not at the
+/// width that text output has by default.
+fn custom_width(width: usize) -> usize {
+    if width == HOST_WIDTH || WIDTH_GIVEN.get() {
+        width
+    } else {
+        usize::MAX
+    }
 }
 
 /// Tells the output of one `Format-*` call from the next.

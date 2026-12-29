@@ -1230,14 +1230,14 @@ Export-PSSession	FullyQualifiedModule	Microsoft.PowerShell.Commands.ModuleSpecif
 Export-PSSession	Module	System.String[]	*	PSSnapin	linux-x64	todo
 Export-PSSession	OutputModule	System.String	*	PSPath,ModuleName	linux-x64	todo
 Export-PSSession	Session	System.Management.Automation.Runspaces.PSSession	*		linux-x64	todo
-Format-Custom	Depth	System.Int32	*		linux-x64	todo
+Format-Custom	Depth	System.Int32	*		linux-x64	partial
 Format-Custom	DisplayError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	ExcludeProperty	System.String[]	*		linux-x64	todo
 Format-Custom	Expand	System.String	*		linux-x64	todo
 Format-Custom	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	GroupBy	System.Object	*		linux-x64	todo
-Format-Custom	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Format-Custom	Property	System.Object[]	*		linux-x64	todo
+Format-Custom	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+Format-Custom	Property	System.Object[]	*		linux-x64	partial
 Format-Custom	ShowError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	View	System.String	*		linux-x64	todo
 Format-Hex	Count	System.Int64	*		linux-x64	partial

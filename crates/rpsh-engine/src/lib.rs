@@ -31,6 +31,7 @@ mod errors;
 mod execution_policy;
 mod expression;
 mod fs_paths;
+mod format_custom;
 mod format_hex;
 mod format_views;
 mod format_wide;
@@ -2924,6 +2925,7 @@ impl Engine {
                 .test_connection(arguments, input, pipeline.is_some())
                 .map(Some),
             "format-hex" => self.format_hex(arguments, pipeline).map(Some),
+            "format-custom" => self.format_custom(arguments, pipeline).map(Some),
             "convertto-clixml" => self.convert_to_clixml(arguments, pipeline).map(Some),
             "convertfrom-clixml" => self.convert_from_clixml(arguments, pipeline).map(Some),
             "export-clixml" => self.export_clixml(arguments, pipeline).map(Some),
@@ -4249,7 +4251,9 @@ impl Engine {
                     }
                     .into());
                 }
-                let mut text = format_out_string(&items, width as usize);
+                let given = function_drive::option(&named, &["Width"]).is_some();
+                let mut text =
+                    format_views::sized(given, || format_out_string(&items, width as usize));
                 if no_newline {
                     text.retain(|ch| ch != '\n' && ch != '\r');
                 }
@@ -6364,7 +6368,11 @@ impl Engine {
                 } else {
                     input.to_vec()
                 };
-                let text = format_out_string(&items, width as usize);
+                let given = !positional.is_empty()
+                    || named
+                        .iter()
+                        .any(|(name, _)| name.eq_ignore_ascii_case("width"));
+                let text = format_views::sized(given, || format_out_string(&items, width as usize));
                 let mut lines: Vec<String> = text.split('\n').map(ToOwned::to_owned).collect();
                 if text.ends_with('\n') {
                     lines.pop();
@@ -6390,7 +6398,10 @@ impl Engine {
                     }
                     .into());
                 }
-                let text = format_out_string(input, width as usize);
+                let given = named
+                    .iter()
+                    .any(|(name, _)| name.eq_ignore_ascii_case("width"));
+                let text = format_views::sized(given, || format_out_string(input, width as usize));
                 let stream = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("stream") && ops::is_true(value)
                 });
@@ -9262,6 +9273,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Rename-ItemProperty",
     "Convert-Path",
     "Format-Hex",
+    "Format-Custom",
     "ConvertTo-CliXml",
     "ConvertFrom-CliXml",
     "Export-Clixml",

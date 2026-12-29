@@ -11,6 +11,31 @@ pub struct Column {
     pub right: bool,
 }
 
+/// Word wrap as the custom view does it: a word's trailing space counts
+/// towards the line, and a word longer than a line is split where it starts.
+pub fn wrap_spaced(text: &str, width: usize) -> Vec<String> {
+    let width = width.max(1);
+    let mut lines = vec![String::new()];
+    let mut used = 0;
+    for piece in text.split_inclusive(' ') {
+        let length = cells(piece);
+        if used + length > width && length <= width && used > 0 {
+            lines.push(String::new());
+            used = 0;
+        }
+        for ch in piece.chars() {
+            let size = cell_width(ch);
+            if used + size > width && used > 0 {
+                lines.push(String::new());
+                used = 0;
+            }
+            lines.last_mut().expect("a line").push(ch);
+            used += size;
+        }
+    }
+    lines
+}
+
 /// Wrap `text` at word boundaries; a word longer than a line starts on the
 /// current line and is split.
 pub fn wrap(text: &str, width: usize) -> Vec<String> {
