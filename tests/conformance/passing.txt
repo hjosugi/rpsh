@@ -41,6 +41,7 @@ cmdlets/files
 cmdlets/format-custom
 cmdlets/format-hex
 cmdlets/format-list-table
+cmdlets/format-many
 cmdlets/format-mixed-stream
 cmdlets/format-table
 cmdlets/format-wide

@@ -1,0 +1,38 @@
+rpsh-golden-v2
+exit=0
+
+n          : 1
+longername : x
+
+n          : 2
+longername : x
+
+
+a : 1
+
+bb : 2
+a  : 3
+
+63 14
+
+x num
+- ---
+2   1
+4   2
+
+
+doubled : 2
+again   : 1
+
+doubled : 4
+again   : 2
+
+1
+2
+
+a : 1
+
+12
+1
+2
+

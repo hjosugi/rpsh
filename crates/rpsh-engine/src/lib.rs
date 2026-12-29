@@ -5543,23 +5543,23 @@ impl Engine {
             "format-table" => {
                 let (positional, named) =
                     self.evaluate_arguments_matching(arguments, format_switches)?;
+                let input = format_input(input, &named)?;
                 let property = expand_property_value(
-                    input,
-                    named
-                        .iter()
-                        .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                        .map(|(_, value)| value.clone())
+                    &input,
+                    function_drive::option(&named, &["property"])
+                        .cloned()
                         .or_else(|| positional.first().cloned()),
                 );
+                let (input, property) = self.calculated_columns(&input, property)?;
                 let hide_headers = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("hidetableheaders") && ops::is_true(value)
                 });
                 let auto_size = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("autosize") && ops::is_true(value)
                 });
-                script_module::check_default_view(input, property.is_none())?;
+                script_module::check_default_view(&input, property.is_none())?;
                 Ok(Some(mark_format(
-                    input,
+                    &input,
                     "Table",
                     property,
                     hide_headers,
@@ -5569,16 +5569,16 @@ impl Engine {
             "format-list" => {
                 let (positional, named) =
                     self.evaluate_arguments_matching(arguments, format_switches)?;
+                let input = format_input(input, &named)?;
                 let property = expand_property_value(
-                    input,
-                    named
-                        .iter()
-                        .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                        .map(|(_, value)| value.clone())
+                    &input,
+                    function_drive::option(&named, &["property"])
+                        .cloned()
                         .or_else(|| positional.first().cloned()),
                 );
-                script_module::check_default_view(input, property.is_none())?;
-                Ok(Some(mark_format(input, "List", property, false, false)))
+                let (input, property) = self.calculated_columns(&input, property)?;
+                script_module::check_default_view(&input, property.is_none())?;
+                Ok(Some(mark_format(&input, "List", property, false, false)))
             }
             "compare-object" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -6498,6 +6498,10 @@ impl Engine {
             }
             "out-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
+                let given_input = function_drive::option(&named, &["inputobject"])
+                    .filter(|_| input.is_empty())
+                    .map(|value| flatten_value(value.clone()));
+                let input = given_input.as_deref().unwrap_or(input);
                 for value in input {
                     events::check_view(value)?;
                 }
@@ -6516,7 +6520,16 @@ impl Engine {
                 let given = named
                     .iter()
                     .any(|(name, _)| name.eq_ignore_ascii_case("width"));
-                let text = format_views::sized(given, || format_out_string(input, width as usize));
+                let mut text =
+                    format_views::sized(given, || format_out_string(input, width as usize));
+                if function_drive::option(&named, &["nonewline"]).is_some_and(ops::is_true) {
+                    // Strings keep their own line breaks; views lose theirs.
+                    text = if input.iter().all(|value| !matches!(value, Value::Object(_))) {
+                        input.iter().map(ToString::to_string).collect()
+                    } else {
+                        text.replace('\n', "")
+                    };
+                }
                 let stream = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("stream") && ops::is_true(value)
                 });
@@ -6977,8 +6990,15 @@ impl Engine {
                                 {
                                     continue;
                                 }
-                                if let Some((key, block)) = calculated_property(name) {
-                                    let value = calculated_property_value(self, &block, &item)?;
+                                if let Some((key, expression)) = calculated_property(name) {
+                                    let value = match expression {
+                                        Expression::Block(block) => {
+                                            calculated_property_value(self, &block, &item)?
+                                        }
+                                        Expression::Property(name) => {
+                                            member(&item, &name).unwrap_or(Value::Null)
+                                        }
+                                    };
                                     entries.push((key, value));
                                 } else {
                                     let key = name.to_string();
@@ -8641,6 +8661,9 @@ fn mark_format(
     hide_headers: bool,
     auto_size: bool,
 ) -> Vec<Value> {
+    // The output of one format cmdlet is one view, apart from the next one's.
+    static SESSIONS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+    let session = SESSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     input
         .iter()
         // A module object is formatted through its properties.
@@ -8662,6 +8685,8 @@ fn mark_format(
                     }
                 }
                 entries.push(("__Format".to_owned(), Value::String(kind.into())));
+                entries.retain(|(key, _)| key != VIEW_SESSION);
+                entries.push((VIEW_SESSION.to_owned(), Value::Int64(session)));
                 if properties.is_some()
                     && (script_module::is_module(item) || events::view_type(item).is_some())
                 {
@@ -8718,7 +8743,13 @@ fn expand_property_value(input: &[Value], property: Option<Value>) -> Option<Val
     }
 }
 
-fn calculated_property(value: &Value) -> Option<(String, rpsh_runtime::ScriptBlock)> {
+/// The `Expression` of a calculated property.
+enum Expression {
+    Block(rpsh_runtime::ScriptBlock),
+    Property(String),
+}
+
+fn calculated_property(value: &Value) -> Option<(String, Expression)> {
     let Value::Object(entries) = value else {
         return None;
     };
@@ -8729,11 +8760,13 @@ fn calculated_property(value: &Value) -> Option<(String, rpsh_runtime::ScriptBlo
             .find(|(key, _)| names.iter().any(|name| key.eq_ignore_ascii_case(name)))
             .map(|(_, value)| value)
     };
-    let name = field(&["Name", "n"])?.to_string();
-    let Value::ScriptBlock(block) = field(&["Expression", "e"])? else {
-        return None;
+    let name = field(&["Name", "n", "Label", "l"])?.to_string();
+    let expression = match field(&["Expression", "e"])? {
+        Value::ScriptBlock(block) => Expression::Block(block.clone()),
+        Value::String(property) => Expression::Property(property.to_string_lossy()),
+        _ => return None,
     };
-    Some((name, block.clone()))
+    Some((name, expression))
 }
 
 fn calculated_property_value(
@@ -8754,6 +8787,77 @@ fn calculated_property_value(
         1 => outputs.into_iter().next().unwrap(),
         _ => Value::array(outputs),
     })
+}
+
+impl Engine {
+    /// Replaces each object by its columns when a format cmdlet is given a
+    /// calculated property. Plain names are returned as they were.
+    fn calculated_columns(
+        &mut self,
+        input: &[Value],
+        property: Option<Value>,
+    ) -> Result<(Vec<Value>, Option<Value>), EngineError> {
+        let specs = property.clone().map(flatten_value).unwrap_or_default();
+        if !specs
+            .iter()
+            .any(|spec| matches!(spec, Value::Object(_) | Value::ScriptBlock(_)))
+        {
+            return Ok((input.to_vec(), property));
+        }
+        let refuse = || -> EngineError {
+            RuntimeError::NotImplemented {
+                feature: "this calculated format property",
+            }
+            .into()
+        };
+        let mut columns: Vec<(String, Expression)> = Vec::with_capacity(specs.len());
+        for spec in &specs {
+            let column = match spec {
+                Value::String(name) => {
+                    let name = name.to_string_lossy();
+                    (name.clone(), Expression::Property(name))
+                }
+                Value::Object(entries) => {
+                    // Width, alignment and format strings are not applied.
+                    let only_name_and_expression = entries.entries().iter().all(|(key, _)| {
+                        key.starts_with("__")
+                            || ["name", "n", "label", "l", "expression", "e"]
+                                .iter()
+                                .any(|known| key.eq_ignore_ascii_case(known))
+                    });
+                    if !only_name_and_expression {
+                        return Err(refuse());
+                    }
+                    calculated_property(spec).ok_or_else(refuse)?
+                }
+                _ => return Err(refuse()),
+            };
+            if columns
+                .iter()
+                .any(|(name, _)| name.eq_ignore_ascii_case(&column.0))
+            {
+                return Err(refuse());
+            }
+            columns.push(column);
+        }
+        let mut rows = Vec::with_capacity(input.len());
+        for item in input {
+            let mut entries = Vec::with_capacity(columns.len());
+            for (name, expression) in &columns {
+                let value = match expression {
+                    Expression::Block(block) => calculated_property_value(self, block, item)?,
+                    Expression::Property(property) => member(item, property).unwrap_or(Value::Null),
+                };
+                entries.push((name.clone(), value));
+            }
+            rows.push(Value::object(entries));
+        }
+        let names = columns
+            .into_iter()
+            .map(|(name, _)| Value::String(name.into()))
+            .collect();
+        Ok((rows, Some(Value::array(names))))
+    }
 }
 
 /// The switches of `Format-Table` and `Format-List`, which take no value.
@@ -8928,10 +9032,83 @@ fn format_out_string(input: &[Value], width: usize) -> String {
     text
 }
 
+/// One object of a list view: its `name : value` lines and a blank one.
+fn list_entry(entries: &[(String, Value)], selected: &[String], text: &mut String) {
+    let visible = visible_entries(entries);
+    let rows: Vec<(String, String)> = if selected.is_empty() {
+        visible
+            .iter()
+            .map(|(name, value)| ((*name).clone(), dictionary_view::display_text(value)))
+            .collect()
+    } else {
+        selected
+            .iter()
+            .map(|name| {
+                let value = visible
+                    .iter()
+                    .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                    .map_or_else(String::new, |(_, value)| {
+                        dictionary_view::display_text(value)
+                    });
+                (name.clone(), value)
+            })
+            .collect()
+    };
+    let width = rows
+        .iter()
+        .map(|(name, _)| name.chars().count())
+        .max()
+        .unwrap_or(0);
+    for (name, value) in &rows {
+        text.push_str(&format!("{name:<width$} : {value}\n"));
+    }
+    text.push('\n');
+}
+
+/// The pipeline, or else the one object given to `-InputObject`.
+fn format_input(input: &[Value], named: &[(String, Value)]) -> Result<Vec<Value>, EngineError> {
+    match function_drive::option(named, &["inputobject"]) {
+        Some(value) if input.is_empty() => {
+            if value.sequence().is_some() {
+                return Err(RuntimeError::NotImplemented {
+                    feature: "formatting a collection given to -InputObject",
+                }
+                .into());
+            }
+            Ok(vec![value.clone()])
+        }
+        _ => Ok(input.to_vec()),
+    }
+}
+
+const VIEW_SESSION: &str = "__ViewSession";
+
+fn view_session(value: &Value) -> Option<i64> {
+    let Value::Object(entries) = value else {
+        return None;
+    };
+    entries
+        .entries()
+        .iter()
+        .find_map(|(key, value)| match value {
+            Value::Int64(session) if key == VIEW_SESSION => Some(*session),
+            _ => None,
+        })
+}
+
 fn format_value_group(input: &[Value], width: usize) -> String {
     let Some(first) = input.first() else {
         return String::new();
     };
+    let session = view_session(first);
+    if let Some(end) = input
+        .iter()
+        .position(|value| view_session(value) != session)
+    {
+        let mut text = format_value_group(&input[..end], width);
+        text.push_str(&format_value_group(&input[end..], width));
+        return text;
+    }
     if let Some(text) = help::format::group(input, width) {
         return text;
     }
@@ -8970,36 +9147,14 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     let visible = visible_entries(&entries);
     if !force_table && (force_list || visible.len() > 4) {
         let selected = format_table_properties(first);
-        let rows: Vec<(String, String)> = if force_list && !selected.is_empty() {
-            selected
-                .into_iter()
-                .map(|name| {
-                    let value = visible
-                        .iter()
-                        .find(|(key, _)| key.eq_ignore_ascii_case(&name))
-                        .map_or_else(String::new, |(_, value)| {
-                            dictionary_view::display_text(value)
-                        });
-                    (name, value)
-                })
-                .collect()
-        } else {
-            visible
-                .iter()
-                .map(|(name, value)| ((*name).clone(), dictionary_view::display_text(value)))
-                .collect()
-        };
-        let width = rows
-            .iter()
-            .map(|(name, _)| name.chars().count())
-            .max()
-            .unwrap_or(0);
+        let selected: &[String] = if force_list { &selected } else { &[] };
         let mut text = String::from("\n");
-        for (name, value) in &rows {
-            text.push_str(&format!("{:<width$} : {}", name, value, width = width));
-            text.push('\n');
+        for item in input {
+            match item {
+                Value::Object(entries) => list_entry(&entries.entries(), selected, &mut text),
+                other => text.push_str(&format!("{other}\n")),
+            }
         }
-        text.push('\n');
         return text;
     }
     let selected = format_table_properties(first);

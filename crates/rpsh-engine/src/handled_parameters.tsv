@@ -26,8 +26,8 @@ export-modulemember	Alias,Cmdlet,Function,Variable
 foreach-object	ArgumentList,Begin,End,MemberName,Process	
 format-custom	Depth,InputObject,Property	
 format-hex	Count,Encoding,InputObject,LiteralPath,Offset,Path	
-format-list	Force,Property	
-format-table	AutoSize,Force,HideTableHeaders,Property	
+format-list	Force,InputObject,Property	
+format-table	AutoSize,Force,HideTableHeaders,InputObject,Property	
 format-wide	AutoSize,Column,InputObject,Property	
 get-alias	Definition,Exclude,Name,Scope	
 get-childitem	Attributes,Depth,Directory,Exclude,File,Filter,Force,Hidden,Include,LiteralPath,Name,Path,ReadOnly,Recurse	
@@ -82,7 +82,7 @@ out-default
 out-file	Append,Confirm,Encoding,FilePath,Force,InputObject,LiteralPath,NoClobber,NoNewline,WhatIf,Width	lp,nooverwrite,path,pspath
 out-host		
 out-null	InputObject	
-out-string	Stream,Width	
+out-string	InputObject,NoNewline,Stream,Width	
 pop-location		
 push-location	LiteralPath,Path	
 read-host	AsSecureString,MaskInput,Prompt	
