@@ -293,6 +293,30 @@ fn first_difference(ours: &[u8], theirs: &[u8]) -> usize {
         .unwrap_or_else(|| ours.len().min(theirs.len()))
 }
 
+/// The first line on which two outputs disagree, quoted for both sides.
+fn differing_line(ours: &[u8], theirs: &[u8]) -> Option<String> {
+    if ours == theirs {
+        return None;
+    }
+    let lines = |bytes: &[u8]| -> Vec<String> {
+        String::from_utf8_lossy(bytes)
+            .split('\n')
+            .map(|line| line.chars().take(200).collect())
+            .collect()
+    };
+    let (ours, theirs) = (lines(ours), lines(theirs));
+    let at = (0..ours.len().max(theirs.len())).find(|&at| ours.get(at) != theirs.get(at))?;
+    let show = |line: Option<&String>| {
+        line.map_or_else(|| "<no line>".to_owned(), |line| format!("{line:?}"))
+    };
+    Some(format!(
+        "\n  line {}\n  rpsh: {}\n  pwsh: {}",
+        at + 1,
+        show(ours.get(at)),
+        show(theirs.get(at))
+    ))
+}
+
 fn check(root: &Path, mut args: Args) -> Result<bool, String> {
     let bless = args.flag("--bless");
     let filter = args.value("--filter")?;
@@ -347,7 +371,13 @@ fn check(root: &Path, mut args: Args) -> Result<bool, String> {
                 passing.insert(case.id.clone());
             }
             Verdict::NotImplemented(feature) => *missing.entry(feature).or_default() += 1,
-            Verdict::Mismatch(why) => mismatches.push(format!("{}: {why}", case.id)),
+            Verdict::Mismatch(why) => {
+                // CI may be the only place a platform difference shows up.
+                let detail = differing_line(&run.stdout, &reference.stdout)
+                    .or_else(|| differing_line(&run.stderr, reference.stderr.as_deref()?))
+                    .unwrap_or_default();
+                mismatches.push(format!("{}: {why}{detail}", case.id));
+            }
         }
     }
 
