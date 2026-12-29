@@ -1,0 +1,6 @@
+rpsh-golden-v2
+exit=0
+System.DateTime System.Guid System.Single System.Collections.Hashtable System.Collections.Specialized.OrderedDictionary System.Management.Automation.PSObject System.Management.Automation.SwitchParameter System.Xml.XmlDocument System.Text.RegularExpressions.Regex System.Management.Automation.PSReference
+True
+True
+True

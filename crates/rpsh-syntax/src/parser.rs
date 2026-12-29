@@ -739,6 +739,8 @@ impl Parser<'_> {
         let Token { kind, .. } = self.peek().clone();
         let identifier = match kind {
             TokenKind::Identifier(identifier) | TokenKind::Bareword(identifier) => identifier,
+            // `[switch]` is a type that is also a keyword.
+            TokenKind::Switch => "switch".to_owned(),
             _ => return self.refuse("type literals, casts and indexing"),
         };
         let mut name = identifier;

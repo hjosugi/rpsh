@@ -225,6 +225,7 @@ lang/switch
 lang/switch-param
 lang/ternary
 lang/try-catch
+lang/type-accelerators
 lang/type-conversion
 lang/type-ops
 lang/uncaught-throw

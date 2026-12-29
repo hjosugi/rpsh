@@ -10849,9 +10849,23 @@ fn type_full_name(name: &str) -> String {
         }
         "stringcomparison" => globalization::COMPARISON_TYPE.to_owned(),
         "pscustomobject" => "System.Management.Automation.PSCustomObject".to_owned(),
-        _ => name.to_owned(),
+        _ => accelerated(name).unwrap_or(name).to_owned(),
     }
 }
+
+/// The type a PowerShell accelerator stands for, or a full name it gives, in
+/// .NET's spelling.
+fn accelerated(name: &str) -> Option<&'static str> {
+    include_str!("../../../inventory/type-accelerators.tsv")
+        .lines()
+        .skip(1)
+        .find_map(|line| {
+            let mut columns = line.split('\t');
+            let (short, full) = (columns.next()?, columns.next()?);
+            (short.eq_ignore_ascii_case(name) || full.eq_ignore_ascii_case(name)).then_some(full)
+        })
+}
+
 fn normalize_type(type_name: &str) -> String {
     let lower = type_name.to_ascii_lowercase();
     lower
