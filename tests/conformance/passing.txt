@@ -9,6 +9,7 @@ cmdlets/command-syntax
 cmdlets/compare-object
 cmdlets/content
 cmdlets/content-options
+cmdlets/convert-path
 cmdlets/convertfrom-stringdata
 cmdlets/convertto-html
 cmdlets/copy-glob
@@ -40,6 +41,7 @@ cmdlets/help-topics
 cmdlets/help-topics-fr
 cmdlets/hidden
 cmdlets/import-powershelldatafile
+cmdlets/item-property-changes
 cmdlets/item-props
 cmdlets/json
 cmdlets/json-pretty

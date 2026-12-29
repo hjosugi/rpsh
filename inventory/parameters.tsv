@@ -523,12 +523,12 @@ Clear-Item	Path	System.String[]	Path		linux-x64	todo
 Clear-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Clear-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Clear-ItemProperty	Filter	System.String	*		linux-x64	todo
-Clear-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Clear-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Clear-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Clear-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Clear-ItemProperty	Name	System.String	*		linux-x64	todo
+Clear-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Clear-ItemProperty	Name	System.String	*		linux-x64	partial
 Clear-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Clear-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Clear-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 Convert-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Convert-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
 Convert-Path	Path	System.String[]	Path		linux-x64	partial
@@ -546,15 +546,15 @@ Copy-Item	Path	System.String[]	Path		linux-x64	todo
 Copy-Item	Recurse	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Copy-Item	ToSession	System.Management.Automation.Runspaces.PSSession	*		linux-x64	todo
 Copy-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
-Copy-ItemProperty	Destination	System.String	*		linux-x64	todo
+Copy-ItemProperty	Destination	System.String	*		linux-x64	partial
 Copy-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Copy-ItemProperty	Filter	System.String	*		linux-x64	todo
-Copy-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Copy-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Copy-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Copy-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Copy-ItemProperty	Name	System.String	*	PSProperty	linux-x64	todo
-Copy-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Copy-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Copy-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Copy-ItemProperty	Name	System.String	*	PSProperty	linux-x64	partial
+Copy-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Copy-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 Debug-Process	Id	System.Int32[]	Id	PID,ProcessId	linux-x64	todo
 Debug-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	todo
 Debug-Process	Name	System.String[]	Name	ProcessName	linux-x64	todo
@@ -652,15 +652,15 @@ Move-Item	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
 Move-Item	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Move-Item	Path	System.String[]	Path		linux-x64	todo
 Move-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
-Move-ItemProperty	Destination	System.String	*		linux-x64	todo
+Move-ItemProperty	Destination	System.String	*		linux-x64	partial
 Move-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Move-ItemProperty	Filter	System.String	*		linux-x64	todo
-Move-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Move-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Move-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Move-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Move-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	todo
-Move-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Move-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Move-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Move-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	partial
+Move-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Move-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 New-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 New-Item	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 New-Item	ItemType	System.String	*	Type	linux-x64	todo
@@ -670,13 +670,13 @@ New-Item	Value	System.Object	*	Target	linux-x64	todo
 New-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 New-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 New-ItemProperty	Filter	System.String	*		linux-x64	todo
-New-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+New-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 New-ItemProperty	Include	System.String[]	*		linux-x64	todo
-New-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-New-ItemProperty	Name	System.String	*	PSProperty	linux-x64	todo
-New-ItemProperty	Path	System.String[]	Path		linux-x64	todo
-New-ItemProperty	PropertyType	System.String	*	Type	linux-x64	todo
-New-ItemProperty	Value	System.Object	*		linux-x64	todo
+New-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+New-ItemProperty	Name	System.String	*	PSProperty	linux-x64	partial
+New-ItemProperty	Path	System.String[]	Path		linux-x64	partial
+New-ItemProperty	PropertyType	System.String	*	Type	linux-x64	partial
+New-ItemProperty	Value	System.Object	*		linux-x64	partial
 New-PSDrive	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 New-PSDrive	Description	System.String	*		linux-x64	todo
 New-PSDrive	Name	System.String	*		linux-x64	todo
@@ -700,11 +700,11 @@ Remove-Item	Recurse	System.Management.Automation.SwitchParameter	*		linux-x64	to
 Remove-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Remove-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Remove-ItemProperty	Filter	System.String	*		linux-x64	todo
-Remove-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Remove-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Remove-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Remove-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Remove-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	todo
-Remove-ItemProperty	Path	System.String[]	Path		linux-x64	todo
+Remove-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Remove-ItemProperty	Name	System.String[]	*	PSProperty	linux-x64	partial
+Remove-ItemProperty	Path	System.String[]	Path		linux-x64	partial
 Remove-PSDrive	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Remove-PSDrive	LiteralName	System.String[]	LiteralName		linux-x64	todo
 Remove-PSDrive	Name	System.String[]	Name		linux-x64	todo
@@ -719,13 +719,13 @@ Rename-Item	Path	System.String	ByPath		linux-x64	todo
 Rename-ItemProperty	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Rename-ItemProperty	Exclude	System.String[]	*		linux-x64	todo
 Rename-ItemProperty	Filter	System.String	*		linux-x64	todo
-Rename-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Rename-ItemProperty	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Rename-ItemProperty	Include	System.String[]	*		linux-x64	todo
-Rename-ItemProperty	LiteralPath	System.String	LiteralPath	PSPath,LP	linux-x64	todo
-Rename-ItemProperty	Name	System.String	*	PSProperty	linux-x64	todo
-Rename-ItemProperty	NewName	System.String	*		linux-x64	todo
-Rename-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Rename-ItemProperty	Path	System.String	Path		linux-x64	todo
+Rename-ItemProperty	LiteralPath	System.String	LiteralPath	PSPath,LP	linux-x64	partial
+Rename-ItemProperty	Name	System.String	*	PSProperty	linux-x64	partial
+Rename-ItemProperty	NewName	System.String	*		linux-x64	partial
+Rename-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Rename-ItemProperty	Path	System.String	Path		linux-x64	partial
 Resolve-Path	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Resolve-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Resolve-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo

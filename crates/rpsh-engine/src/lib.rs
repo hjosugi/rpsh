@@ -37,6 +37,8 @@ mod input;
 mod invocation;
 mod invoke_context;
 mod item_property;
+mod item_property_changes;
+use item_property_changes::Change;
 mod metadata;
 mod method_error;
 mod native;
@@ -2869,6 +2871,24 @@ impl Engine {
             "write-progress" => self.write_progress(arguments).map(Some),
             "convert-path" => self
                 .convert_path(arguments, input, pipeline.is_some())
+                .map(Some),
+            "new-itemproperty" => self
+                .change_item_property(Change::New, arguments, pipeline.is_some())
+                .map(Some),
+            "remove-itemproperty" => self
+                .change_item_property(Change::Remove, arguments, pipeline.is_some())
+                .map(Some),
+            "clear-itemproperty" => self
+                .change_item_property(Change::Clear, arguments, pipeline.is_some())
+                .map(Some),
+            "copy-itemproperty" => self
+                .change_item_property(Change::Copy, arguments, pipeline.is_some())
+                .map(Some),
+            "move-itemproperty" => self
+                .change_item_property(Change::Move, arguments, pipeline.is_some())
+                .map(Some),
+            "rename-itemproperty" => self
+                .change_item_property(Change::Rename, arguments, pipeline.is_some())
                 .map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -9148,6 +9168,12 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "New-ItemProperty",
+    "Remove-ItemProperty",
+    "Clear-ItemProperty",
+    "Copy-ItemProperty",
+    "Move-ItemProperty",
+    "Rename-ItemProperty",
     "Convert-Path",
     "Export-Alias",
     "ForEach-Object",

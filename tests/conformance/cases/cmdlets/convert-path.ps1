@@ -70,6 +70,9 @@ show $e.TargetObject
 Convert-Path a.txt, gone, sub -ErrorAction SilentlyContinue | ForEach-Object { show $_ }
 Convert-Path 'gone/*' -ErrorAction SilentlyContinue
 show $Error[0].TargetObject
+Convert-Path -LiteralPath '*.zz' -ErrorAction SilentlyContinue
+"$($Error[0])"
+$Error[0].TargetObject
 Convert-Path 'Nope:\x' -ErrorAction SilentlyContinue
 $Error[0].FullyQualifiedErrorId
 "$($Error[0].CategoryInfo)"

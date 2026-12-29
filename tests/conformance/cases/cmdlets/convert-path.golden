@@ -64,6 +64,8 @@ ROOT/gone
 ROOT/a.txt
 ROOT/sub
 ROOT/gone
+Cannot find path '*.zz' because it does not exist.
+*.zz
 DriveNotFound,Microsoft.PowerShell.Commands.ConvertPathCommand
 ObjectNotFound: (Nope:String) [Convert-Path], DriveNotFoundException
 Cannot find drive. A drive with the name 'Nope' does not exist.

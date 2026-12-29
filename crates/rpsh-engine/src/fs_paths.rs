@@ -126,10 +126,8 @@ pub(super) fn provider_path(command: (&str, &str), input: &str) -> Result<String
         && !drive.contains('/')
     {
         if drive.eq_ignore_ascii_case("Temp") {
-            let root = std::env::temp_dir();
-            let Some(root) = root.to_str() else {
-                return Err(refuse("a temporary directory that is not UTF-8"));
-            };
+            // Path.GetTempPath: TMPDIR, or /tmp.
+            let root = std::env::var("TMPDIR").unwrap_or_else(|_| "/tmp".into());
             let root = root.trim_end_matches('/');
             path = normalize(&format!("{root}/{}", rest.trim_start_matches('/')));
             // The drive root keeps its separator.
@@ -325,7 +323,15 @@ pub(super) fn resolve(
     force: bool,
 ) -> Result<Vec<String>, EngineError> {
     let full = provider_path(command, input)?;
-    if literal || !(has_wildcard(&full) || full.contains('`')) {
+    if literal {
+        // A missing literal path is reported as it was written.
+        return if exists(&full) {
+            Ok(vec![full])
+        } else {
+            Err(path_not_found(command, input))
+        };
+    }
+    if !has_wildcard(&full) && !full.contains('`') {
         return if exists(&full) {
             Ok(vec![full])
         } else {
