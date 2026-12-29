@@ -135,6 +135,11 @@ impl Engine {
                 ));
             }
         }
+        if out.is_empty() {
+            // pwsh's formatter still flushes an empty run, which shows as
+            // one blank line.
+            out.push(Value::String("".into()));
+        }
         Ok(out)
     }
 }

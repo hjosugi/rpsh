@@ -18,3 +18,30 @@ ab
 visible
 2
 1|2
+--- out-string stream
+a|b
+2
+a`nb|c
+1
+2
+0
+6
+--- write-error parameters
+InvalidData: (42:Int32) [Write-Error], WriteErrorException
+myid,write-output.ps1
+42
+InvalidData
+42
+Int32
+Write-Error
+WriteErrorException
+NotSpecified: (:) [Write-Error], WriteErrorException
+Microsoft.PowerShell.Commands.WriteErrorException,write-output.ps1
+--- write-information tags
+InformationRecord
+msg
+t1,t2
+String
+2
+0
+bare

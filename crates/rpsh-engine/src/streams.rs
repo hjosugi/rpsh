@@ -118,7 +118,7 @@ struct Bound {
     data: Option<Value>,
     separator: Option<String>,
     no_newline: bool,
-    tags: bool,
+    tags: Option<Vec<Value>>,
     verbose: Option<bool>,
     debug: Option<bool>,
     warning_action: Option<Value>,
@@ -210,9 +210,6 @@ impl Engine {
             match route {
                 Some(Route::Discard) => {}
                 Some(Route::Merge) => {
-                    if bound.tags {
-                        return Err(refuse("tags on a redirected record"));
-                    }
                     outputs.push(match writer {
                         Writer::Host => {
                             let message = Value::String(text.as_str().into());
@@ -230,7 +227,26 @@ impl Engine {
                             ]);
                             stream_record(Stream::Information, message)
                         }
-                        Writer::Information => stream_record(Stream::Information, record),
+                        Writer::Information => {
+                            // pwsh carries the whole record over the merge.
+                            let __text = record.to_string();
+                            let mut record =
+                                information_record(&record, bound.tags.clone().unwrap_or_default());
+                            if let Value::Object(created) = &mut record {
+                                created.update(|fields| {
+                                    fields.push(("__Merged".into(), Value::Bool(true)))
+                                });
+                            }
+                            if let Value::Object(created) = &mut record {
+                                created.update(|fields| {
+                                    fields.push((
+                                        "__Text".into(),
+                                        Value::String(__text.as_str().into()),
+                                    ))
+                                });
+                            }
+                            record
+                        }
                         _ => stream_record(writer.stream(), Value::String(text.into())),
                     });
                 }
@@ -281,7 +297,13 @@ impl Engine {
                         return Err(refuse("this console color"));
                     }
                 }
-                "Tags" => bound.tags = true,
+                "Tags" => {
+                    let values = flatten_value(value.clone());
+                    match &mut bound.tags {
+                        Some(tags) => tags.extend(values),
+                        None => bound.tags = Some(values),
+                    }
+                }
                 "Verbose" => bound.verbose = Some(ops::is_true(&value)),
                 "Debug" => bound.debug = Some(ops::is_true(&value)),
                 "WarningAction" => bound.warning_action = Some(value),
@@ -303,8 +325,8 @@ impl Engine {
                 return Err(refuse("this positional argument"));
             }
             if writer == Writer::Information && positional.len() == 2 {
-                positional.pop();
-                bound.tags = true;
+                let tags = flatten_value(positional.pop().unwrap_or(Value::Null));
+                bound.tags = Some(tags);
             }
             bound.data = Some(if positional.len() == 1 {
                 positional.remove(0)
@@ -403,4 +425,69 @@ impl Engine {
 
 fn switch_action(on: bool) -> Value {
     Value::String(if on { "Continue" } else { "SilentlyContinue" }.into())
+}
+
+/// An `InformationRecord` with pwsh's fields, for a record that a merge
+/// carries into the pipeline.
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn native_thread_id() -> i32 {
+    unsafe extern "C" {
+        fn gettid() -> i32;
+    }
+    // SAFETY: plain libc queries without side effects.
+    unsafe { gettid() }
+}
+
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn hostname() -> String {
+    let mut name = [0u8; 256];
+    unsafe extern "C" {
+        fn gethostname(name: *mut u8, len: usize) -> i32;
+    }
+    // SAFETY: writes into the local buffer, at most its length.
+    if unsafe { gethostname(name.as_mut_ptr(), name.len()) } == 0 {
+        let end = name.iter().position(|byte| *byte == 0).unwrap_or(0);
+        return String::from_utf8_lossy(&name[..end]).into_owned();
+    }
+    std::env::var("HOSTNAME").unwrap_or_default()
+}
+
+#[cfg(not(unix))]
+fn hostname() -> String {
+    std::env::var("HOSTNAME").unwrap_or_default()
+}
+
+fn information_record(data: &Value, tags: Vec<Value>) -> Value {
+    let user = std::env::var("USER").unwrap_or_default();
+    let computer = hostname();
+    let time = super::datetime_at(std::time::SystemTime::now(), super::KIND_LOCAL);
+    Value::object(vec![
+        (
+            "__TypeName".to_owned(),
+            Value::String("System.Management.Automation.InformationRecord".into()),
+        ),
+        ("MessageData".to_owned(), data.clone()),
+        (
+            "Source".to_owned(),
+            Value::String("Write-Information".into()),
+        ),
+        ("TimeGenerated".to_owned(), time),
+        ("Tags".to_owned(), Value::array(tags)),
+        ("User".to_owned(), Value::String(user.into())),
+        ("Computer".to_owned(), Value::String(computer.into())),
+        (
+            "ProcessId".to_owned(),
+            Value::Int32(std::process::id() as i32),
+        ),
+        (
+            "NativeThreadId".to_owned(),
+            Value::Int32(native_thread_id()),
+        ),
+        (
+            "ManagedThreadId".to_owned(),
+            Value::Int32(std::process::id() as i32),
+        ),
+    ])
 }

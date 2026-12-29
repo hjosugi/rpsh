@@ -1555,10 +1555,10 @@ Out-File	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	done
 Out-File	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	done
 Out-File	NoNewline	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Out-File	Width	System.Int32	*		linux-x64	done
-Out-String	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Out-String	NoNewline	System.Management.Automation.SwitchParameter	NoNewLineFormatting		linux-x64	todo
-Out-String	Stream	System.Management.Automation.SwitchParameter	StreamFormatting		linux-x64	todo
-Out-String	Width	System.Int32	*		linux-x64	todo
+Out-String	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
+Out-String	NoNewline	System.Management.Automation.SwitchParameter	NoNewLineFormatting		linux-x64	done
+Out-String	Stream	System.Management.Automation.SwitchParameter	StreamFormatting		linux-x64	done
+Out-String	Width	System.Int32	*		linux-x64	done
 Read-Host	AsSecureString	System.Management.Automation.SwitchParameter	AsSecureString		linux-x64	todo
 Read-Host	MaskInput	System.Management.Automation.SwitchParameter	AsString		linux-x64	todo
 Read-Host	Prompt	System.Object	*		linux-x64	partial
@@ -1771,25 +1771,25 @@ Update-TypeData	TypeName	System.String	DynamicTypeSet		linux-x64	todo
 Update-TypeData	Value	System.Object	DynamicTypeSet		linux-x64	todo
 Wait-Event	SourceIdentifier	System.String	*		linux-x64	partial
 Wait-Event	Timeout	System.Int32	*	TimeoutSec	linux-x64	partial
-Write-Debug	Message	System.String	*	Msg	linux-x64	todo
-Write-Error	Category	System.Management.Automation.ErrorCategory	NoException,WithException		linux-x64	todo
-Write-Error	CategoryActivity	System.String	*	Activity	linux-x64	todo
-Write-Error	CategoryReason	System.String	*	Reason	linux-x64	todo
-Write-Error	CategoryTargetName	System.String	*	TargetName	linux-x64	todo
-Write-Error	CategoryTargetType	System.String	*	TargetType	linux-x64	todo
-Write-Error	ErrorId	System.String	NoException,WithException		linux-x64	todo
-Write-Error	ErrorRecord	System.Management.Automation.ErrorRecord	ErrorRecord		linux-x64	todo
-Write-Error	Exception	System.Exception	WithException		linux-x64	todo
-Write-Error	Message	System.String	NoException,WithException	Msg	linux-x64	todo
-Write-Error	RecommendedAction	System.String	*		linux-x64	todo
-Write-Error	TargetObject	System.Object	NoException,WithException		linux-x64	todo
-Write-Host	BackgroundColor	System.ConsoleColor	*		linux-x64	todo
-Write-Host	ForegroundColor	System.ConsoleColor	*		linux-x64	todo
-Write-Host	NoNewline	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Write-Host	Object	System.Object	*	Msg,Message	linux-x64	todo
-Write-Host	Separator	System.Object	*		linux-x64	todo
-Write-Information	MessageData	System.Object	*	Msg,Message	linux-x64	todo
-Write-Information	Tags	System.String[]	*		linux-x64	todo
+Write-Debug	Message	System.String	*	Msg	linux-x64	done
+Write-Error	Category	System.Management.Automation.ErrorCategory	NoException,WithException		linux-x64	done
+Write-Error	CategoryActivity	System.String	*	Activity	linux-x64	done
+Write-Error	CategoryReason	System.String	*	Reason	linux-x64	done
+Write-Error	CategoryTargetName	System.String	*	TargetName	linux-x64	done
+Write-Error	CategoryTargetType	System.String	*	TargetType	linux-x64	done
+Write-Error	ErrorId	System.String	NoException,WithException		linux-x64	done
+Write-Error	ErrorRecord	System.Management.Automation.ErrorRecord	ErrorRecord		linux-x64	done
+Write-Error	Exception	System.Exception	WithException		linux-x64	done
+Write-Error	Message	System.String	NoException,WithException	Msg	linux-x64	done
+Write-Error	RecommendedAction	System.String	*		linux-x64	done
+Write-Error	TargetObject	System.Object	NoException,WithException		linux-x64	done
+Write-Host	BackgroundColor	System.ConsoleColor	*		linux-x64	done
+Write-Host	ForegroundColor	System.ConsoleColor	*		linux-x64	done
+Write-Host	NoNewline	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Write-Host	Object	System.Object	*	Msg,Message	linux-x64	done
+Write-Host	Separator	System.Object	*		linux-x64	done
+Write-Information	MessageData	System.Object	*	Msg,Message	linux-x64	done
+Write-Information	Tags	System.String[]	*		linux-x64	done
 Write-Output	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
 Write-Output	NoEnumerate	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Write-Progress	Activity	System.String	*		linux-x64	partial
@@ -1801,8 +1801,8 @@ Write-Progress	PercentComplete	System.Int32	*		linux-x64	partial
 Write-Progress	SecondsRemaining	System.Int32	*		linux-x64	partial
 Write-Progress	SourceId	System.Int32	*		linux-x64	partial
 Write-Progress	Status	System.String	*		linux-x64	partial
-Write-Verbose	Message	System.String	*	Msg	linux-x64	todo
-Write-Warning	Message	System.String	*	Msg	linux-x64	todo
+Write-Verbose	Message	System.String	*	Msg	linux-x64	done
+Write-Warning	Message	System.String	*	Msg	linux-x64	done
 Find-Package	AcceptLicense	System.Management.Automation.SwitchParameter	PowerShellGet		linux-x64	todo
 Find-Package	AllowPrereleaseVersions	System.Management.Automation.SwitchParameter	NuGet,PowerShellGet		linux-x64	todo
 Find-Package	AllVersions	System.Management.Automation.SwitchParameter	*		linux-x64	todo
