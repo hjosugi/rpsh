@@ -8441,7 +8441,23 @@ fn replace_date_fields(
 }
 
 fn command_not_found(name: &str) -> RuntimeError {
-    // Going on past a command rpsh lacks would skip its effect.
+    // Going on past a command rpsh lacks would skip its effect, and a keyword
+    // rpsh does not parse reaches here as a command name.
+    const KEYWORDS: [&str; 8] = [
+        "data",
+        "using",
+        "configuration",
+        "dynamicparam",
+        "workflow",
+        "define",
+        "from",
+        "var",
+    ];
+    if KEYWORDS.iter().any(|k| name.eq_ignore_ascii_case(k)) {
+        return RuntimeError::NotImplemented {
+            feature: "this keyword",
+        };
+    }
     if ships_with_powershell(name) {
         return RuntimeError::NotImplemented {
             feature: "a PowerShell command rpsh does not have yet",

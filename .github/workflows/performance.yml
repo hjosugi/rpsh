@@ -48,7 +48,9 @@ jobs:
         with:
           name: linux-native-compatibility
           path: native-compatibility.md
+      # `shell: bash` sets pipefail; without it `tee` hides a blown budget.
       - run: cargo harness bench --filter startup --budget-scale 2 --out startup-result.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
 
   benchmark:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -69,6 +71,7 @@ jobs:
           # is never the runner: only a behaviour or version change counts.
           git diff --exit-code -I'^(os|icu):' -- tests/conformance
       - run: cargo harness bench --bash --runs 5 --out bench-result.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: benchmark-${{ github.sha }}
