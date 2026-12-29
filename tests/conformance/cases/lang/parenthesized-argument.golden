@@ -1,0 +1,11 @@
+rpsh-golden-v2
+exit=0
+b.txt
+x|2
+a/b|z
+3
+1-2-3
+1++0
+v|5
+if|branch
+3

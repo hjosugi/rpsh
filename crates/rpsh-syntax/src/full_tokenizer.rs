@@ -500,11 +500,15 @@ impl Tokenizer<'_> {
                 self.statement_start = false;
             }
             FullTokenKind::LParen => {
+                // `name (...)` among a command's words is a parenthesized
+                // argument, not a parameter list.
+                let argument = self.command_after_paren.last() == Some(&true);
                 let call = self.tokens.len() >= 2
                     && matches!(
                         self.tokens[self.tokens.len() - 2].kind,
                         FullTokenKind::Identifier | FullTokenKind::Generic
-                    );
+                    )
+                    && (!argument || self.declares_parameters());
                 if call {
                     self.mode = Mode::Expression;
                     self.statement_start = false;
@@ -631,6 +635,16 @@ impl Tokenizer<'_> {
         }
     }
 
+    /// Whether the next character cannot continue an argument's bareword.
+    fn at_word_end(&self) -> bool {
+        let rest = &self.source[self.pos..];
+        rest.chars()
+            .next()
+            .is_none_or(|ch| ch.is_whitespace() || ";,|&(){}<>".contains(ch))
+            || rest.starts_with("`\n")
+            || rest.starts_with("`\r")
+    }
+
     fn number(&mut self) -> Result<bool, ParseError> {
         let start = self.pos;
         let Some(mut ch) = self.char() else {
@@ -658,7 +672,8 @@ impl Tokenizer<'_> {
         } else {
             10
         };
-        if ch == '.' && self.peek_char(1).is_some_and(|c| c.is_ascii_digit()) {
+        let leading_dot = ch == '.';
+        if leading_dot && self.peek_char(1).is_some_and(|c| c.is_ascii_digit()) {
             self.pos += 1;
         } else if !ch.is_ascii_digit() {
             self.pos = start;
@@ -676,7 +691,7 @@ impl Tokenizer<'_> {
             while self.char().is_some_and(|c| c.is_ascii_digit() || c == '_') {
                 self.pos += 1;
             }
-            if self.char() == Some('.') && self.peek_char(1) != Some('.') {
+            if !leading_dot && self.char() == Some('.') && self.peek_char(1) != Some('.') {
                 self.pos += 1;
                 while self.char().is_some_and(|c| c.is_ascii_digit() || c == '_') {
                     self.pos += 1;
@@ -700,7 +715,12 @@ impl Tokenizer<'_> {
         while self.char().is_some_and(|c| c.is_ascii_alphabetic()) {
             self.pos += 1;
         }
-        if self.mode == Mode::Command && self.command_seen && self.char() == Some('>') {
+        // Among a command's arguments a number has to end the word: `1.2.3`,
+        // `100%` and `3d/x` are barewords.
+        if self.mode == Mode::Command
+            && self.command_seen
+            && (self.char() == Some('>') || !self.at_word_end())
+        {
             self.pos = start;
             return Ok(false);
         }
@@ -714,11 +734,12 @@ impl Tokenizer<'_> {
                 self.statement_start = false;
                 Ok(true)
             }
-            Some(Err(error)) => {
+            // An argument that is not a number is a bareword, like `0x1g`.
+            Some(Err(error)) if !(self.mode == Mode::Command && self.command_seen) => {
                 self.pos = start;
                 Err(error)
             }
-            None => {
+            _ => {
                 self.pos = start;
                 Ok(false)
             }
@@ -966,6 +987,40 @@ impl Tokenizer<'_> {
     }
 
     /// True when the cursor follows `.$name`, the target of `$o.name = value`.
+    /// Whether the `(` just read after a name opens the parameter list of a
+    /// function, filter or class member declaration.
+    fn declares_parameters(&self) -> bool {
+        use FullTokenKind as K;
+        let Some(name) = self.tokens.len().checked_sub(2) else {
+            return false;
+        };
+        let keyword = self.tokens[..name]
+            .iter()
+            .rev()
+            .find(|t| !matches!(t.kind, K::NewLine | K::Comment | K::LineContinuation));
+        if keyword.is_some_and(|t| matches!(t.kind, K::Function | K::Filter)) {
+            return true;
+        }
+        // A member of the class whose braces are innermost.
+        let mut depth = 0usize;
+        let mut before = self.tokens[..name].iter().rev();
+        let open = before.any(|token| match token.kind {
+            K::RCurly => {
+                depth += 1;
+                false
+            }
+            K::LCurly | K::AtCurly if depth > 0 => {
+                depth -= 1;
+                false
+            }
+            K::LCurly => true,
+            _ => false,
+        });
+        open && before
+            .take_while(|t| !matches!(t.kind, K::Semi | K::LCurly | K::RCurly))
+            .any(|t| t.kind == K::Class)
+    }
+
     fn after_identifier(&self) -> bool {
         self.tokens.last().is_some_and(|token| {
             matches!(
