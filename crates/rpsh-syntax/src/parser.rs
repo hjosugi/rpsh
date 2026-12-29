@@ -2,8 +2,8 @@ use crate::command_text::{self, Delimiter};
 use crate::{
     AssignmentValue, Attribute, BinaryOp, BlockKind, CatchClause, ChainOperator, CommandArgument,
     Expr, ExprKind, InvocationOperator, MethodDef, NamedBlock, Parameter, ParseError,
-    PipelineChain, PipelineCommand, Redirection, ScriptBlockAst, Span, Statement, Stream,
-    StringPart, SwitchClause, Token, TokenKind, UnaryOp, tokenize,
+    PipelineChain, PipelineCommand, PropertyDef, Redirection, ScriptBlockAst, Span, Statement,
+    Stream, StringPart, SwitchClause, Token, TokenKind, UnaryOp, tokenize,
 };
 
 const SYNTAX_ERRORS: &str = "syntax error reporting";
@@ -1235,16 +1235,43 @@ impl Parser<'_> {
             if self.peek().kind == TokenKind::EndOfInput {
                 return self.refuse(SYNTAX_ERRORS);
             }
+            let is_static = matches!(&self.peek().kind,
+                TokenKind::Identifier(word) | TokenKind::Bareword(word)
+                    if word.eq_ignore_ascii_case("static"));
+            if is_static {
+                self.pos += 1;
+                self.skip_newlines();
+            }
             let mut type_name = None;
             if self.peek().kind == TokenKind::LBracket {
-                type_name = Some(self.exception_type()?);
+                type_name = Some(self.member_type()?);
             }
             self.skip_newlines();
             match &self.peek().kind {
                 TokenKind::Variable(property) => {
                     let property = property.clone();
                     self.pos += 1;
-                    properties.push((type_name.unwrap_or_else(|| "object".to_owned()), property));
+                    if is_static {
+                        return self.refuse("a static class property");
+                    }
+                    let default = if self.peek().kind == TokenKind::Equals {
+                        self.pos += 1;
+                        self.skip_newlines();
+                        Some(self.expression()?)
+                    } else {
+                        None
+                    };
+                    if !matches!(
+                        self.peek().kind,
+                        TokenKind::NewLine | TokenKind::Semi | TokenKind::RCurly
+                    ) {
+                        return self.refuse(SYNTAX_ERRORS);
+                    }
+                    properties.push(PropertyDef {
+                        name: property,
+                        type_name,
+                        default,
+                    });
                 }
                 TokenKind::Identifier(member) | TokenKind::Bareword(member) => {
                     let member = member.clone();
@@ -1255,6 +1282,8 @@ impl Parser<'_> {
                         name: member.clone(),
                         parameters,
                         body,
+                        return_type: type_name,
+                        is_static,
                     };
                     if member.eq_ignore_ascii_case(&name) {
                         constructors.push(definition);
@@ -1796,6 +1825,34 @@ impl Parser<'_> {
     }
 
     /// Parses an exception type in a `catch` clause, `[A.B.C]`.
+    /// The type of a class member, which may be an array type.
+    fn member_type(&mut self) -> Result<String, ParseError> {
+        let array = self
+            .tokens
+            .get(self.pos + 2)
+            .is_some_and(|token| token.kind == TokenKind::LBracket);
+        if !array {
+            return self.exception_type();
+        }
+        self.pos += 1;
+        let (TokenKind::Identifier(name) | TokenKind::Bareword(name)) = self.peek().kind.clone()
+        else {
+            return self.refuse(SYNTAX_ERRORS);
+        };
+        self.pos += 1;
+        for wanted in [
+            TokenKind::LBracket,
+            TokenKind::RBracket,
+            TokenKind::RBracket,
+        ] {
+            if self.peek().kind != wanted {
+                return self.refuse(SYNTAX_ERRORS);
+            }
+            self.pos += 1;
+        }
+        Ok(format!("{name}[]"))
+    }
+
     fn exception_type(&mut self) -> Result<String, ParseError> {
         self.pos += 1;
         let mut name = String::new();

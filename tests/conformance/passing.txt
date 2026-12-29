@@ -152,6 +152,7 @@ lang/assignment-value
 lang/call-operator
 lang/catch-types
 lang/class
+lang/class-members
 lang/comparison-basic
 lang/comparison-filter
 lang/comparison-insensitive

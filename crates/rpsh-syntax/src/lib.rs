@@ -31,8 +31,8 @@ mod tokenizer;
 pub use ast::{
     ArgumentSeparator, AssignmentValue, Attribute, BinaryOp, BlockKind, CatchClause, ChainOperator,
     CommandArgument, Expr, ExprKind, HashtableKey, InvocationOperator, MethodDef, NamedBlock,
-    Parameter, PipelineChain, PipelineCommand, Redirection, ScriptBlockAst, Statement, Stream,
-    StringPart, SwitchClause, UnaryOp,
+    Parameter, PipelineChain, PipelineCommand, PropertyDef, Redirection, ScriptBlockAst, Statement,
+    Stream, StringPart, SwitchClause, UnaryOp,
 };
 pub use error::ParseError;
 pub use full_token_kind::{FullTokenKind, TOKEN_KINDS, TokenFlags, TokenKindInfo};

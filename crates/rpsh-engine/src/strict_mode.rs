@@ -838,6 +838,15 @@ impl Engine {
     }
 
     pub(super) fn read_member(&self, target: &Value, name: &str) -> Result<Value, EngineError> {
+        if name.eq_ignore_ascii_case("BaseType")
+            && let Value::Type(type_name) = target
+            && let Some(class) = self
+                .classes
+                .get(&type_name.to_string_lossy().to_ascii_lowercase())
+        {
+            let base = class.base.as_deref().unwrap_or("System.Object");
+            return Ok(Value::Type(base.into()));
+        }
         if self.strict_version() >= 2 {
             match presence(target, name) {
                 Presence::Present => {}

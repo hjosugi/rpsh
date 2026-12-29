@@ -486,6 +486,11 @@ impl Tokenizer<'_> {
                     Mode::Command
                 };
                 self.statement_start = !command && !postfix;
+                // A table is an operand, so an operator may follow it.
+                if !command && self.tokens[open].kind == FullTokenKind::AtCurly {
+                    self.mode = Mode::Expression;
+                    self.statement_start = false;
+                }
             }
             FullTokenKind::RBracket => {
                 if self.command_after_bracket.pop().unwrap_or(false) {
@@ -967,6 +972,11 @@ impl Tokenizer<'_> {
             | FullTokenKind::Exit => Mode::Expression,
             _ => Mode::Command,
         };
+        // A class member's type follows these.
+        if matches!(kind, FullTokenKind::Static | FullTokenKind::Hidden) {
+            self.statement_start = true;
+            self.command_seen = false;
+        }
         true
     }
 

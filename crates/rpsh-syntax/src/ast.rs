@@ -217,7 +217,7 @@ pub enum Statement {
     Class {
         name: String,
         base: Option<String>,
-        properties: Vec<(String, String)>,
+        properties: Vec<PropertyDef>,
         constructors: Vec<MethodDef>,
         methods: Vec<MethodDef>,
         span: Span,
@@ -457,6 +457,17 @@ pub struct MethodDef {
     pub name: String,
     pub parameters: Vec<Parameter>,
     pub body: Vec<Statement>,
+    /// The type written before the name; none means `[void]`.
+    pub return_type: Option<String>,
+    pub is_static: bool,
+}
+
+/// A property of a PowerShell class.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PropertyDef {
+    pub name: String,
+    pub type_name: Option<String>,
+    pub default: Option<Expr>,
 }
 
 /// One `catch` clause of a `try` statement. Upstream: `CatchClauseAst`.

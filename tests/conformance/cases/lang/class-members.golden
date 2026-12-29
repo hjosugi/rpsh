@@ -1,0 +1,44 @@
+rpsh-golden-v2
+exit=0
+v=[]
+i=3 Int32
+A(1)
+A(1)
+A(1)
+5 Int32
+ExceptionWhenSetting | NotSpecified: (:) [], SetValueInvocationException | SetValueInvocationException | Exception setting "N": "Cannot convert value "abc" to type "System.Int32". Error: "The input string 'abc' was not in a correct format.""
+PropertyAssignmentException | InvalidOperation: (:) [], RuntimeException | RuntimeException | The property 'zz' cannot be found on this object. Verify that the property exists and can be set.
+String
+[]
+MethodCountCouldNotFindBest | NotSpecified: (:) [], MethodException | MethodException | Cannot find an overload for "M" and the argument count: "0".
+MethodCountCouldNotFindBest | NotSpecified: (:) [], MethodException | MethodException | Cannot find an overload for "M" and the argument count: "2".
+MethodNotFound | InvalidOperation: (:) [], RuntimeException | RuntimeException | Method invocation failed because [A] does not contain a method named 'Nope'.
+int 1
+str a
+str 2
+0
+3
+9
+4
+MethodCountCouldNotFindBest | NotSpecified: (:) [], MethodException | MethodException | Cannot find an overload for "new" and the argument count: "2".
+D:1
+D7
+True
+True
+False
+D
+A
+True
+True
+True
+True
+True
+True
+True
+True
+True
+True
+False
+ExceptionWhenSetting | NotSpecified: (:) [], SetValueInvocationException | SetValueInvocationException | Exception setting "zz": "The property 'zz' cannot be found on this object. Verify that the property exists and can be set."
+2
+1

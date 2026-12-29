@@ -15,6 +15,7 @@ mod alias_files;
 mod aliases;
 mod array_list;
 mod child_process;
+mod classes;
 mod clixml;
 mod closure;
 mod cmdlet;
@@ -118,7 +119,7 @@ use rpsh_format::{CommandTableItem, command_table};
 use rpsh_runtime::{Object, PsString, RuntimeError, Value, ops};
 use rpsh_syntax::{
     AssignmentValue, BinaryOp, ChainOperator, CommandArgument, Expr, ExprKind, InvocationOperator,
-    MethodDef, NumberLiteral, Parameter, ParseError, PipelineChain, PipelineCommand,
+    MethodDef, NumberLiteral, Parameter, ParseError, PipelineChain, PipelineCommand, PropertyDef,
     ScriptBlockAst, Statement, SwitchClause, UnaryOp, parse,
 };
 
@@ -251,7 +252,7 @@ impl LoadedModule {
 struct ClassDef {
     name: String,
     base: Option<String>,
-    properties: Vec<(String, String)>,
+    properties: Vec<PropertyDef>,
     constructors: Vec<MethodDef>,
     methods: Vec<MethodDef>,
 }
@@ -684,177 +685,6 @@ impl Engine {
             // `break` and `continue` outside a loop end the script quietly, as
             // upstream's top-level script block does.
             Flow::Break(_) | Flow::Continue(_) => Ok(0),
-        }
-    }
-
-    fn class_chain(&self, name: &str) -> Vec<ClassDef> {
-        let mut chain = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        let mut current = Some(name.to_ascii_lowercase());
-        while let Some(key) = current {
-            if !seen.insert(key.clone()) {
-                break;
-            }
-            let Some(class) = self.classes.get(&key) else {
-                break;
-            };
-            current = class.base.as_ref().map(|base| base.to_ascii_lowercase());
-            chain.push(class.clone());
-        }
-        chain
-    }
-
-    fn construct_class(
-        &mut self,
-        type_name: &str,
-        arguments: &[Value],
-    ) -> Result<Value, EngineError> {
-        let classes = self.class_chain(type_name);
-        let Some(class) = classes.first().cloned() else {
-            return Err(RuntimeError::NotImplemented {
-                feature: "construction of this class",
-            }
-            .into());
-        };
-        let mut entries: Vec<(String, Value)> = Vec::new();
-        for class in classes.iter().rev() {
-            for (kind, name) in &class.properties {
-                let value = match normalize_type(kind).as_str() {
-                    "int32" | "int" | "int64" | "long" | "double" | "uint32" | "uint64"
-                    | "int16" | "uint16" | "byte" | "sbyte" => Value::Int32(0),
-                    "string" => Value::String("".into()),
-                    "bool" | "boolean" | "switch" => Value::Bool(false),
-                    _ => Value::Null,
-                };
-                entries.push((name.clone(), value));
-            }
-        }
-        entries.push((
-            "__Class".to_owned(),
-            Value::String(class.name.clone().into()),
-        ));
-        entries.push((
-            "__TypeName".to_owned(),
-            Value::String(class.name.clone().into()),
-        ));
-        entries.push((
-            "__BaseClasses".to_owned(),
-            Value::array(
-                classes
-                    .iter()
-                    .skip(1)
-                    .map(|class| Value::String(class.name.clone().into()))
-                    .collect(),
-            ),
-        ));
-        let object = Value::object(entries);
-        if class.constructors.is_empty() && !arguments.is_empty() {
-            return Err(RuntimeError::NotImplemented {
-                feature: "this class constructor",
-            }
-            .into());
-        }
-        for ancestor in classes.iter().skip(1).rev() {
-            if let Some(constructor) = ancestor
-                .constructors
-                .iter()
-                .find(|constructor| constructor.parameters.is_empty())
-                .cloned()
-            {
-                let saved = std::mem::take(&mut self.variables);
-                let mut local = saved.child();
-                local.insert("this".to_owned(), object.clone());
-                self.variables = local;
-                let slots = std::mem::replace(&mut self.strict.local_slots, true);
-                self.error_propagates += 1;
-                let flow = self.exec_block(&constructor.body, &mut capture_sink());
-                self.error_propagates -= 1;
-                self.strict.local_slots = slots;
-                self.restore_variables(saved);
-                flow?;
-            }
-        }
-        if let Some(constructor) = class
-            .constructors
-            .iter()
-            .find(|constructor| constructor.parameters.len() == arguments.len())
-            .cloned()
-        {
-            let saved = std::mem::take(&mut self.variables);
-            let mut local = saved.child();
-            for (parameter, value) in constructor.parameters.iter().zip(arguments) {
-                let value = match &parameter.type_name {
-                    Some(type_name) => cast_to(type_name, value.clone())?,
-                    None => value.clone(),
-                };
-                local.insert(parameter.name.clone(), value);
-            }
-            local.insert("this".to_owned(), object.clone());
-            self.variables = local;
-            let slots = std::mem::replace(&mut self.strict.local_slots, true);
-            self.error_propagates += 1;
-            let flow = self.exec_block(&constructor.body, &mut capture_sink());
-            self.error_propagates -= 1;
-            self.strict.local_slots = slots;
-            self.restore_variables(saved);
-            flow?;
-        }
-        Ok(object)
-    }
-
-    fn call_method(
-        &mut self,
-        class_name: &str,
-        method: &str,
-        target: &Value,
-        arguments: &[Value],
-    ) -> Result<Value, EngineError> {
-        let classes = self.class_chain(class_name);
-        if classes.is_empty() {
-            return Err(RuntimeError::NotImplemented {
-                feature: "this class method",
-            }
-            .into());
-        }
-        let Some(definition) = classes
-            .iter()
-            .flat_map(|class| class.methods.iter())
-            .find(|definition| definition.name.eq_ignore_ascii_case(method))
-            .cloned()
-        else {
-            return Ok(Value::Null);
-        };
-        let saved = std::mem::take(&mut self.variables);
-        let mut local = saved.child();
-        for (parameter, value) in definition.parameters.iter().zip(arguments) {
-            let value = match &parameter.type_name {
-                Some(type_name) => cast_to(type_name, value.clone())?,
-                None => value.clone(),
-            };
-            local.insert(parameter.name.clone(), value);
-        }
-        local.insert("this".to_owned(), target.clone());
-        self.variables = local;
-        let saved_capture = self.capture.take();
-        self.capture = Some(Vec::new());
-        let slots = std::mem::replace(&mut self.strict.local_slots, true);
-        let in_method = std::mem::replace(&mut self.in_method, true);
-        self.error_propagates += 1;
-        let flow = self.exec_block(&definition.body, &mut capture_sink());
-        self.error_propagates -= 1;
-        self.in_method = in_method;
-        self.strict.local_slots = slots;
-        let mut outputs = self.capture.take().unwrap_or_default();
-        self.capture = saved_capture;
-        self.restore_variables(saved);
-        match flow? {
-            Flow::Return(Some(value)) => Ok(value),
-            Flow::Return(None) => Ok(Value::Null),
-            _ => Ok(match outputs.len() {
-                0 => Value::Null,
-                1 => outputs.pop().unwrap_or(Value::Null),
-                _ => Value::array(outputs),
-            }),
         }
     }
 
@@ -1494,6 +1324,13 @@ impl Engine {
             }
             .into());
         };
+        // Class instances and custom objects take only the members they have.
+        if self
+            .assign_declared_member(&entries, name, &value)?
+            .is_some()
+        {
+            return Ok(());
+        }
         match &target.kind {
             // An automatic variable built on demand has to be kept, or the
             // write would go to an object nothing holds.
@@ -10690,7 +10527,7 @@ fn is_data_object(object: &Object) -> bool {
         )
         || entries
             .iter()
-            .all(|(key, _)| !is_hidden(key) || key == "__PSTypeNames")
+            .all(|(key, _)| !is_hidden(key) || key == "__PSTypeNames" || key == OPEN)
 }
 
 fn is_global_scope(name: &str) -> bool {
@@ -11957,7 +11794,8 @@ fn invoke_static(
             Ok(Value::array(unique))
         }
         (kind, "new") if kind.starts_with("collections.generic.dictionary") => {
-            Ok(Value::object(Vec::new()))
+            // Unlike a custom object, a dictionary takes new members.
+            Ok(Value::object(vec![(OPEN.to_owned(), Value::Bool(true))]))
         }
         ("random", "new") => {
             let seed = match arguments.first() {
@@ -12224,6 +12062,9 @@ fn mark_hashtable(value: Value, type_name: &str) -> Value {
         value
     }
 }
+
+/// Marks an object that takes members it does not have yet.
+const OPEN: &str = "__Open";
 
 fn is_hidden(key: &str) -> bool {
     key.starts_with("__")
@@ -12665,7 +12506,59 @@ fn type_is(left: &Value, right: &Value, negate: bool) -> Result<Value, RuntimeEr
             .iter()
             .any(|base| base.to_string().eq_ignore_ascii_case(&wanted));
     }
+    if !same && !left.is_null_like() {
+        let wanted = full.to_string_lossy();
+        same = base_types(left, &left_name)
+            .iter()
+            .any(|base| base.eq_ignore_ascii_case(&wanted));
+    }
     Ok(Value::Bool(if negate { !same } else { same }))
+}
+
+/// The base class and interfaces of the common values, beyond their own type.
+fn base_types(value: &Value, type_name: &str) -> &'static [&'static str] {
+    match value {
+        Value::Int32(_)
+        | Value::Int64(_)
+        | Value::UInt32(_)
+        | Value::UInt64(_)
+        | Value::Int16(_)
+        | Value::UInt16(_)
+        | Value::Byte(_)
+        | Value::SByte(_)
+        | Value::Double(_)
+        | Value::Decimal(_)
+        | Value::Char(_) => &[
+            "System.ValueType",
+            "System.IComparable",
+            "System.IConvertible",
+            "System.IFormattable",
+        ],
+        Value::Bool(_) => &[
+            "System.ValueType",
+            "System.IComparable",
+            "System.IConvertible",
+        ],
+        Value::String(_) => &[
+            "System.IComparable",
+            "System.IConvertible",
+            "System.ICloneable",
+            "System.Collections.IEnumerable",
+        ],
+        Value::Array(_) | Value::StringArray(_) => &["System.ICloneable"],
+        _ if type_name == "System.Collections.Hashtable" => &[
+            "System.Collections.IDictionary",
+            "System.Collections.ICollection",
+            "System.Collections.IEnumerable",
+            "System.ICloneable",
+        ],
+        _ if type_name == "System.Collections.Specialized.OrderedDictionary" => &[
+            "System.Collections.IDictionary",
+            "System.Collections.ICollection",
+            "System.Collections.IEnumerable",
+        ],
+        _ => &[],
+    }
 }
 
 fn number_value(value: &NumberLiteral) -> Value {
@@ -13420,11 +13313,12 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
             }
             if name.eq_ignore_ascii_case("Count") {
                 let is_dictionary = entries.iter().any(|(key, value)| {
-                    key == "__TypeName"
-                        && matches!(value, Value::String(text) if {
-                            let name = text.to_string_lossy();
-                            name.contains("Dictionary") || name.contains("Hashtable")
-                        })
+                    key == OPEN
+                        || key == "__TypeName"
+                            && matches!(value, Value::String(text) if {
+                                let name = text.to_string_lossy();
+                                name.contains("Dictionary") || name.contains("Hashtable")
+                            })
                 });
                 return Ok(Value::Int32(if is_dictionary {
                     visible.len() as i32

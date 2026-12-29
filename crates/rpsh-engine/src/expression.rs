@@ -46,6 +46,7 @@ impl Engine {
                             value?
                         }
                     };
+                    let value = self.class_text(&value)?.unwrap_or(value);
                     text.extend(expansion_text(&value, &self.variables).units());
                 }
                 Value::String(PsString::from_units(text))
@@ -110,6 +111,9 @@ impl Engine {
                     self.check_reference(value)?;
                 }
                 let value = self.eval_expression(value)?;
+                if self.classes.contains_key(&type_name.to_ascii_lowercase()) {
+                    return Ok(self.declared(type_name, value)?);
+                }
                 cast_in_scope(type_name, value, &self.variables)?
             }
             ExprKind::Index { target, index } => {
@@ -143,10 +147,12 @@ impl Engine {
                     block.syntax()?;
                     return Ok(Value::ScriptBlock(block));
                 }
-                if name.eq_ignore_ascii_case("new")
-                    && self.classes.contains_key(&type_name.to_ascii_lowercase())
-                {
-                    return self.construct_class(type_name, &values);
+                if self.classes.contains_key(&type_name.to_ascii_lowercase()) {
+                    return if name.eq_ignore_ascii_case("new") {
+                        self.construct_class(type_name, &values)
+                    } else {
+                        self.call_static_method(type_name, name, &values)
+                    };
                 }
                 invoke_static(type_name, name, &values, &mut self.variables)?
             }
@@ -155,6 +161,15 @@ impl Engine {
                 name,
                 arguments,
             } => {
+                // `([Base]$this).M()` calls the base class's method.
+                let cast_to_class = match &target.kind {
+                    ExprKind::Paren(inner) => match &inner.kind {
+                        ExprKind::Cast { type_name, .. } => Some(type_name)
+                            .filter(|name| self.classes.contains_key(&name.to_ascii_lowercase())),
+                        _ => None,
+                    },
+                    _ => None,
+                };
                 let target = self.eval_expression(target)?;
                 let values = self.eval_operands(arguments)?;
                 if name.eq_ignore_ascii_case("GetType")
@@ -177,6 +192,7 @@ impl Engine {
                     && let Some(class) = object_class(&fields.entries())
                     && self.classes.contains_key(&class.to_ascii_lowercase())
                 {
+                    let class = cast_to_class.cloned().unwrap_or(class);
                     return self.call_method(&class, name, &target, &values);
                 }
                 invoke_member(&target, name, &values)?
@@ -204,6 +220,11 @@ impl Engine {
                     return Ok(Value::Bool(true));
                 }
                 let right = self.eval_expression(right)?;
+                let left = if *op == BinaryOp::Join {
+                    self.class_text(&left)?.unwrap_or(left)
+                } else {
+                    left
+                };
                 if matches!(op, BinaryOp::Replace | BinaryOp::CReplace)
                     && let (pattern, Value::ScriptBlock(block)) = regex_ops::replacement(&right)?
                 {
