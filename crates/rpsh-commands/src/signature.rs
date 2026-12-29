@@ -13,6 +13,7 @@ pub enum ParameterType {
     ActionPreference,
     Int32Array,
     ProcessArray,
+    Version,
 }
 
 impl ParameterType {
@@ -27,6 +28,7 @@ impl ParameterType {
             Self::ActionPreference => "System.Management.Automation.ActionPreference",
             Self::Int32Array => "System.Int32[]",
             Self::ProcessArray => "System.Diagnostics.Process[]",
+            Self::Version => "System.Version",
         }
     }
 
@@ -41,6 +43,7 @@ impl ParameterType {
             Self::ActionPreference => "ActionPreference",
             Self::Int32Array => "int[]",
             Self::ProcessArray => "Process[]",
+            Self::Version => "version",
         }
     }
 }

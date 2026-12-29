@@ -200,6 +200,7 @@ fn format_expr(expr: &Expr) -> String {
             arguments: _,
         } => format!("(invoke {} {name})", format_expr(target)),
         ExprKind::Array(items)
+        | ExprKind::MethodArguments(items)
         | ExprKind::CommandArray {
             elements: items, ..
         } => format!(

@@ -1,0 +1,50 @@
+rpsh-golden-v2
+exit=0
+== binding
+MissingMandatoryParameter,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot process command because of one or more missing mandatory parameters: Version.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot validate argument on parameter 'Version'. The "0.0" argument does not contain a valid PowerShell version. Supply a valid version number and then try the command again.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot validate argument on parameter 'Version'. The "2.5" argument does not contain a valid PowerShell version. Supply a valid version number and then try the command again.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot validate argument on parameter 'Version'. The "5.2" argument does not contain a valid PowerShell version. Supply a valid version number and then try the command again.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot validate argument on parameter 'Version'. The "8.0" argument does not contain a valid PowerShell version. Supply a valid version number and then try the command again.
+CannotConvertArgumentNoMessage,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot bind parameter 'Version'. Cannot convert value "abc" to type "System.Version". Error: "Version string portion was too short or too long. (Parameter 'input')"
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Cannot validate argument on parameter 'Version'. The "0.0" argument does not contain a valid PowerShell version. Supply a valid version number and then try the command again.
+NamedParameterNotFound,Microsoft.PowerShell.Commands.SetStrictModeCommand
+A parameter cannot be found that matches parameter name 'Nope'.
+PositionalParameterNotFound,Microsoft.PowerShell.Commands.SetStrictModeCommand
+A positional parameter cannot be found that accepts argument '2'.
+AmbiguousParameterSet,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.
+MissingArgument,Microsoft.PowerShell.Commands.SetStrictModeCommand
+Missing an argument for parameter 'Version'. Specify a parameter of type 'System.Version' and try again.
+ok 1
+ok 1.0
+ok 2
+ok 3
+ok 4.0
+ok 5.0
+ok 5.1
+ok 6.2
+ok 7.0
+ok 7.7
+ok 3.0.0.1
+ok latest
+True
+== scope
+function lax
+call-operator lax
+dot-source VariableIsUndefined
+foreach-object VariableIsUndefined
+child VariableIsUndefined
+child-off lax
+after-child-off VariableIsUndefined
+off-false lax
+closure lax
+block strict
+block strict

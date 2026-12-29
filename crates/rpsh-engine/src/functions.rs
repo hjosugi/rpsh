@@ -27,6 +27,7 @@ fn initial_functions() -> HashMap<String, FunctionDef> {
             block: Default::default(),
             filter: false,
             private: false,
+            module_strict: None,
             live_source: Default::default(),
             environment: rpsh_runtime::ScriptEnvironment::Global,
         };
@@ -188,6 +189,14 @@ impl Functions {
                 slot.insert(function);
                 slot.into_mut()
             }
+        }
+    }
+
+    pub(super) fn set_module_strict(&mut self, name: &str, mode: Option<u8>) {
+        if let Some((depth, _)) = self.resolve(name)
+            && let Some(function) = self.table_mut(depth).get_mut(name)
+        {
+            function.module_strict = Some(mode);
         }
     }
 

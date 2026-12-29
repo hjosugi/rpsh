@@ -51,7 +51,7 @@ Microsoft.PowerShell.Core	Remove-Module	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Remove-PSSession	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Save-Help	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Set-PSDebug	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Core	Set-StrictMode	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Set-StrictMode	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Start-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Stop-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Switch-Process	Cmdlet	linux-x64	partial

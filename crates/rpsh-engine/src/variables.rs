@@ -67,6 +67,8 @@ impl Binding {
 struct Scope {
     table: OnceCell<HashMap<String, Binding>>,
     pending: RefCell<Option<Invocation>>,
+    /// The version Set-StrictMode chose for this scope.
+    strict: Option<u8>,
 }
 
 #[derive(Clone, Debug)]
@@ -230,6 +232,29 @@ impl Variables {
     pub(super) fn swap_global(&mut self, other: &mut Self) {
         std::mem::swap(self.frame_mut(0), other.frame_mut(0));
         std::mem::swap(&mut self.errors, &mut other.errors);
+    }
+
+    /// The mode of the nearest scope that set one. A module's session state
+    /// does not see the mode of the global scope.
+    pub(super) fn strict_version(&self, in_module: bool) -> u8 {
+        self.entries
+            .strict
+            .or_else(|| {
+                self.parents
+                    .iter()
+                    .skip(usize::from(in_module))
+                    .rev()
+                    .find_map(|scope| scope.strict)
+            })
+            .unwrap_or(0)
+    }
+
+    pub(super) fn set_strict_version(&mut self, version: Option<u8>) {
+        self.entries.strict = version;
+    }
+
+    pub(super) fn local_strict_version(&self) -> Option<u8> {
+        self.entries.strict
     }
 
     pub(super) fn child(&self) -> Self {

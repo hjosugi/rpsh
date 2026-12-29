@@ -242,6 +242,7 @@ impl Query {
             }),
             ArrayExpression(body) | Group(body) => self.statements(body),
             Array(items)
+            | MethodArguments(items)
             | CommandArray {
                 elements: items, ..
             }

@@ -21,6 +21,29 @@ fn assignment_target(expr: &Expr) -> bool {
     }
 }
 
+/// Marks the only argument of `name(a, b)`: a parenthesized array literal with
+/// no space after the command name.
+fn mark_method_call(arguments: &mut [CommandArgument], name_end: u32) {
+    let [CommandArgument::Value(expr)] = arguments else {
+        return;
+    };
+    if expr.span.start != name_end {
+        return;
+    }
+    let ExprKind::Paren(inner) = &mut expr.kind else {
+        return;
+    };
+    match &mut inner.kind {
+        ExprKind::Array(items) => {
+            inner.kind = ExprKind::MethodArguments(std::mem::take(items));
+        }
+        ExprKind::CommandArray { elements, .. } => {
+            inner.kind = ExprKind::MethodArguments(std::mem::take(elements));
+        }
+        _ => {}
+    }
+}
+
 /// Parses a complete script.
 ///
 /// Parsing never has side effects and always covers the whole input, so a
@@ -707,6 +730,7 @@ impl Parser<'_> {
         let mut redirections = Vec::new();
         let mut arguments = Vec::new();
         let mut end_parameters = false;
+        let name_end = self.previous_span().end;
         while (!self.at_statement_end() || self.peek().kind == TokenKind::Comma)
             && self.peek().kind != TokenKind::Pipe
             && self.chain_operator().is_none()
@@ -825,6 +849,7 @@ impl Parser<'_> {
                 _ => CommandArgument::Value(expr),
             });
         }
+        mark_method_call(&mut arguments, name_end);
         Ok((arguments, redirections))
     }
 
@@ -2564,6 +2589,7 @@ mod tests {
             ExprKind::ArrayExpression(statements) => format!("@({})", show_block(statements)),
             ExprKind::TypeLiteral(name) => format!("[{name}]"),
             ExprKind::Array(items)
+            | ExprKind::MethodArguments(items)
             | ExprKind::CommandArray {
                 elements: items, ..
             } => {

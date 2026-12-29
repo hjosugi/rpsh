@@ -489,6 +489,9 @@ pub enum ExprKind {
     ArrayExpression(Vec<Statement>),
     /// Upstream: `ArrayLiteralAst`.
     Array(Vec<Expr>),
+    /// The `ArrayLiteralAst` of a command written like a method call,
+    /// `name(a, b)`, which `Set-StrictMode -Version 2` rejects.
+    MethodArguments(Vec<Expr>),
     /// A comma-separated command argument. Native binders can reconstruct it
     /// from the original extent, including the spacing between its elements.
     CommandArray { elements: Vec<Expr>, text: String },

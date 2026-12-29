@@ -65,6 +65,7 @@ use regex_ops::{regex_match, regex_replace, regex_split};
 mod script_methods;
 mod sorting;
 pub mod startup;
+mod strict_mode;
 mod string_compare;
 mod string_search;
 #[cfg(unix)]
@@ -151,6 +152,7 @@ pub struct Engine {
     /// True when a typed host value was written, so the format stream gets a
     /// final blank line.
     host_text: bool,
+    strict: strict_mode::State,
 }
 
 #[derive(Debug)]
@@ -393,6 +395,9 @@ struct FunctionDef {
     block: std::rc::Rc<std::cell::OnceCell<ScriptBlockAst>>,
     private: bool,
     filter: bool,
+    /// For a module function, the mode its module body chose. It runs under
+    /// that alone, never the caller's or the global one.
+    module_strict: Option<Option<u8>>,
 }
 
 fn command_name(name: &str) -> &str {
@@ -659,7 +664,9 @@ impl Engine {
                 let mut local = saved.child();
                 local.insert("this".to_owned(), object.clone());
                 self.variables = local;
+                let slots = std::mem::replace(&mut self.strict.local_slots, true);
                 let flow = self.exec_block(&constructor.body, &mut capture_sink());
+                self.strict.local_slots = slots;
                 if let Value::Object(entries) = self.variables.get("this").unwrap_or(Value::Null) {
                     object = Value::Object(entries);
                 }
@@ -684,7 +691,9 @@ impl Engine {
             }
             local.insert("this".to_owned(), object.clone());
             self.variables = local;
+            let slots = std::mem::replace(&mut self.strict.local_slots, true);
             let flow = self.exec_block(&constructor.body, &mut capture_sink());
+            self.strict.local_slots = slots;
             if let Value::Object(entries) = self.variables.get("this").unwrap_or(Value::Null) {
                 object = Value::Object(entries);
             }
@@ -729,7 +738,9 @@ impl Engine {
         self.variables = local;
         let saved_capture = self.capture.take();
         self.capture = Some(Vec::new());
+        let slots = std::mem::replace(&mut self.strict.local_slots, true);
         let flow = self.exec_block(&definition.body, &mut capture_sink());
+        self.strict.local_slots = slots;
         let mut outputs = self.capture.take().unwrap_or_default();
         self.capture = saved_capture;
         self.restore_variables(saved);
@@ -756,9 +767,11 @@ impl Engine {
     ) -> Result<Flow, EngineError> {
         for statement in statements {
             let caller_span = self.statement_span.replace(statement.span());
-            let result = self
-                .exec_statement(statement, out)
-                .map_err(|err| self.record_exception(err, statement.span()));
+            let result = self.exec_statement(statement, out);
+            if result.is_err() {
+                self.declare_failed_assignment(statement);
+            }
+            let result = result.map_err(|err| self.record_exception(err, statement.span()));
             self.statement_span = caller_span;
             match result {
                 Ok(Flow::Normal) => {}
@@ -801,9 +814,7 @@ impl Engine {
                 Ok(Flow::Normal)
             }
             Statement::CoalesceAssign { name, value, .. } => {
-                if lookup(name, &self.variables, !self.last_failed, &self.functions)
-                    .is_none_or(|v| v.is_null_like())
-                {
+                if self.read_for_assignment(name)?.is_null_like() {
                     let value = self.eval_expression(value)?;
                     self.assign_variable(name, value)?;
                 }
@@ -812,8 +823,7 @@ impl Engine {
             }
             Statement::AppendAssign { name, value, .. } => {
                 let value = self.eval_expression(value)?;
-                let old = lookup(name, &self.variables, !self.last_failed, &self.functions)
-                    .unwrap_or(Value::Null);
+                let old = self.read_for_assignment(name)?;
                 let updated = ops::add(&old, &value)?;
                 self.assign_variable(name, updated)?;
                 self.last_failed = false;
@@ -823,8 +833,7 @@ impl Engine {
                 name, op, value, ..
             } => {
                 let value = self.eval_expression(value)?;
-                let old = lookup(name, &self.variables, !self.last_failed, &self.functions)
-                    .unwrap_or(Value::Null);
+                let old = self.read_for_assignment(name)?;
                 let updated = match op {
                     BinaryOp::Subtract => ops::subtract(&old, &value)?,
                     BinaryOp::Multiply => ops::multiply(&old, &value)?,
@@ -923,6 +932,7 @@ impl Engine {
                     block: std::rc::Rc::new(block.as_ref().clone().into()),
                     filter: *filter,
                     private: false,
+                    module_strict: None,
                 });
                 Ok(Flow::Normal)
             }
@@ -1032,6 +1042,7 @@ impl Engine {
                 ..
             } => {
                 let value = self.eval_expression(collection)?;
+                self.declare_strict_local(name);
                 let mut items = input::Iteration::new(value);
                 while let Some(item) = items.next_value()? {
                     self.assign_variable(name, item)?;
@@ -1082,7 +1093,10 @@ impl Engine {
                 finally,
                 ..
             } => {
-                let result = match self.exec_block(body, out) {
+                self.strict.try_depth += 1;
+                let result = self.exec_block(body, out);
+                self.strict.try_depth -= 1;
+                let result = match result {
                     Err(EngineError::Script(error)) => {
                         match catches.iter().find(|clause| {
                             clause.types.is_empty()
@@ -1546,6 +1560,7 @@ impl Engine {
             Some(value) => self.variables.insert("_".to_owned(), value),
             None => self.variables.remove("_"),
         };
+        self.declare_switch_item();
         Ok(result)
     }
 
@@ -1945,6 +1960,7 @@ impl Engine {
                             }
                         }
                     } else {
+                        self.check_strict_input_member(item, &member_name)?;
                         outputs.push(member(item, &member_name)?);
                     }
                 }
@@ -1966,6 +1982,7 @@ impl Engine {
                         {
                             let mut outputs = Vec::new();
                             for item in input {
+                                self.check_strict_input_member(item, &property)?;
                                 let value = member(item, &property).unwrap_or(Value::Null);
                                 if matches!(
                                     compare_values(&value, expected, comparison, false)?,
@@ -1975,6 +1992,9 @@ impl Engine {
                                 }
                             }
                             return Ok(Some(outputs));
+                        }
+                        for item in input {
+                            self.check_strict_input_member(item, &property)?;
                         }
                         let outputs = input
                             .iter()
@@ -1994,6 +2014,8 @@ impl Engine {
                 };
                 let script = invocation::single_clause(script, "Where-Object")?;
                 let mut outputs = Vec::new();
+                // The filter is dot-sourced into the current scope.
+                let slots = std::mem::replace(&mut self.strict.local_slots, false);
                 for item in input {
                     let previous = self.variables.insert("_".to_owned(), item.clone());
                     let saved = self.capture.take();
@@ -2005,11 +2027,15 @@ impl Engine {
                         Some(value) => self.variables.insert("_".to_owned(), value),
                         None => self.variables.remove("_"),
                     };
-                    flow?;
+                    if let Err(error) = flow {
+                        self.strict.local_slots = slots;
+                        return Err(error);
+                    }
                     if captured.first().is_some_and(ops::is_true) {
                         outputs.push(item.clone());
                     }
                 }
+                self.strict.local_slots = slots;
                 Ok(Some(outputs))
             }
             "measure-object" => {
@@ -2933,6 +2959,7 @@ impl Engine {
             "export-clixml" => self.export_clixml(arguments, pipeline).map(Some),
             "import-clixml" => self.import_clixml(arguments, pipeline).map(Some),
             "format-wide" => self.format_wide(arguments, pipeline).map(Some),
+            "set-strictmode" => self.set_strict_mode(arguments, input).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -4724,7 +4751,13 @@ impl Engine {
                     let script = parse(&source)?;
                     let before: std::collections::HashSet<String> =
                         self.functions.keys().cloned().collect();
-                    self.exec_block(&script.statements, &mut capture_sink())?;
+                    // Set-StrictMode in a module stays in the module.
+                    let strict = self.variables.local_strict_version();
+                    self.variables.set_strict_version(None);
+                    let result = self.exec_block(&script.statements, &mut capture_sink());
+                    let module_strict = self.variables.local_strict_version();
+                    self.variables.set_strict_version(strict);
+                    result?;
                     let module_name = std::path::Path::new(&path)
                         .file_stem()
                         .map_or_else(|| path.clone(), |stem| stem.to_string_lossy().to_string());
@@ -4734,6 +4767,9 @@ impl Engine {
                         .filter(|name| !before.contains(*name))
                         .cloned()
                         .collect();
+                    for name in &added {
+                        self.functions.set_module_strict(name, module_strict);
+                    }
                     self.module_functions
                         .insert(module_name.to_ascii_lowercase(), added);
                     if !self
@@ -9296,6 +9332,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Remove-Module",
     "Set-ItemProperty",
     "Set-Item",
+    "Set-StrictMode",
     "Get-Content",
     "Get-Culture",
     "Get-Item",

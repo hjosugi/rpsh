@@ -1,0 +1,134 @@
+rpsh-golden-v2
+exit=0
+== 1
+variable ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+in-string : x=
+in-subexpression : x=
+scoped ! VariableIsUndefined | The variable '$global:nothing' cannot be retrieved because it has not been set.
+provider ! VariableIsUndefined | The variable '$variable:nothing' cannot be retrieved because it has not been set.
+environment : .
+underscore ! VariableIsUndefined | The variable '$_' cannot be retrieved because it has not been set.
+psitem ! VariableIsUndefined | The variable '$_' cannot be retrieved because it has not been set.
+matches ! VariableIsUndefined | The variable '$Matches' cannot be retrieved because it has not been set.
+increment ! VariableIsUndefined | The variable '$counter' cannot be retrieved because it has not been set.
+splat ! VariableIsUndefined | The variable '$splatted' cannot be retrieved because it has not been set.
+coalesce ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+null-member : 
+null-count : 0
+int-count : 1
+string-length : 3
+object-property : 
+object-null-property : 
+object-count : 1 1
+hashtable-property : 
+hashtable-index : 
+hashtable-count : 1
+array-count : 2 0
+enumeration : 1 2
+enumeration-partial : 1 
+enumeration-empty : 
+array-range : 
+array-negative : 
+array-valid : 1 2
+object-index : 
+list-range : 
+method-syntax : 1 2|
+method-syntax-one : 1|
+method-syntax-spaced : 1 2|
+method-syntax-call : 1 2|
+method-syntax-nested : 1 2|
+== 2
+variable ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+in-string ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+in-subexpression ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+scoped ! VariableIsUndefined | The variable '$global:nothing' cannot be retrieved because it has not been set.
+provider ! VariableIsUndefined | The variable '$variable:nothing' cannot be retrieved because it has not been set.
+environment : .
+underscore ! VariableIsUndefined | The variable '$_' cannot be retrieved because it has not been set.
+psitem ! VariableIsUndefined | The variable '$_' cannot be retrieved because it has not been set.
+matches ! VariableIsUndefined | The variable '$Matches' cannot be retrieved because it has not been set.
+increment ! VariableIsUndefined | The variable '$counter' cannot be retrieved because it has not been set.
+splat ! VariableIsUndefined | The variable '$splatted' cannot be retrieved because it has not been set.
+coalesce ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+null-member ! PropertyNotFoundStrict | The property 'Name' cannot be found on this object. Verify that the property exists.
+null-count ! PropertyNotFoundStrict | The property 'Count' cannot be found on this object. Verify that the property exists.
+int-count ! PropertyNotFoundStrict | The property 'Count' cannot be found on this object. Verify that the property exists.
+string-length : 3
+object-property ! PropertyNotFoundStrict | The property 'b' cannot be found on this object. Verify that the property exists.
+object-null-property : 
+object-count : 1 1
+hashtable-property ! PropertyNotFoundStrict | The property 'b' cannot be found on this object. Verify that the property exists.
+hashtable-index : 
+hashtable-count : 1
+array-count : 2 0
+enumeration : 1 2
+enumeration-partial ! PropertyNotFoundStrict | The property 'x' cannot be found on this object. Verify that the property exists.
+enumeration-empty ! PropertyNotFoundStrict | The property 'x' cannot be found on this object. Verify that the property exists.
+array-range : 
+array-negative : 
+array-valid : 1 2
+object-index ! CannotIndex | Unable to index into an object of type "System.Management.Automation.PSObject".
+list-range : 
+string-property ! PropertyNotFoundStrict | The property 'Nope' cannot be found on this object. Verify that the property exists.
+int-index ! CannotIndex | Unable to index into an object of type "System.Int32".
+int-index-zero : 5
+method-syntax ! StrictModeFunctionCallWithParens | The function or command was called as if it were a method. Parameters should be separated by spaces. For information about parameters, see the about_Parameters Help topic.
+method-syntax-one : 1|
+method-syntax-spaced : 1 2|
+method-syntax-call ! StrictModeFunctionCallWithParens | The function or command was called as if it were a method. Parameters should be separated by spaces. For information about parameters, see the about_Parameters Help topic.
+method-syntax-nested : 1 2|
+== 3
+variable ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+in-string ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+in-subexpression ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+scoped ! VariableIsUndefined | The variable '$global:nothing' cannot be retrieved because it has not been set.
+provider ! VariableIsUndefined | The variable '$variable:nothing' cannot be retrieved because it has not been set.
+environment : .
+underscore ! VariableIsUndefined | The variable '$_' cannot be retrieved because it has not been set.
+psitem ! VariableIsUndefined | The variable '$_' cannot be retrieved because it has not been set.
+matches ! VariableIsUndefined | The variable '$Matches' cannot be retrieved because it has not been set.
+increment ! VariableIsUndefined | The variable '$counter' cannot be retrieved because it has not been set.
+splat ! VariableIsUndefined | The variable '$splatted' cannot be retrieved because it has not been set.
+coalesce ! VariableIsUndefined | The variable '$undefined' cannot be retrieved because it has not been set.
+null-member ! PropertyNotFoundStrict | The property 'Name' cannot be found on this object. Verify that the property exists.
+null-count ! PropertyNotFoundStrict | The property 'Count' cannot be found on this object. Verify that the property exists.
+int-count ! PropertyNotFoundStrict | The property 'Count' cannot be found on this object. Verify that the property exists.
+string-length : 3
+object-property ! PropertyNotFoundStrict | The property 'b' cannot be found on this object. Verify that the property exists.
+object-null-property : 
+object-count : 1 1
+hashtable-property ! PropertyNotFoundStrict | The property 'b' cannot be found on this object. Verify that the property exists.
+hashtable-index : 
+hashtable-count : 1
+array-count : 2 0
+enumeration : 1 2
+enumeration-partial ! PropertyNotFoundStrict | The property 'x' cannot be found on this object. Verify that the property exists.
+enumeration-empty ! PropertyNotFoundStrict | The property 'x' cannot be found on this object. Verify that the property exists.
+array-range ! System.IndexOutOfRangeException | Index was outside the bounds of the array.
+array-negative ! System.IndexOutOfRangeException | Index was outside the bounds of the array.
+array-valid : 1 2
+object-index ! CannotIndex | Unable to index into an object of type "System.Management.Automation.PSObject".
+list-range ! System.ArgumentOutOfRangeException | Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+string-property ! PropertyNotFoundStrict | The property 'Nope' cannot be found on this object. Verify that the property exists.
+int-index ! CannotIndex | Unable to index into an object of type "System.Int32".
+int-index-zero : 5
+array-slice ! System.IndexOutOfRangeException | Index was outside the bounds of the array.
+string-range ! System.IndexOutOfRangeException | Index was outside the bounds of the array.
+method-syntax ! StrictModeFunctionCallWithParens | The function or command was called as if it were a method. Parameters should be separated by spaces. For information about parameters, see the about_Parameters Help topic.
+method-syntax-one : 1|
+method-syntax-spaced : 1 2|
+method-syntax-call ! StrictModeFunctionCallWithParens | The function or command was called as if it were a method. Parameters should be separated by spaces. For information about parameters, see the about_Parameters Help topic.
+method-syntax-nested : 1 2|
+== assigned names
+reference ! NonExistingVariableReference | [ref] cannot be applied to a variable that does not exist.
+VariableIsUndefined
+loop=
+added=1
+item=
+VariableIsUndefined
+VariableIsUndefined
+VariableIsUndefined
+== case
+1
+True
+True

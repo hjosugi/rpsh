@@ -312,7 +312,10 @@ impl Engine {
             } else {
                 self.bind_parameters(params, &positional[supplied.len()..], &supplied)?;
             }
-            match self.exec_block(body, &mut capture_sink())? {
+            let slots = std::mem::replace(&mut self.strict.local_slots, true);
+            let flow = self.exec_block(body, &mut capture_sink());
+            self.strict.local_slots = slots;
+            match flow? {
                 Flow::Normal | Flow::Return(None) => Ok(()),
                 Flow::Return(Some(v)) => self.write_value(v, &mut capture_sink()),
                 flow => Err(EngineError::Control(ScriptControl(flow))),

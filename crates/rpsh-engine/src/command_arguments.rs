@@ -103,10 +103,14 @@ impl Engine {
         &mut self,
         args: &'a [CommandArgument],
     ) -> Result<PreparedArguments<'a>, EngineError> {
+        self.check_method_syntax(args)?;
         let mut result = Vec::with_capacity(args.len());
         for arg in args {
             let value = match arg {
                 CommandArgument::Splat(name) => {
+                    if self.strict_version() > 0 {
+                        self.read_variable(name)?;
+                    }
                     result.extend(self.splat(name).into_iter().map(|value| (None, value)));
                     continue;
                 }

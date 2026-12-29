@@ -2,10 +2,9 @@
 //! commands and methods with the same scope, output and error rules as a statement.
 use super::{
     Engine, EngineError, Variables, add_values, as_operator, bitwise_values, cast_in_scope,
-    compare_values, expansion_text, get_type, index_value, invoke_member, invoke_static,
-    join_values, lookup, mark_hashtable, member, negate_value, number_value, object_class,
-    order_hashtable, regex_match, regex_ops, regex_replace, regex_split, static_member,
-    subtract_values, type_full_name, type_is,
+    compare_values, expansion_text, get_type, invoke_member, invoke_static, join_values,
+    mark_hashtable, negate_value, number_value, object_class, order_hashtable, regex_match,
+    regex_ops, regex_replace, regex_split, static_member, subtract_values, type_full_name, type_is,
 };
 use rpsh_runtime::{PsString, RuntimeError, Value, ops};
 use rpsh_syntax::{BinaryOp, Expr, ExprKind, StringPart, UnaryOp};
@@ -19,10 +18,7 @@ impl Engine {
                 Value::command_number(number_value(value), text)
             }
             ExprKind::String(s) | ExprKind::Bareword(s) => Value::String(s.as_str().into()),
-            ExprKind::Variable(name) => {
-                lookup(name, &self.variables, !self.last_failed, &self.functions)
-                    .unwrap_or(Value::Null)
-            }
+            ExprKind::Variable(name) => self.read_variable(name)?,
             ExprKind::Paren(inner) | ExprKind::Subexpression(inner) => {
                 return self.eval_expression(inner);
             }
@@ -35,14 +31,17 @@ impl Engine {
                             continue;
                         }
                         StringPart::Variable(name) => {
-                            let Some(value) =
-                                lookup(name, &self.variables, !self.last_failed, &self.functions)
-                            else {
+                            let Some(value) = self.read_string_variable(name)? else {
                                 continue;
                             };
                             value
                         }
-                        StringPart::Subexpression(e) => self.eval_expression(e)?,
+                        StringPart::Subexpression(e) => {
+                            let outer = std::mem::replace(&mut self.strict.in_string, true);
+                            let value = self.eval_expression(e);
+                            self.strict.in_string = outer;
+                            value?
+                        }
                     };
                     text.extend(expansion_text(&value, &self.variables).units());
                 }
@@ -52,7 +51,9 @@ impl Engine {
             ExprKind::ArrayExpression(statements) => {
                 Value::array(self.collect_statements(statements)?)
             }
-            ExprKind::Array(elements) | ExprKind::CommandArray { elements, .. } => {
+            ExprKind::Array(elements)
+            | ExprKind::MethodArguments(elements)
+            | ExprKind::CommandArray { elements, .. } => {
                 Value::array(self.eval_operands(elements)?)
             }
             ExprKind::TypeLiteral(name) => {
@@ -102,15 +103,21 @@ impl Engine {
                         return self.eval_dictionary(entries, &ty);
                     }
                 }
+                if type_name.eq_ignore_ascii_case("ref") {
+                    self.check_reference(value)?;
+                }
                 let value = self.eval_expression(value)?;
                 cast_in_scope(type_name, value, &self.variables)?
             }
             ExprKind::Index { target, index } => {
                 let target = self.eval_expression(target)?;
                 let index = self.eval_expression(index)?;
-                index_value(&target, &index)?
+                self.read_index(&target, &index)?
             }
-            ExprKind::Member { target, name } => member(&self.eval_expression(target)?, name)?,
+            ExprKind::Member { target, name } => {
+                let target = self.eval_expression(target)?;
+                self.read_member(&target, name)?
+            }
             ExprKind::StaticMember { type_name, name } => {
                 static_member(type_name, name, &self.variables)?
             }
@@ -214,8 +221,7 @@ impl Engine {
             }
             .into());
         };
-        let old = lookup(name, &self.variables, !self.last_failed, &self.functions)
-            .unwrap_or(Value::Null);
+        let old = self.read_variable(name)?;
         if matches!(old, Value::String(_)) {
             return Err(RuntimeError::NotImplemented {
                 feature: "incrementing a string",

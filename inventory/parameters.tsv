@@ -404,8 +404,8 @@ Set-PSDebug	Off	System.Management.Automation.SwitchParameter	off		linux-x64	todo
 Set-PSDebug	Step	System.Management.Automation.SwitchParameter	on		linux-x64	todo
 Set-PSDebug	Strict	System.Management.Automation.SwitchParameter	on		linux-x64	todo
 Set-PSDebug	Trace	System.Int32	on		linux-x64	todo
-Set-StrictMode	Off	System.Management.Automation.SwitchParameter	Off		linux-x64	todo
-Set-StrictMode	Version	System.Version	Version	v	linux-x64	todo
+Set-StrictMode	Off	System.Management.Automation.SwitchParameter	Off		linux-x64	partial
+Set-StrictMode	Version	System.Version	Version	v	linux-x64	partial
 Start-Job	ArgumentList	System.Object[]	ComputerName,FilePathComputerName,LiteralFilePathComputerName	Args	linux-x64	todo
 Start-Job	Authentication	System.Management.Automation.Runspaces.AuthenticationMechanism	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
 Start-Job	ConnectingTimeout	System.Int32	SSHHost		linux-x64	todo

@@ -127,6 +127,7 @@ impl FunctionDef {
         };
         Self {
             name: String::new(),
+            module_strict: None,
             source: "".into(),
             file: None,
             live_source: Default::default(),
@@ -181,7 +182,15 @@ impl Engine {
             }
             local.set_script_path(path);
         }
+        if let Some(module) = function.module_strict
+            && child
+        {
+            local.set_strict_version(Some(module.unwrap_or(0)));
+        }
         let caller = std::mem::replace(&mut self.variables, local);
+        let slots = std::mem::replace(&mut self.strict.local_slots, child);
+        let in_string = std::mem::replace(&mut self.strict.in_string, false);
+        let try_depth = std::mem::replace(&mut self.strict.try_depth, 0);
         let caller_trap = self.trap.take();
         if child {
             self.functions.enter_scope(call.path.is_some());
@@ -200,6 +209,9 @@ impl Engine {
             self.variables.restore_invocation(caller);
         }
         self.trap = caller_trap;
+        self.strict.local_slots = slots;
+        self.strict.in_string = in_string;
+        self.strict.try_depth = try_depth;
         match flow? {
             Flow::Exit(code) if call.path.is_some() => {
                 self.assign_variable("global:LASTEXITCODE", Value::Int32(code))?;
@@ -382,7 +394,10 @@ impl Engine {
             .map(|v| self.variables.insert("_".into(), v.clone()));
         let input = Value::array(item.into_iter().cloned().collect());
         let previous_input = self.variables.insert("input".into(), input);
+        // ForEach-Object dot-sources its blocks.
+        let slots = std::mem::replace(&mut self.strict.local_slots, false);
         let flow = self.run_input_clause(body, &mut super::capture_sink());
+        self.strict.local_slots = slots;
         self.variables.restore_local("input", previous_input);
         if let Some(previous) = previous_item {
             self.variables.restore_local("_", previous);

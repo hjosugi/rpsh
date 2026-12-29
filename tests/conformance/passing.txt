@@ -71,9 +71,11 @@ cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
 cmdlets/select-wait
+cmdlets/set-strictmode
 cmdlets/sort-options
 cmdlets/start-process
 cmdlets/stop-process
+cmdlets/strict-mode-checks
 cmdlets/tee-object
 cmdlets/test-connection-tcp
 cmdlets/test-json
@@ -176,6 +178,7 @@ lang/try-catch
 lang/type-conversion
 lang/type-ops
 lang/uncaught-throw
+lang/variable-name-case
 lang/variable-paths
 lang/variables
 lang/wildcard
