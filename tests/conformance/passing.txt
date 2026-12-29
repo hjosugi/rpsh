@@ -22,6 +22,7 @@ cmdlets/copy-recurse
 cmdlets/csv-files
 cmdlets/csv-quoting
 cmdlets/data-conversion
+cmdlets/date-formats
 cmdlets/default-formatting
 cmdlets/dictionary-display
 cmdlets/dot-source

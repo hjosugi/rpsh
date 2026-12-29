@@ -5913,7 +5913,7 @@ impl Engine {
                     .map(|(_, value)| value.to_string());
                 match format {
                     Some(format) => Ok(Some(vec![Value::String(
-                        format_datetime(year, month, day, hour, minute, second, &format).into(),
+                        format_datetime([year, month, day, hour, minute, second], &format)?.into(),
                     )])),
                     None => {
                         const WEEKDAYS: [&str; 7] = [
@@ -10721,105 +10721,113 @@ fn parse_datetime_text(text: &str) -> Option<(i32, i32, i32, i32, i32, i32)> {
     Some((year, month, day, hour, minute, second))
 }
 
-fn format_datetime(
-    year: i32,
-    month: i32,
-    day: i32,
-    hour: i32,
-    minute: i32,
-    second: i32,
-    format: &str,
-) -> String {
+/// .NET's date format strings in the en-US culture: one letter names a
+/// standard pattern, anything longer is a custom one.
+fn format_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeError> {
+    if format.chars().nth(1).is_some() {
+        return custom_datetime(fields, format);
+    }
+    let pattern = match format {
+        "d" => "M/d/yyyy",
+        "D" => "dddd, MMMM d, yyyy",
+        "t" => "h:mm\u{202F}tt",
+        "T" => "h:mm:ss\u{202F}tt",
+        "f" => "dddd, MMMM d, yyyy h:mm\u{202F}tt",
+        "F" => "dddd, MMMM d, yyyy h:mm:ss\u{202F}tt",
+        "g" => "M/d/yyyy h:mm\u{202F}tt",
+        "G" => "M/d/yyyy h:mm:ss\u{202F}tt",
+        "M" | "m" => "MMMM d",
+        "Y" | "y" => "MMMM yyyy",
+        "s" => "yyyy-MM-ddTHH:mm:ss",
+        "u" => "yyyy-MM-dd HH:mm:ss'Z'",
+        "r" | "R" => "ddd, dd MMM yyyy HH:mm:ss 'GMT'",
+        _ => {
+            return Err(RuntimeError::NotImplemented {
+                feature: "this date format",
+            });
+        }
+    };
+    custom_datetime(fields, pattern)
+}
+
+fn custom_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeError> {
+    const WEEKDAYS: [&str; 7] = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+    ];
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let refused = RuntimeError::NotImplemented {
+        feature: "this date format",
+    };
+    let [year, month, day, hour, minute, second] = fields;
+    let month_name = MONTHS[(month as usize).clamp(1, 12) - 1];
+    let weekday = WEEKDAYS[weekday(year, month, day).rem_euclid(7) as usize];
+    let hour12 = match hour % 12 {
+        0 => 12,
+        hour => hour,
+    };
+    let ampm = if hour < 12 { "AM" } else { "PM" };
     let mut out = String::new();
     let mut chars = format.chars().peekable();
     while let Some(ch) = chars.next() {
-        let count = 1 + chars.clone().take_while(|next| *next == ch).count();
-        for _ in 1..count {
-            chars.next();
-        }
-        match (ch, count) {
-            ('y', 4) => out.push_str(&format!("{year:04}")),
-            ('y', 2) => out.push_str(&format!("{:02}", year % 100)),
-            ('M', 2) => out.push_str(&format!("{month:02}")),
-            ('M', 1) => out.push_str(&month.to_string()),
-            ('d', 2) => out.push_str(&format!("{day:02}")),
-            ('d', 1) => out.push_str(&day.to_string()),
-            ('H', 2) => out.push_str(&format!("{hour:02}")),
-            ('H', 1) => out.push_str(&hour.to_string()),
-            ('m', 2) => out.push_str(&format!("{minute:02}")),
-            ('m', 1) => out.push_str(&minute.to_string()),
-            ('s', 2) => out.push_str(&format!("{second:02}")),
-            ('s', 1) => out.push_str(&second.to_string()),
-            ('d', 4) => {
-                const WEEKDAYS: [&str; 7] = [
-                    "Sunday",
-                    "Monday",
-                    "Tuesday",
-                    "Wednesday",
-                    "Thursday",
-                    "Friday",
-                    "Saturday",
-                ];
-                out.push_str(WEEKDAYS[weekday(year, month, day) as usize % 7]);
-            }
-            ('d', 3) => {
-                const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                out.push_str(WEEKDAYS[weekday(year, month, day) as usize % 7]);
-            }
-            ('M', 4) => {
-                const MONTHS: [&str; 12] = [
-                    "January",
-                    "February",
-                    "March",
-                    "April",
-                    "May",
-                    "June",
-                    "July",
-                    "August",
-                    "September",
-                    "October",
-                    "November",
-                    "December",
-                ];
-                out.push_str(MONTHS[(month as usize).clamp(1, 12) - 1]);
-            }
-            ('M', 3) => {
-                const MONTHS: [&str; 12] = [
-                    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
-                    "Dec",
-                ];
-                out.push_str(MONTHS[(month as usize).clamp(1, 12) - 1]);
-            }
-            ('h', 2) | ('h', 1) => {
-                let hour12 = if hour == 0 {
-                    12
-                } else if hour > 12 {
-                    hour - 12
-                } else {
-                    hour
-                };
-                if count == 2 {
-                    out.push_str(&format!("{hour12:02}"));
-                } else {
-                    out.push_str(&hour12.to_string());
+        match ch {
+            '\'' | '"' => loop {
+                match chars.next() {
+                    Some(next) if next == ch => break,
+                    Some(next) => out.push(next),
+                    None => return Err(refused),
                 }
-            }
-            ('t', 2) | ('t', 1) => {
-                let ampm = if hour < 12 { "AM" } else { "PM" };
-                if count == 2 {
-                    out.push_str(ampm);
-                } else {
-                    out.push(ampm.chars().next().unwrap_or('A'));
+            },
+            '\\' => out.push(chars.next().ok_or(refused.clone())?),
+            // `%d` is the custom `d`, where `d` alone would be standard.
+            '%' if chars.peek().is_some_and(|next| *next != '%') => {}
+            '%' | 'f' | 'F' | 'z' | 'K' | 'g' => return Err(refused),
+            'y' | 'M' | 'd' | 'H' | 'h' | 'm' | 's' | 't' => {
+                let mut count = 1;
+                while chars.next_if_eq(&ch).is_some() {
+                    count += 1;
                 }
+                let number = |value: i32, width: usize| format!("{value:0width$}");
+                out.push_str(&match (ch, count) {
+                    ('y', 1) => (year % 100).to_string(),
+                    ('y', 2) => number(year % 100, 2),
+                    ('y', _) => number(year, count),
+                    ('M', 1 | 2) => number(month, count),
+                    ('M', 3) => month_name[..3].to_owned(),
+                    ('M', _) => month_name.to_owned(),
+                    ('d', 1 | 2) => number(day, count),
+                    ('d', 3) => weekday[..3].to_owned(),
+                    ('d', _) => weekday.to_owned(),
+                    ('t', 1) => ampm[..1].to_owned(),
+                    ('t', _) => ampm.to_owned(),
+                    ('H', _) => number(hour, count.min(2)),
+                    ('h', _) => number(hour12, count.min(2)),
+                    ('m', _) => number(minute, count.min(2)),
+                    _ => number(second, count.min(2)),
+                });
             }
-            (other, _) => {
-                for _ in 0..count {
-                    out.push(other);
-                }
-            }
+            other => out.push(other),
         }
     }
-    out
+    Ok(out)
 }
 
 fn add_days_to_date(year: i32, month: i32, day: i32, days: i64) -> (i32, i32, i32) {
@@ -11036,9 +11044,13 @@ fn timespan_ticks(value: &Value) -> Option<i64> {
 }
 
 fn datetime_fields(value: &Value) -> Option<[i32; 6]> {
-    let Value::Object(entries) = value else {
-        return None;
-    };
+    match value {
+        Value::Object(entries) => datetime_fields_of(entries),
+        _ => None,
+    }
+}
+
+fn datetime_fields_of(entries: &[(String, Value)]) -> Option<[i32; 6]> {
     let is_datetime = entries.iter().any(|(key, value)| {
         key == "__TypeName"
             && matches!(value, Value::String(text) if text.to_string_lossy() == "System.DateTime")
@@ -12694,72 +12706,31 @@ fn object_method(
                 .map_or_else(String::new, |(_, value)| value.to_string());
             Ok(Value::String(text.into()))
         }
-        "tostring" if entries.iter().any(|(key, _)| key == "__Year") => {
-            let field = |name: &str| -> i32 {
-                entries
-                    .iter()
-                    .find(|(key, _)| key == name)
-                    .and_then(|(_, value)| convert_int32(value).ok())
-                    .unwrap_or(0)
-            };
-            let year = field("__Year");
-            let month = field("__Month");
-            let day = field("__Day");
-            let hour = field("__Hour");
-            let minute = field("__Minute");
-            let second = field("__Second");
-            let format = arguments.first().map(ToString::to_string);
-            let text = match format.as_deref() {
-                None => {
-                    let (hour12, ampm) = if hour == 0 {
-                        (12, "AM")
-                    } else if hour < 12 {
-                        (hour, "AM")
-                    } else if hour == 12 {
-                        (12, "PM")
-                    } else {
-                        (hour - 12, "PM")
-                    };
-                    format!("{month}/{day}/{year} {hour12}:{minute:02}:{second:02}\u{202F}{ampm}")
-                }
-                Some(format) if format.eq_ignore_ascii_case("D") => {
-                    const WEEKDAYS: [&str; 7] = [
-                        "Sunday",
-                        "Monday",
-                        "Tuesday",
-                        "Wednesday",
-                        "Thursday",
-                        "Friday",
-                        "Saturday",
-                    ];
-                    const MONTHS: [&str; 12] = [
-                        "January",
-                        "February",
-                        "March",
-                        "April",
-                        "May",
-                        "June",
-                        "July",
-                        "August",
-                        "September",
-                        "October",
-                        "November",
-                        "December",
-                    ];
-                    let weekday = weekday(year, month, day) as usize;
-                    format!(
-                        "{}, {} {}, {}",
-                        WEEKDAYS[weekday % 7],
-                        MONTHS[(month as usize).clamp(1, 12) - 1],
-                        day,
-                        year
-                    )
-                }
-                Some(format) => {
-                    format_datetime(year, month, day, hour, minute, second, format)
+        method @ ("tostring"
+        | "toshortdatestring"
+        | "tolongdatestring"
+        | "toshorttimestring"
+        | "tolongtimestring")
+            if datetime_fields_of(entries).is_some() =>
+        {
+            let format = match (method, arguments) {
+                ("tostring", []) => "G".to_owned(),
+                ("tostring", [format]) => match format.to_string() {
+                    format if format.is_empty() => "G".to_owned(),
+                    format => format,
+                },
+                ("toshortdatestring", []) => "d".to_owned(),
+                ("tolongdatestring", []) => "D".to_owned(),
+                ("toshorttimestring", []) => "t".to_owned(),
+                ("tolongtimestring", []) => "T".to_owned(),
+                _ => {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "this object method",
+                    });
                 }
             };
-            Ok(Value::String(text.into()))
+            let fields = datetime_fields_of(entries).unwrap_or_default();
+            Ok(Value::String(format_datetime(fields, &format)?.into()))
         }
         "adddays" if entries.iter().any(|(key, _)| key == "__Year") => {
             let field = |name: &str| -> i32 {
