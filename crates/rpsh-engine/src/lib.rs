@@ -5837,6 +5837,20 @@ impl Engine {
             }
             "get-date" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
+                // Ignoring a parameter would answer with another date.
+                if named.iter().any(|(name, _)| {
+                    ![
+                        "date", "format", "year", "month", "day", "hour", "minute", "second",
+                    ]
+                    .iter()
+                    .any(|known| name.eq_ignore_ascii_case(known))
+                }) || positional.len() > 1
+                {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "this Get-Date parameter",
+                    }
+                    .into());
+                }
                 let date = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("date"))
@@ -5850,6 +5864,8 @@ impl Engine {
                     }
                     None => current_datetime_fields(),
                 };
+                let (year, month, day, hour, minute, second) =
+                    replace_date_fields((year, month, day, hour, minute, second), &named)?;
                 let format = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("format"))
@@ -8365,6 +8381,63 @@ fn ships_with_powershell(name: &str) -> bool {
         .lines()
         .filter_map(|line| line.split('\t').nth(1))
         .any(|command| command.eq_ignore_ascii_case(name))
+}
+
+/// Year, month, day, hour, minute, second.
+type DateFields = (i32, i32, i32, i32, i32, i32);
+
+/// `-Year`, `-Month`, `-Day`, `-Hour`, `-Minute` and `-Second` of Get-Date.
+/// Like `AddYears` and `AddMonths`, a new year or month keeps the day inside
+/// its month, and a day past the end runs into the next one.
+fn replace_date_fields(
+    (mut year, mut month, mut day, mut hour, mut minute, mut second): DateFields,
+    named: &[(String, Value)],
+) -> Result<DateFields, EngineError> {
+    let field = |name: &str, low: i32, high: i32| -> Result<Option<i32>, EngineError> {
+        let Some(value) = function_drive::option(named, &[name]) else {
+            return Ok(None);
+        };
+        let number = convert_int32(value)?;
+        if number < low || number > high {
+            return Err(RuntimeError::NotImplemented {
+                feature: "a Get-Date field out of range",
+            }
+            .into());
+        }
+        Ok(Some(number))
+    };
+    let length = |year: i32, month: i32| match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    };
+    if let Some(new) = field("year", 1, 9999)? {
+        year = new;
+        day = day.min(length(year, month));
+    }
+    if let Some(new) = field("month", 1, 12)? {
+        month = new;
+        day = day.min(length(year, month));
+    }
+    if let Some(new) = field("day", 1, 31)? {
+        day = new;
+        while day > length(year, month) {
+            day -= length(year, month);
+            month = month % 12 + 1;
+            year += i32::from(month == 1);
+        }
+    }
+    if let Some(new) = field("hour", 0, 23)? {
+        hour = new;
+    }
+    if let Some(new) = field("minute", 0, 59)? {
+        minute = new;
+    }
+    if let Some(new) = field("second", 0, 59)? {
+        second = new;
+    }
+    Ok((year, month, day, hour, minute, second))
 }
 
 fn command_not_found(name: &str) -> RuntimeError {
