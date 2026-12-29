@@ -1,0 +1,27 @@
+rpsh-golden-v2
+exit=0
+z
+a.log
+b.txt
+b.txt
+a.log
+a.log
+b.txt
+c
+z
+a.log
+b.txt
+3
+4
+a.log
+b.txt
+b.txt b .txt 2 False
+True
+b.txt
+/a/b
+c.txt
+.txt
+c
+True
+True
+True

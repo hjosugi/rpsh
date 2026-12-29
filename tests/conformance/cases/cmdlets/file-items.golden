@@ -1,0 +1,16 @@
+rpsh-golden-v2
+exit=0
+x.txt 0 True
+f
+True
+n.txt
+hi
+hi
+1
+False True
+True
+False
+False
+False
+True
+True

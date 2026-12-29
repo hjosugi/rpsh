@@ -3,6 +3,7 @@ cmdlets/add-member
 cmdlets/alias-management
 cmdlets/background-jobs
 cmdlets/child-item
+cmdlets/child-items
 cmdlets/clear-content
 cmdlets/clixml
 cmdlets/command-discovery
@@ -20,6 +21,7 @@ cmdlets/copy-into-dir
 cmdlets/copy-recurse
 cmdlets/csv-files
 cmdlets/csv-quoting
+cmdlets/data-conversion
 cmdlets/default-formatting
 cmdlets/dictionary-display
 cmdlets/dot-source
@@ -29,9 +31,11 @@ cmdlets/event-queue
 cmdlets/event-subscription
 cmdlets/execution-policy
 cmdlets/export-import-alias
+cmdlets/file-content
 cmdlets/file-guard
 cmdlets/file-hash
 cmdlets/file-item-members
+cmdlets/file-items
 cmdlets/files
 cmdlets/format-custom
 cmdlets/format-hex
@@ -76,6 +80,7 @@ cmdlets/object-table-values
 cmdlets/oss
 cmdlets/out-file
 cmdlets/path-ops
+cmdlets/pipeline-basics
 cmdlets/providers
 cmdlets/proxy-command
 cmdlets/read-host
@@ -84,6 +89,7 @@ cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
 cmdlets/select-wait
+cmdlets/session-basics
 cmdlets/session-files
 cmdlets/set-psdebug
 cmdlets/set-strictmode
@@ -95,6 +101,7 @@ cmdlets/tee-object
 cmdlets/test-connection-tcp
 cmdlets/test-json
 cmdlets/update-list
+cmdlets/variable-cmdlets
 cmdlets/wait-process
 cmdlets/write-input
 cmdlets/write-output

@@ -1,0 +1,17 @@
+rpsh-golden-v2
+exit=0
+3
+one
+three
+one
+two
+three
+
+two
+three
+four
+1
+[]
+True
+1
+2
