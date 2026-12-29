@@ -1792,15 +1792,15 @@ Write-Information	MessageData	System.Object	*	Msg,Message	linux-x64	todo
 Write-Information	Tags	System.String[]	*		linux-x64	todo
 Write-Output	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
 Write-Output	NoEnumerate	System.Management.Automation.SwitchParameter	*		linux-x64	done
-Write-Progress	Activity	System.String	*		linux-x64	todo
-Write-Progress	Completed	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Write-Progress	CurrentOperation	System.String	*		linux-x64	todo
-Write-Progress	Id	System.Int32	*		linux-x64	todo
-Write-Progress	ParentId	System.Int32	*		linux-x64	todo
-Write-Progress	PercentComplete	System.Int32	*		linux-x64	todo
-Write-Progress	SecondsRemaining	System.Int32	*		linux-x64	todo
-Write-Progress	SourceId	System.Int32	*		linux-x64	todo
-Write-Progress	Status	System.String	*		linux-x64	todo
+Write-Progress	Activity	System.String	*		linux-x64	partial
+Write-Progress	Completed	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Write-Progress	CurrentOperation	System.String	*		linux-x64	partial
+Write-Progress	Id	System.Int32	*		linux-x64	partial
+Write-Progress	ParentId	System.Int32	*		linux-x64	partial
+Write-Progress	PercentComplete	System.Int32	*		linux-x64	partial
+Write-Progress	SecondsRemaining	System.Int32	*		linux-x64	partial
+Write-Progress	SourceId	System.Int32	*		linux-x64	partial
+Write-Progress	Status	System.String	*		linux-x64	partial
 Write-Verbose	Message	System.String	*	Msg	linux-x64	todo
 Write-Warning	Message	System.String	*	Msg	linux-x64	todo
 Find-Package	AcceptLicense	System.Management.Automation.SwitchParameter	PowerShellGet		linux-x64	todo

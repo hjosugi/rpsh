@@ -67,6 +67,7 @@ cmdlets/update-list
 cmdlets/write-input
 cmdlets/write-output
 cmdlets/write-output-binding
+cmdlets/write-progress
 contract/collection-order
 contract/console
 contract/culture

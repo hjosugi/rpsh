@@ -1,0 +1,11 @@
+rpsh-golden-v2
+exit=0
+a
+True
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.WriteProgressCommand
+Cannot validate argument on parameter 'PercentComplete'. The 101 argument is greater than the maximum allowed range of 100. Supply an argument that is less than or equal to 100 and then try the command again.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.WriteProgressCommand
+Cannot validate argument on parameter 'PercentComplete'. The -2 argument is less than the minimum allowed range of -1. Supply an argument that is greater than or equal to -1 and then try the command again.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.WriteProgressCommand
+Cannot validate argument on parameter 'Id'. The -1 argument is less than the minimum allowed range of 0. Supply an argument that is greater than or equal to 0 and then try the command again.
+b

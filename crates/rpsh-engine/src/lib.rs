@@ -38,6 +38,7 @@ mod method_error;
 mod native;
 mod preferences;
 mod process;
+mod progress;
 mod proxy_command;
 mod ps_variable;
 mod redirection;
@@ -2859,6 +2860,7 @@ impl Engine {
             }
             "get-itempropertyvalue" => self.get_item_property_value(arguments).map(Some),
             "import-powershelldatafile" => self.import_powershell_data_file(arguments).map(Some),
+            "write-progress" => self.write_progress(arguments).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9156,6 +9158,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Test-Path",
     "Where-Object",
     "Write-Debug",
+    "Write-Progress",
     "Write-Error",
     "Write-Host",
     "Write-Information",
