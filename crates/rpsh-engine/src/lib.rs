@@ -7429,7 +7429,11 @@ impl Engine {
                 other => return Ok(other),
             }
             if let Some(step) = step {
-                let flow = self.exec_statement(step, out)?;
+                // What the step evaluates to is thrown away.
+                let outer = self.capture.replace(Vec::new());
+                let flow = self.exec_statement(step, &mut capture_sink());
+                self.capture = outer;
+                let flow = flow?;
                 if !matches!(flow, Flow::Normal) {
                     return Ok(flow);
                 }
@@ -12291,7 +12295,12 @@ fn as_operator(value: &Value, type_value: &Value) -> Result<Value, RuntimeError>
         });
     };
     let name = name.to_string_lossy();
-    Ok(cast_to(&name, value.clone()).unwrap_or(Value::Null))
+    match cast_to(&name, value.clone()) {
+        Ok(converted) => Ok(converted),
+        // `$null` means the value does not convert, not that rpsh cannot tell.
+        Err(error @ RuntimeError::NotImplemented { .. }) => Err(error),
+        Err(_) => Ok(Value::Null),
+    }
 }
 
 fn type_is(left: &Value, right: &Value, negate: bool) -> Result<Value, RuntimeError> {

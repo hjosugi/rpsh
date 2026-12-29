@@ -190,6 +190,7 @@ lang/operators
 lang/parameter-binding
 lang/parenthesized-argument
 lang/pipeline-basic
+lang/precedence-step
 lang/psobject
 lang/psvariable-objects
 lang/scope-compound

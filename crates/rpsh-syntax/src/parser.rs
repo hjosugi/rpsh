@@ -1895,11 +1895,10 @@ impl Parser<'_> {
     }
 
     fn comparison(&mut self) -> Result<Expr, ParseError> {
-        let mut left = self.range()?;
+        let mut left = self.additive()?;
         loop {
             let op = match self.peek().kind {
                 TokenKind::Join => BinaryOp::Join,
-                TokenKind::Format => BinaryOp::Format,
                 TokenKind::Eq => BinaryOp::Eq,
                 TokenKind::Ne => BinaryOp::Ne,
                 TokenKind::Ge => BinaryOp::Ge,
@@ -1941,20 +1940,9 @@ impl Parser<'_> {
             };
             self.pos += 1;
             self.skip_newlines();
-            let right = self.range()?;
+            let right = self.additive()?;
             left = self.binary(op, left, right)?;
         }
-    }
-
-    fn range(&mut self) -> Result<Expr, ParseError> {
-        let mut left = self.additive()?;
-        while self.peek().kind == TokenKind::DotDot {
-            self.pos += 1;
-            self.skip_newlines();
-            let right = self.additive()?;
-            left = self.binary(BinaryOp::Range, left, right)?;
-        }
-        Ok(left)
     }
 
     fn additive(&mut self) -> Result<Expr, ParseError> {
@@ -1973,7 +1961,7 @@ impl Parser<'_> {
     }
 
     fn multiplicative(&mut self) -> Result<Expr, ParseError> {
-        let mut left = self.comma()?;
+        let mut left = self.format()?;
         loop {
             let op = match self.peek().kind {
                 TokenKind::Multiply => BinaryOp::Multiply,
@@ -1983,9 +1971,32 @@ impl Parser<'_> {
             };
             self.pos += 1;
             self.skip_newlines();
-            let right = self.comma()?;
+            let right = self.format()?;
             left = self.binary(op, left, right)?;
         }
+    }
+
+    /// `-f` binds tighter than `*`, and `..` tighter than `-f`.
+    fn format(&mut self) -> Result<Expr, ParseError> {
+        let mut left = self.range()?;
+        while self.peek().kind == TokenKind::Format {
+            self.pos += 1;
+            self.skip_newlines();
+            let right = self.range()?;
+            left = self.binary(BinaryOp::Format, left, right)?;
+        }
+        Ok(left)
+    }
+
+    fn range(&mut self) -> Result<Expr, ParseError> {
+        let mut left = self.comma()?;
+        while self.peek().kind == TokenKind::DotDot {
+            self.pos += 1;
+            self.skip_newlines();
+            let right = self.comma()?;
+            left = self.binary(BinaryOp::Range, left, right)?;
+        }
+        Ok(left)
     }
 
     fn comma(&mut self) -> Result<Expr, ParseError> {
