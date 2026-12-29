@@ -10,6 +10,8 @@ use super::{ArgumentBinding, Engine, EngineError, PreparedArguments};
 pub(super) enum Kind {
     Value,
     Switch,
+    /// Takes the positional arguments that no other parameter takes.
+    Rest,
     /// Declared so that abbreviations stay ambiguous, but not implemented.
     Unsupported,
     UnsupportedSwitch,
@@ -29,6 +31,15 @@ impl Param {
             aliases: &[],
             kind: Kind::Value,
             position,
+        }
+    }
+
+    pub(super) const fn rest(name: &'static str) -> Self {
+        Self {
+            name,
+            aliases: &[],
+            kind: Kind::Rest,
+            position: None,
         }
     }
 
@@ -167,11 +178,20 @@ impl Engine {
             .collect();
         open.sort_by_key(|param| param.position);
         let mut open = open.into_iter();
+        let mut rest = Vec::new();
         for value in positional {
-            let Some(param) = open.next() else {
+            match open.next() {
+                Some(param) => bound.values.push((param.name, value)),
+                None => rest.push(value),
+            }
+        }
+        if !rest.is_empty() {
+            let Some(param) = params.iter().find(|param| {
+                matches!(param.kind, Kind::Rest) && bound.value(param.name).is_none()
+            }) else {
                 return Err(refuse("this cmdlet positional argument"));
             };
-            bound.values.push((param.name, value));
+            bound.values.push((param.name, Value::array(rest)));
         }
         Ok(bound)
     }

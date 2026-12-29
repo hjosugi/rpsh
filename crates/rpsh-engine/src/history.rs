@@ -744,19 +744,31 @@ impl Engine {
         state.trim(capacity);
         let result = match command {
             "get-history" => {
-                let mut cmdlet = GetHistory { state: &state };
-                self.run_cmdlet(&GET_HISTORY, &mut cmdlet, arguments, pipeline)
+                let state = &state;
+                self.run_cmdlet(
+                    &GET_HISTORY,
+                    move || Box::new(GetHistory { state }),
+                    arguments,
+                    pipeline,
+                )
             }
             "add-history" => {
-                let mut cmdlet = AddHistory {
-                    state: &mut state,
-                    capacity,
-                };
-                self.run_cmdlet(&ADD_HISTORY, &mut cmdlet, arguments, pipeline)
+                let state = &mut state;
+                self.run_cmdlet(
+                    &ADD_HISTORY,
+                    move || Box::new(AddHistory { state, capacity }),
+                    arguments,
+                    pipeline,
+                )
             }
             _ => refuse_should_process(arguments).and_then(|()| {
-                let mut cmdlet = ClearHistory { state: &mut state };
-                self.run_cmdlet(&CLEAR_HISTORY, &mut cmdlet, arguments, pipeline)
+                let state = &mut state;
+                self.run_cmdlet(
+                    &CLEAR_HISTORY,
+                    move || Box::new(ClearHistory { state }),
+                    arguments,
+                    pipeline,
+                )
             }),
         };
         self.history = state;

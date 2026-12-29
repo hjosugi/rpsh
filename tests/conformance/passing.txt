@@ -29,7 +29,9 @@ cmdlets/event-queue
 cmdlets/event-subscription
 cmdlets/execution-policy
 cmdlets/export-import-alias
+cmdlets/file-guard
 cmdlets/file-hash
+cmdlets/file-item-members
 cmdlets/files
 cmdlets/format-custom
 cmdlets/format-hex
@@ -57,6 +59,7 @@ cmdlets/import-powershelldatafile
 cmdlets/item-property-changes
 cmdlets/invoke-history
 cmdlets/item-props
+cmdlets/join-path
 cmdlets/json
 cmdlets/json-pretty
 cmdlets/locations

@@ -81,7 +81,7 @@ Microsoft.PowerShell.Management	Get-PSDrive	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-PSProvider	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Get-TimeZone	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Invoke-Item	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Management	Join-Path	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Management	Join-Path	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Management	Move-Item	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Move-ItemProperty	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Management	New-Item	Cmdlet	linux-x64	todo

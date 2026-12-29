@@ -571,20 +571,16 @@ impl Engine {
         args: &PreparedArguments<'_>,
         pipeline: Option<&[Value]>,
     ) -> Result<Vec<Value>, EngineError> {
-        self.run_cmdlet(
-            entry.signature,
-            (entry.construct)().as_mut(),
-            args,
-            pipeline,
-        )
+        self.run_cmdlet(entry.signature, entry.construct, args, pipeline)
     }
 
-    /// Binds and runs a cmdlet the caller constructed, for the ones that carry
-    /// session state the registration table cannot capture.
-    pub(super) fn run_cmdlet(
+    /// Binds and runs a cmdlet, constructing it once binding has succeeded.
+    /// Callers pass their own constructor for the cmdlets that carry session
+    /// state the registration table cannot capture.
+    pub(super) fn run_cmdlet<'c>(
         &mut self,
         signature: &'static Signature,
-        cmdlet: &mut dyn Cmdlet<EngineError>,
+        construct: impl FnOnce() -> Box<dyn Cmdlet<EngineError> + 'c>,
         args: &PreparedArguments<'_>,
         pipeline: Option<&[Value]>,
     ) -> Result<Vec<Value>, EngineError> {
@@ -621,6 +617,7 @@ impl Engine {
             out_variable,
             error_variable,
         };
+        let mut cmdlet = construct();
         let result = (|| {
             cmdlet.begin(&bound, &mut runtime)?;
             match pipeline {

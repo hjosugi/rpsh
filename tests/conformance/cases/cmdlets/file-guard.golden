@@ -1,0 +1,22 @@
+rpsh-golden-v2
+exit=0
+NewItemIOError,Microsoft.PowerShell.Commands.NewItemCommand | The file 'ROOT/f.txt' already exists.
+DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand | An item with the specified name ROOT/sub already exists.
+RenameItemIOError,Microsoft.PowerShell.Commands.RenameItemCommand | The file 'ROOT/g.txt' already exists.
+MoveFileInfoItemIOError,Microsoft.PowerShell.Commands.MoveItemCommand | The file 'ROOT/g.txt' already exists.
+CopyError,Microsoft.PowerShell.Commands.CopyItemCommand | Cannot overwrite the item ROOT/f.txt with itself.
+CopyError,Microsoft.PowerShell.Commands.CopyItemCommand | Cannot overwrite the item ROOT/f.txt with itself.
+InvalidOperation,Microsoft.PowerShell.Commands.RemoveItemCommand | PowerShell is in NonInteractive mode. Read and Prompt functionality is not available.
+RemoveFileSystemItemUnAuthorizedAccess,Microsoft.PowerShell.Commands.RemoveItemCommand | You do not have sufficient access rights to perform this operation or the item is hidden, system, or read only.
+RemoveFileSystemItemUnAuthorizedAccess,Microsoft.PowerShell.Commands.RemoveItemCommand | You do not have sufficient access rights to perform this operation or the item is hidden, system, or read only.
+PathNotFound,Microsoft.PowerShell.Commands.RemoveItemCommand | Cannot find path 'ROOT/missing' because it does not exist.
+InvalidOperation,Microsoft.PowerShell.Commands.RemoveItemCommand
+.h,empty,f.txt,g.txt,ro.txt,sub,sub/k.txt
+original other
+PathNotFound,Microsoft.PowerShell.Commands.RemoveItemCommand | Cannot find path 'ROOT/missing' because it does not exist.
+.h,f.txt,ro.txt,sub,sub/k.txt
+new
+other
+made
+made2
+.h

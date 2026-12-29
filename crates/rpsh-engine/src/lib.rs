@@ -32,10 +32,12 @@ mod errors;
 mod events;
 mod execution_policy;
 mod expression;
+mod file_guard;
 mod format_custom;
 mod format_hex;
 mod format_views;
 mod format_wide;
+mod fs_item;
 mod fs_paths;
 mod function_drive;
 mod functions;
@@ -49,6 +51,7 @@ mod invoke_context;
 mod item_property;
 mod item_property_changes;
 mod jobs;
+mod join_path;
 mod localized_data;
 mod manifest;
 use item_property_changes::Change;
@@ -2773,8 +2776,9 @@ impl Engine {
                 )])]))
             }
             "set-item" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::SET_ITEM, &positional, &mut named)?;
                 let named_path = function_drive::option(&named, &["Path", "LiteralPath"]);
                 let paths = string_parameter(
                     positional.get(..1).unwrap_or_default(),
@@ -3078,7 +3082,9 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "rename-item" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::RENAME_ITEM, &positional, &mut named)?;
                 let path = named
                     .iter()
                     .find(|(name, _)| {
@@ -3103,6 +3109,9 @@ impl Engine {
                     || std::path::PathBuf::from(&new_name),
                     |parent| parent.join(&new_name),
                 );
+                if !self.may_place(&file_guard::RENAME_ITEM, &path, &target, &named)? {
+                    return Ok(Some(Vec::new()));
+                }
                 std::fs::rename(&path, &target).map_err(|_| RuntimeError::Script {
                     id: "PathNotFound,Microsoft.PowerShell.Commands.RenameItemCommand",
                     category: format!(
@@ -3217,8 +3226,9 @@ impl Engine {
                 .into())
             }
             "new-item" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::NEW_ITEM, &positional, &mut named)?;
                 let path = named
                     .iter()
                     .find(|(name, _)| {
@@ -3306,10 +3316,7 @@ impl Engine {
                         ])]));
                     }
                 }
-                let item_type = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("itemtype"))
-                    .map_or_else(|| "file".to_owned(), |(_, value)| value.to_string());
+                let item_type = item_kind(function_drive::option(&named, &["ItemType"]))?;
                 let path = match named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("name"))
@@ -3319,7 +3326,11 @@ impl Engine {
                     None => path,
                 };
                 let target = std::path::Path::new(&path);
-                if item_type.eq_ignore_ascii_case("symboliclink") {
+                let directory = item_type == "directory";
+                if item_type != "symboliclink" && !self.may_create(&path, directory, &named)? {
+                    return Ok(Some(Vec::new()));
+                }
+                if item_type == "symboliclink" {
                     let Some(link_target) = named
                         .iter()
                         .find(|(name, _)| name.eq_ignore_ascii_case("target"))
@@ -3348,7 +3359,7 @@ impl Engine {
                         .into());
                     }
                 }
-                if item_type.eq_ignore_ascii_case("directory") {
+                if directory {
                     std::fs::create_dir_all(target).map_err(|_| RuntimeError::NotImplemented {
                         feature: "New-Item cannot create this directory",
                     })?;
@@ -3370,7 +3381,7 @@ impl Engine {
                     (
                         "__TypeName".to_owned(),
                         Value::String(
-                            if item_type.eq_ignore_ascii_case("directory") {
+                            if directory {
                                 "System.IO.DirectoryInfo"
                             } else {
                                 "System.IO.FileInfo"
@@ -3378,12 +3389,16 @@ impl Engine {
                             .into(),
                         ),
                     ),
-                    ("FullName".to_owned(), Value::String(path.into())),
+                    (
+                        "FullName".to_owned(),
+                        Value::String(fs_paths::full_path(&path).into()),
+                    ),
                 ])]))
             }
             "remove-item" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::REMOVE_ITEM, &positional, &mut named)?;
                 let paths: Vec<String> =
                     string_parameter(&positional, &named, &["Path", "LiteralPath"]);
                 if paths.is_empty() {
@@ -3401,7 +3416,8 @@ impl Engine {
                         )
                     });
                     if path.contains(['*', '?']) && !provider_path {
-                        targets.extend(expand_glob(&path));
+                        let force = function_drive::switch(&named, "Force");
+                        targets.extend(file_guard::matches(&path, force));
                     } else {
                         targets.push(path);
                     }
@@ -3496,8 +3512,10 @@ impl Engine {
                             _ => {}
                         }
                     }
-                    let target = std::path::Path::new(&path);
-                    if target.is_dir() {
+                    let Some(target) = self.may_remove(&path, &named)? else {
+                        continue;
+                    };
+                    if target.symlink_metadata().is_ok_and(|item| item.is_dir()) {
                         std::fs::remove_dir_all(target).map_err(|_| {
                             RuntimeError::NotImplemented {
                                 feature: "Remove-Item cannot remove this directory",
@@ -3512,7 +3530,9 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "copy-item" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::COPY_ITEM, &positional, &mut named)?;
                 let destination_named = named
                     .iter()
                     .any(|(name, _)| name.eq_ignore_ascii_case("destination"));
@@ -3548,7 +3568,8 @@ impl Engine {
                 let mut sources = Vec::new();
                 for path in paths.drain(..) {
                     if path.contains(['*', '?']) {
-                        sources.extend(expand_glob(&path));
+                        let force = function_drive::switch(&named, "Force");
+                        sources.extend(file_guard::matches(&path, force));
                     } else {
                         sources.push(path);
                     }
@@ -3562,6 +3583,9 @@ impl Engine {
                     } else {
                         destination.clone()
                     };
+                    if !self.may_copy(&source, &target, &named)? {
+                        continue;
+                    }
                     if std::path::Path::new(&source).is_dir() && recurse {
                         copy_directory(&source, &target).map_err(|_| {
                             RuntimeError::NotImplemented {
@@ -3579,7 +3603,9 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "move-item" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::MOVE_ITEM, &positional, &mut named)?;
                 let destination_named = named
                     .iter()
                     .any(|(name, _)| name.eq_ignore_ascii_case("destination"));
@@ -3612,7 +3638,8 @@ impl Engine {
                 let mut sources = Vec::new();
                 for path in paths {
                     if path.contains(['*', '?']) {
-                        sources.extend(expand_glob(&path));
+                        let force = function_drive::switch(&named, "Force");
+                        sources.extend(file_guard::matches(&path, force));
                     } else {
                         sources.push(path);
                     }
@@ -3626,6 +3653,10 @@ impl Engine {
                     } else {
                         destination.clone()
                     };
+                    let to = std::path::Path::new(&target);
+                    if !self.may_place(&file_guard::MOVE_ITEM, &source, to, &named)? {
+                        continue;
+                    }
                     std::fs::rename(&source, &target).map_err(|_| {
                         RuntimeError::NotImplemented {
                             feature: "Move-Item cannot move this file",
@@ -3726,7 +3757,7 @@ impl Engine {
                 } else {
                     None
                 };
-                let mut entries: Vec<(String, bool, u64)> = Vec::new();
+                let mut entries: Vec<(String, bool, u64, String)> = Vec::new();
                 for path in &paths {
                     let path = expand_home(path);
                     if path.contains(['*', '?']) {
@@ -3734,16 +3765,18 @@ impl Engine {
                             let target = std::path::Path::new(&matched);
                             let is_dir = target.is_dir();
                             let length = target.metadata().map_or(0, |meta| meta.len());
-                            entries.push((matched, is_dir, length));
+                            let full = fs_paths::full_path(&matched);
+                            entries.push((matched, is_dir, length, full));
                         }
                     } else if std::path::Path::new(&path).is_file() {
                         let length = std::fs::metadata(&path).map_or(0, |meta| meta.len());
+                        let full = fs_paths::full_path(&path);
                         let name = if names_only {
                             path.rsplit('/').next().unwrap_or(&path).to_owned()
                         } else {
                             path
                         };
-                        entries.push((name, false, length));
+                        entries.push((name, false, length, full));
                     } else {
                         let include_hidden = force
                             || attributes
@@ -3754,9 +3787,9 @@ impl Engine {
                 }
                 if let Some(depth) = depth {
                     let depth = depth.max(0) as usize;
-                    entries.retain(|(name, _, _)| name.matches('/').count() <= depth);
+                    entries.retain(|(name, _, _, _)| name.matches('/').count() <= depth);
                 }
-                entries.retain(|(name, is_dir, _)| {
+                entries.retain(|(name, is_dir, _, _)| {
                     let leaf = name.rsplit('/').next().unwrap_or(name);
                     for (negated, attribute) in &attributes {
                         let metadata_path = metadata_base.as_ref().map_or_else(
@@ -3811,11 +3844,11 @@ impl Engine {
                         None => true,
                     }
                 });
-                entries.sort_by_key(|(name, is_dir, _)| (!*is_dir, name.to_lowercase()));
+                entries.sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
                 Ok(Some(
                     entries
                         .into_iter()
-                        .map(|(name, is_dir, length)| {
+                        .map(|(name, is_dir, length, full)| {
                             if names_only {
                                 let leaf = if wildcard_path {
                                     name.rsplit('/').next().unwrap_or(&name).to_owned()
@@ -3838,7 +3871,7 @@ impl Engine {
                                         ),
                                     ),
                                     ("Name".to_owned(), Value::String(leaf.clone().into())),
-                                    ("FullName".to_owned(), Value::String(name.clone().into())),
+                                    ("FullName".to_owned(), Value::String(full.into())),
                                     ("PSIsContainer".to_owned(), Value::Bool(is_dir)),
                                     (
                                         "Mode".to_owned(),
@@ -3878,26 +3911,12 @@ impl Engine {
                                     ));
                                 }
                                 if !is_dir {
-                                    let path = std::path::Path::new(&leaf);
-                                    entries.push((
-                                        "BaseName".to_owned(),
-                                        Value::String(
-                                            path.file_stem()
-                                                .map_or_else(String::new, |value| {
-                                                    value.to_string_lossy().into_owned()
-                                                })
-                                                .into(),
-                                        ),
-                                    ));
+                                    let (base, extension) = fs_item::split_name(&leaf);
+                                    entries
+                                        .push(("BaseName".to_owned(), Value::String(base.into())));
                                     entries.push((
                                         "Extension".to_owned(),
-                                        Value::String(
-                                            path.extension()
-                                                .map_or_else(String::new, |value| {
-                                                    format!(".{}", value.to_string_lossy())
-                                                })
-                                                .into(),
-                                        ),
+                                        Value::String(extension.into()),
                                     ));
                                 }
                                 Value::object(entries)
@@ -3985,8 +4004,9 @@ impl Engine {
                 )]))
             }
             "clear-content" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::CLEAR_CONTENT, &positional, &mut named)?;
                 let paths: Vec<String> =
                     string_parameter(&positional, &named, &["Path", "LiteralPath"]);
                 if paths.iter().any(|path| {
@@ -4015,7 +4035,7 @@ impl Engine {
                         continue;
                     }
                     let files = if path.contains(['*', '?']) {
-                        expand_glob(&path)
+                        file_guard::matches(&path, function_drive::switch(&named, "Force"))
                     } else {
                         vec![path]
                     };
@@ -4180,8 +4200,9 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "add-content" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::ADD_CONTENT, &positional, &mut named)?;
                 let path_named = named.iter().any(|(name, _)| {
                     name.eq_ignore_ascii_case("path") || name.eq_ignore_ascii_case("literalpath")
                 });
@@ -4255,7 +4276,7 @@ impl Engine {
                         continue;
                     }
                     let files = if path.contains(['*', '?']) {
-                        expand_glob(&path)
+                        file_guard::matches(&path, function_drive::switch(&named, "Force"))
                     } else {
                         vec![path]
                     };
@@ -4307,6 +4328,12 @@ impl Engine {
                 let no_clobber = function_drive::option(&named, &["NoClobber", "NoOverwrite"])
                     .is_some_and(ops::is_true);
                 let no_newline = function_drive::switch(&named, "NoNewline");
+                if function_drive::switch(&named, "Confirm") {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Out-File -Confirm",
+                    }
+                    .into());
+                }
                 let what_if = function_drive::switch(&named, "WhatIf")
                     || self
                         .variables
@@ -4512,62 +4539,9 @@ impl Engine {
                 }
                 Ok(Some(outputs))
             }
-            "join-path" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let named_paths: Vec<String> = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("path"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let child = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("childpath"))
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| {
-                        if named_paths.is_empty() {
-                            positional.get(1).map(ToString::to_string)
-                        } else {
-                            None
-                        }
-                    });
-                let additional: Vec<String> = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("additionalchildpath"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let mut roots = named_paths;
-                if roots.is_empty()
-                    && let Some(first) = positional.first()
-                {
-                    roots.push(first.to_string());
-                }
-                if roots.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Join-Path without a path",
-                    }
-                    .into());
-                }
-                let mut outputs = Vec::new();
-                for root in roots {
-                    let mut parts = vec![root];
-                    if let Some(child) = &child {
-                        parts.push(child.clone());
-                    }
-                    parts.extend(additional.iter().cloned());
-                    outputs.push(Value::String(parts.join("/").into()));
-                }
-                Ok(Some(outputs))
-            }
+            "join-path" => self
+                .join_path(arguments, input, pipeline.is_some())
+                .map(Some),
             "split-path" => {
                 let (positional, named) = self.evaluate_arguments_matching(arguments, |name| {
                     match name.to_ascii_lowercase().as_str() {
@@ -4651,8 +4625,9 @@ impl Engine {
                 Ok(Some(vec![Value::String(parts.join(&separator).into())]))
             }
             "set-content" => {
-                let (positional, named) =
+                let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
+                self.check_file_command(&file_guard::SET_CONTENT, &positional, &mut named)?;
                 let path_named = named.iter().any(|(name, _)| {
                     name.eq_ignore_ascii_case("path") || name.eq_ignore_ascii_case("literalpath")
                 });
@@ -4954,7 +4929,9 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "tee-object" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, file_guard::writer_binding)?;
+                self.check_file_command(&file_guard::TEE_OBJECT, &positional, &mut named)?;
                 let items: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
@@ -5151,7 +5128,9 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "export-csv" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, file_guard::writer_binding)?;
+                self.check_file_command(&file_guard::EXPORT_CSV, &positional, &mut named)?;
                 let path = named
                     .iter()
                     .find(|(name, _)| {
@@ -8208,6 +8187,28 @@ fn expand_home(path: &str) -> String {
     path.to_owned()
 }
 
+/// The New-Item type, which pwsh lets a script abbreviate.
+fn item_kind(value: Option<&Value>) -> Result<&'static str, EngineError> {
+    let typed = value.map(ToString::to_string).unwrap_or_default();
+    let typed = typed.to_ascii_lowercase();
+    [
+        ("file", "file"),
+        ("leaf", "file"),
+        ("directory", "directory"),
+        ("container", "directory"),
+        ("symboliclink", "symboliclink"),
+    ]
+    .iter()
+    .find(|(name, _)| name.starts_with(&typed))
+    .map(|(_, kind)| *kind)
+    .ok_or_else(|| {
+        RuntimeError::NotImplemented {
+            feature: "this New-Item type",
+        }
+        .into()
+    })
+}
+
 fn expand_glob(pattern: &str) -> Vec<String> {
     let path = Path::new(pattern);
     let Some(file) = path.file_name().and_then(|name| name.to_str()) else {
@@ -9190,7 +9191,11 @@ fn unix_mode_string(path: &std::path::Path) -> String {
 }
 
 fn item_value(text: &str) -> Value {
-    let target = std::path::Path::new(text);
+    let full = fs_paths::full_path(text);
+    let target = std::path::Path::new(&full);
+    let leaf = target
+        .file_name()
+        .map_or_else(|| full.clone(), |name| name.to_string_lossy().into_owned());
     let mut entries = vec![
         (
             "__TypeName".to_owned(),
@@ -9203,7 +9208,7 @@ fn item_value(text: &str) -> Value {
                 .into(),
             ),
         ),
-        ("FullName".to_owned(), Value::String(text.to_owned().into())),
+        ("FullName".to_owned(), Value::String(full.as_str().into())),
         ("PSIsContainer".to_owned(), Value::Bool(target.is_dir())),
         (
             "Mode".to_owned(),
@@ -9239,15 +9244,7 @@ fn item_value(text: &str) -> Value {
                     .unwrap_or(false),
             ),
         ),
-        (
-            "Name".to_owned(),
-            Value::String(
-                target
-                    .file_name()
-                    .map_or_else(String::new, |name| name.to_string_lossy().to_string())
-                    .into(),
-            ),
-        ),
+        ("Name".to_owned(), Value::String(leaf.as_str().into())),
     ];
     if let Ok(metadata) = std::fs::symlink_metadata(target)
         && metadata.file_type().is_symlink()
@@ -9270,24 +9267,9 @@ fn item_value(text: &str) -> Value {
             "Length".to_owned(),
             Value::Int64(target.metadata().map_or(0, |meta| meta.len()) as i64),
         ));
-        entries.push((
-            "BaseName".to_owned(),
-            Value::String(
-                target
-                    .file_stem()
-                    .map_or_else(String::new, |value| value.to_string_lossy().to_string())
-                    .into(),
-            ),
-        ));
-        entries.push((
-            "Extension".to_owned(),
-            Value::String(
-                target
-                    .extension()
-                    .map_or_else(String::new, |value| format!(".{}", value.to_string_lossy()))
-                    .into(),
-            ),
-        ));
+        let (base, extension) = fs_item::split_name(&leaf);
+        entries.push(("BaseName".to_owned(), Value::String(base.into())));
+        entries.push(("Extension".to_owned(), Value::String(extension.into())));
     }
     Value::object(entries)
 }
@@ -9297,7 +9279,7 @@ fn collect_children(
     recurse: bool,
     force: bool,
     prefix: &str,
-    entries: &mut Vec<(String, bool, u64)>,
+    entries: &mut Vec<(String, bool, u64, String)>,
 ) {
     if let Ok(read) = std::fs::read_dir(path) {
         for entry in read.flatten() {
@@ -9308,7 +9290,8 @@ fn collect_children(
                     continue;
                 }
                 let relative = format!("{prefix}{name}");
-                entries.push((relative.clone(), is_dir, length));
+                let full = fs_paths::full_path(&entry.path().to_string_lossy());
+                entries.push((relative.clone(), is_dir, length, full));
                 if recurse && is_dir {
                     collect_children(
                         &entry.path().to_string_lossy(),
@@ -12292,6 +12275,9 @@ fn object_method(
     if let Some(result) = child_process::method(entries, name, arguments) {
         return result;
     }
+    if let Some(text) = fs_item::method(entries, name, arguments) {
+        return Ok(text);
+    }
     if arguments.is_empty() && name.eq_ignore_ascii_case("ToString") {
         if entries.iter().any(|(key, _)| key == "__PSTypeNames") {
             return Ok(entries
@@ -12734,6 +12720,9 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
         }
         Value::Object(entries) => {
             if let Some(result) = child_process::member(value, entries, name) {
+                return result;
+            }
+            if let Some(result) = fs_item::member(entries, name) {
                 return result;
             }
             if name.eq_ignore_ascii_case("psobject") || name.eq_ignore_ascii_case("pscustomobject")
