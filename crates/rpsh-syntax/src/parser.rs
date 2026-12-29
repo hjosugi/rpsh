@@ -2139,11 +2139,13 @@ impl Parser<'_> {
             TokenKind::AtCurly => {
                 self.pos += 1;
                 let mut entries = Vec::new();
+                let close;
                 loop {
                     while matches!(self.peek().kind, TokenKind::NewLine | TokenKind::Semi) {
                         self.pos += 1;
                     }
                     if self.peek().kind == TokenKind::RCurly {
+                        close = self.peek().span;
                         self.pos += 1;
                         break;
                     }
@@ -2162,15 +2164,13 @@ impl Parser<'_> {
                     self.pos += 1;
                     let value = self.nested_expression()?;
                     entries.push((key, value));
-                    while matches!(self.peek().kind, TokenKind::NewLine) {
-                        self.pos += 1;
-                    }
+                    // A line break separates entries as well as `;` does.
                     match self.peek().kind {
-                        TokenKind::Semi | TokenKind::RCurly => {}
+                        TokenKind::NewLine | TokenKind::Semi | TokenKind::RCurly => {}
                         _ => return self.refuse(SYNTAX_ERRORS),
                     }
                 }
-                self.expr(ExprKind::Object(entries), span)
+                self.expr(ExprKind::Object(entries), span.to(close))
             }
             TokenKind::StringLiteral(value) => {
                 self.pos += 1;
