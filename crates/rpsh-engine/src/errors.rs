@@ -1,5 +1,5 @@
 //! PowerShell exceptions, the active handler, and the session's error history.
-use super::{Engine, EngineError, Flow, hidden_type, member};
+use super::{Engine, EngineError, Flow, exception_types, hidden_type, member};
 use rpsh_runtime::{PsString, RuntimeError, Value};
 use rpsh_syntax::{Span, Statement};
 use std::fmt;
@@ -354,19 +354,37 @@ impl ScriptException {
             .unwrap_or_default()
     }
 
-    pub(super) fn matches(&self, kind: &str) -> bool {
+    pub(super) fn matches(&self, kind: &str) -> Result<bool, RuntimeError> {
         let actual = self.exception_type();
-        let short = actual.rsplit('.').next().unwrap_or(&actual);
-        kind.eq_ignore_ascii_case(&actual)
-            || kind.eq_ignore_ascii_case(short)
-            || [
-                "Exception",
-                "System.Exception",
-                "RuntimeException",
-                "System.Management.Automation.RuntimeException",
-            ]
-            .iter()
-            .any(|ty| kind.eq_ignore_ascii_case(ty))
+        if kind.eq_ignore_ascii_case(&actual) {
+            return Ok(true);
+        }
+        // Every error is one of these to PowerShell, whatever it wraps.
+        if [
+            "Exception",
+            "System.Exception",
+            "Management.Automation.RuntimeException",
+            "System.Management.Automation.RuntimeException",
+        ]
+        .iter()
+        .any(|ty| kind.eq_ignore_ascii_case(ty))
+        {
+            return Ok(true);
+        }
+        let text = |value: Result<Value, _>| value.map(|v: Value| v.to_string());
+        let id = text(member(&self.record, "FullyQualifiedErrorId")).unwrap_or_default();
+        let message = member(&self.record, "Exception")
+            .and_then(|exception| text(member(&exception, "Message")))
+            .unwrap_or_default();
+        let inner = exception_types::inner(&actual, &id, &message);
+        if let Some(inner) = &inner
+            && exception_types::catches(inner, kind) == Some(true)
+        {
+            return Ok(true);
+        }
+        exception_types::catches(&actual, kind).ok_or(RuntimeError::NotImplemented {
+            feature: "catching this exception by type",
+        })
     }
 
     pub(super) fn is_explicit_throw(&self) -> bool {

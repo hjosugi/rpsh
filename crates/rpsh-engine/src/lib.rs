@@ -32,6 +32,7 @@ mod enum_table;
 mod environment;
 mod errors;
 mod events;
+mod exception_types;
 mod execution_policy;
 mod expression;
 mod file_guard;
@@ -1256,10 +1257,20 @@ impl Engine {
                 self.strict.try_depth -= 1;
                 let mut result = match result {
                     Err(EngineError::Script(error)) => {
-                        match catches.iter().find(|clause| {
-                            clause.types.is_empty()
-                                || clause.types.iter().any(|kind| error.matches(kind))
-                        }) {
+                        let mut chosen = None;
+                        'clauses: for clause in catches {
+                            if clause.types.is_empty() {
+                                chosen = Some(clause);
+                                break;
+                            }
+                            for kind in &clause.types {
+                                if error.matches(kind)? {
+                                    chosen = Some(clause);
+                                    break 'clauses;
+                                }
+                            }
+                        }
+                        match chosen {
                             Some(clause) => self.handle_exception(&error, &clause.body, out),
                             None => Err(EngineError::Script(error)),
                         }

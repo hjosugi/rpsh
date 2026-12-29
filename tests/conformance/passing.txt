@@ -149,6 +149,7 @@ lang/array-list
 lang/array-subexpression
 lang/assignment-value
 lang/call-operator
+lang/catch-types
 lang/class
 lang/comparison-basic
 lang/comparison-filter
