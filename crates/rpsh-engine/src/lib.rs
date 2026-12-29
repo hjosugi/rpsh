@@ -3171,6 +3171,33 @@ impl Engine {
                     }
                     .into());
                 }
+                let patterns = |wanted: &str| -> Vec<String> {
+                    function_drive::option(&named, &[wanted]).map_or_else(Vec::new, |value| {
+                        flatten_value(value.clone())
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect()
+                    })
+                };
+                let (include, exclude, filter) =
+                    (patterns("include"), patterns("exclude"), patterns("filter"));
+                if !(include.is_empty() && exclude.is_empty() && filter.is_empty())
+                    && !paths
+                        .iter()
+                        .all(|path| path.contains(['*', '?']) && !path.contains(':'))
+                {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Get-Item filters without a wildcard file path",
+                    }
+                    .into());
+                }
+                let kept = |path: &str| {
+                    let leaf = path.rsplit('/').next().unwrap_or(path);
+                    let matches = |pattern: &String| ops::wildcard_match(leaf, pattern, false);
+                    (include.is_empty() || include.iter().any(matches))
+                        && !exclude.iter().any(matches)
+                        && (filter.is_empty() || filter.iter().any(matches))
+                };
                 let mut outputs = Vec::new();
                 for path in paths {
                     if path.contains(['*', '?'])
@@ -3193,8 +3220,12 @@ impl Engine {
                     }
                     let path = expand_home(&path);
                     if path.contains(['*', '?']) {
-                        for matched in expand_glob(&path) {
-                            outputs.push(item_value(&matched));
+                        let mut matched = expand_glob(&path);
+                        matched.sort_by_key(|path| {
+                            (!std::path::Path::new(path).is_dir(), path.to_lowercase())
+                        });
+                        for matched in matched.iter().filter(|path| kept(path)) {
+                            outputs.push(item_value(matched));
                         }
                         continue;
                     }
@@ -3496,10 +3527,17 @@ impl Engine {
                     if let Some(parent) = target.parent() {
                         let _ = std::fs::create_dir_all(parent);
                     }
-                    let value = named
-                        .iter()
-                        .find(|(name, _)| name.eq_ignore_ascii_case("value"))
-                        .map_or_else(String::new, |(_, value)| value.to_string());
+                    let value = match (function_drive::option(&named, &["value"]), input) {
+                        (Some(value), []) => value.to_string(),
+                        (None, []) => String::new(),
+                        (None, [piped]) => piped.to_string(),
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "New-Item with this pipeline input",
+                            }
+                            .into());
+                        }
+                    };
                     std::fs::write(target, value.as_bytes()).map_err(|_| {
                         RuntimeError::NotImplemented {
                             feature: "New-Item cannot create this file",
@@ -3887,9 +3925,35 @@ impl Engine {
                     None
                 };
                 let mut entries: Vec<(String, bool, u64, String)> = Vec::new();
+                let filtered = !include.is_empty() || !exclude.is_empty();
                 for path in &paths {
                     let path = expand_home(path);
-                    if path.contains(['*', '?']) {
+                    // Without `-Recurse`, `-Include` is matched against the
+                    // directory asked for, not what is in it.
+                    if !include.is_empty()
+                        && !recurse
+                        && !path.contains(['*', '?'])
+                        && std::path::Path::new(&path).is_dir()
+                    {
+                        let leaf = std::path::absolute(&path).ok().and_then(|full| {
+                            full.file_name()
+                                .map(|name| name.to_string_lossy().into_owned())
+                        });
+                        if leaf.is_some_and(|leaf| {
+                            include
+                                .iter()
+                                .any(|pattern| ops::wildcard_match(&leaf, pattern, false))
+                        }) {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "Get-ChildItem -Include of the directory itself",
+                            }
+                            .into());
+                        }
+                        continue;
+                    }
+                    let first = entries.len();
+                    let globbed = path.contains(['*', '?']);
+                    if globbed {
                         for matched in expand_glob(&path) {
                             let target = std::path::Path::new(&matched);
                             let is_dir = target.is_dir();
@@ -3911,7 +3975,19 @@ impl Engine {
                             || attributes
                                 .iter()
                                 .any(|(negated, attribute)| !negated && attribute == "hidden");
-                        collect_children(&path, recurse, include_hidden, "", &mut entries);
+                        collect_children(
+                            &path,
+                            recurse,
+                            include_hidden,
+                            filtered,
+                            "",
+                            &mut entries,
+                        );
+                    }
+                    // Matches of a wildcard list directories first.
+                    if globbed {
+                        entries[first..]
+                            .sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
                     }
                 }
                 if let Some(depth) = depth {
@@ -3973,7 +4049,6 @@ impl Engine {
                         None => true,
                     }
                 });
-                entries.sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
                 Ok(Some(
                     entries
                         .into_iter()
@@ -9987,35 +10062,48 @@ fn item_value(text: &str) -> Value {
     Value::object(entries)
 }
 
+/// Lists a directory in pwsh's order: directories first, then files, each by
+/// name. With `-Include` or `-Exclude` (`filtered`) a directory's contents
+/// come right after it; otherwise after the whole of its parent's listing.
 fn collect_children(
     path: &str,
     recurse: bool,
     force: bool,
+    filtered: bool,
     prefix: &str,
     entries: &mut Vec<(String, bool, u64, String)>,
 ) {
-    if let Ok(read) = std::fs::read_dir(path) {
-        for entry in read.flatten() {
-            let is_dir = entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false);
-            let length = entry.metadata().map(|meta| meta.len()).unwrap_or(0);
-            if let Some(name) = entry.file_name().to_str() {
-                if !force && name.starts_with('.') {
-                    continue;
-                }
-                let relative = format!("{prefix}{name}");
-                let full = fs_paths::full_path(&entry.path().to_string_lossy());
-                entries.push((relative.clone(), is_dir, length, full));
-                if recurse && is_dir {
-                    collect_children(
-                        &entry.path().to_string_lossy(),
-                        recurse,
-                        force,
-                        &format!("{relative}/"),
-                        entries,
-                    );
-                }
+    let Ok(read) = std::fs::read_dir(path) else {
+        return;
+    };
+    let mut children = Vec::new();
+    for entry in read.flatten() {
+        let is_dir = entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false);
+        let length = entry.metadata().map(|meta| meta.len()).unwrap_or(0);
+        if let Some(name) = entry.file_name().to_str()
+            && (force || !name.starts_with('.'))
+        {
+            children.push((name.to_owned(), is_dir, length, entry.path()));
+        }
+    }
+    children.sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
+    let mut deferred = Vec::new();
+    for (name, is_dir, length, child) in children {
+        let relative = format!("{prefix}{name}");
+        let child = child.to_string_lossy().into_owned();
+        let full = fs_paths::full_path(&child);
+        entries.push((relative.clone(), is_dir, length, full));
+        if recurse && is_dir {
+            if filtered {
+                let prefix = format!("{relative}/");
+                collect_children(&child, recurse, force, filtered, &prefix, entries);
+            } else {
+                deferred.push((child, format!("{relative}/")));
             }
         }
+    }
+    for (child, prefix) in deferred {
+        collect_children(&child, recurse, force, filtered, &prefix, entries);
     }
 }
 

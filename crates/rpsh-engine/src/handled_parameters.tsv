@@ -39,7 +39,7 @@ get-event	EventIdentifier,SourceIdentifier
 get-eventsubscriber	Force,SourceIdentifier,SubscriptionId	
 get-executionpolicy	List,Scope	
 get-filehash	Algorithm,LiteralPath,Path	
-get-item	Force,LiteralPath,Path	
+get-item	Exclude,Filter,Force,Include,LiteralPath,Path	
 get-itemproperty	LiteralPath,Name,Path	
 get-itempropertyvalue	LiteralPath,Name,Path	
 get-job	Id,Name	

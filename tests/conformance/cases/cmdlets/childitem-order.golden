@@ -1,0 +1,11 @@
+rpsh-golden-v2
+exit=0
+R:b 0.txt m.txt b/c b/1.txt b/9.txt b/c/2.txt
+RF:0.txt m.txt b/1.txt b/9.txt b/c/2.txt
+RI:b/c/2.txt b/1.txt b/9.txt 0.txt m.txt
+RE:b b/c b/c/2.txt b/1.txt b/9.txt 0.txt m.txt
+RE2:b/c b/c/2.txt b/1.txt b/9.txt 0.txt m.txt
+IE:m.txt
+W:b 0.txt m.txt
+Rfile:0.txt m.txt b/1.txt b/9.txt b/c/2.txt
+N:b 0.txt m.txt b/c b/1.txt b/9.txt b/c/2.txt
