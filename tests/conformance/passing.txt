@@ -176,9 +176,10 @@ lang/comparison-insensitive
 lang/constant-variables
 lang/division
 lang/dotnet-random
-lang/dynamic-members
+lang/dotnet-statics
 lang/double-format
 lang/dsc-boundary
+lang/dynamic-members
 lang/element-assignment
 lang/enum
 lang/error-continue

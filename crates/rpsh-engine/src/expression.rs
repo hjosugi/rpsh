@@ -159,6 +159,21 @@ impl Engine {
                     block.syntax()?;
                     return Ok(Value::ScriptBlock(block));
                 }
+                if type_name.eq_ignore_ascii_case("math")
+                    || type_name.eq_ignore_ascii_case("System.Math")
+                {
+                    // A cast written on an argument chooses the overload.
+                    let hints: Vec<_> = arguments
+                        .iter()
+                        .map(|argument| match &argument.kind {
+                            ExprKind::Cast { type_name, .. } => Some(type_name.as_str()),
+                            _ => None,
+                        })
+                        .collect();
+                    if let Some(result) = super::dotnet_statics::math(name, &values, &hints) {
+                        return Ok(result?);
+                    }
+                }
                 if self.classes.contains_key(&type_name.to_ascii_lowercase()) {
                     return if name.eq_ignore_ascii_case("new") {
                         self.construct_class(type_name, &values)

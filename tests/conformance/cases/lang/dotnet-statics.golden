@@ -1,0 +1,35 @@
+rpsh-golden-v2
+exit=0
+max-first [2 Int32][2.5 Double]
+max-cast [5000000000 Int64][2 Int64][2 Byte]
+max-overflow ! MethodArgumentConversionInvalidCastArgument: Cannot convert argument "val2", with value: "300", for "Max" to type "System.Byte": "Cannot convert value "300" to type "System.Byte". Error: "Value was either too large or too small for an unsigned byte.""
+abs [3 Int32][4 Double]
+abs-min ! OverflowException: Exception calling "Abs" with "1" argument(s): "Negating the minimum value of a twos complement number is invalid."
+round [2.67 Double][2.35 Double][0.12 Double]
+round-mode [3 Double][3 Double][-1.3 Double]
+clamp ! ArgumentException: Exception calling "Clamp" with "3" argument(s): "'3' cannot be greater than 1."
+to-int [1 Int32][2 Int32][-1 Int32]
+to-int-text ! FormatException: Exception calling "ToInt32" with "1" argument(s): "The input string '0x10' was not in a correct format."
+to-radix [ffffffff String][101 String]
+radix-base ! ArgumentException: Exception calling "ToString" with "2" argument(s): "Invalid Base."
+to-bool ! FormatException: Exception calling "ToBoolean" with "1" argument(s): "String 'yes' was not recognized as a valid Boolean."
+parse [-12 Int32][12345678901 Int64][False Boolean][255 Int32]
+parse-hex ! FormatException: Exception calling "Parse" with "1" argument(s): "The input string '0x10' was not in a correct format."
+parse-range ! OverflowException: Exception calling "Parse" with "1" argument(s): "Value was either too large or too small for an Int32."
+parse-double [1234.5 Double]
+random [1434747710 Int32][302596119 Int32][5 Int32][52 Int32][0.168434224169904 Double]
+random-wide [822959691 Int32][-1871007333 Int32]
+random-bound ! ArgumentOutOfRangeException: Exception calling "Next" with "2" argument(s): "'minValue' cannot be greater than maxValue. (Parameter 'minValue')"
+random-unseeded [False Boolean]
+date [2024-02-29 String]
+date-range ! ArgumentOutOfRangeException: Exception calling ".ctor" with "3" argument(s): "Year, Month, and Day parameters describe an un-representable DateTime."
+span [01:02:03 String][01:00:00 String][1.02:03:04.0050000 String]
+span-text [00:01:30 String]
+span-overflow ! OverflowException: Exception calling "FromDays" with "1" argument(s): "TimeSpan overflowed because the duration is too long."
+version-order [True Boolean][True Boolean][False Boolean]
+version-sort [1.2 String][1.9 String][1.10 String]
+version-bad ! InvalidCastParseTargetInvocation: Cannot convert value "abc" to type "System.Version". Error: "Version string portion was too short or too long. (Parameter 'input')"
+version-parse ! ArgumentException: Exception calling "Parse" with "1" argument(s): "Version string portion was too short or too long. (Parameter 'input')"
+version-new [1.2 String][1.2 String][True Boolean]
+version-compare [-1 Int32][False Boolean]
+version-against-text ! ComparisonFailure: Could not compare "1.2" to "x". Error: "Cannot convert value "x" to type "System.Version". Error: "Version string portion was too short or too long. (Parameter 'input')""

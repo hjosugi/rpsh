@@ -27,6 +27,7 @@ mod convert_path;
 mod convert_to_xml;
 mod data_file;
 mod dictionary_view;
+mod dotnet_statics;
 mod element_assign;
 mod encoding;
 mod enum_table;
@@ -3328,16 +3329,11 @@ impl Engine {
                         )]));
                     }
                     "system.version" | "version" => {
-                        let text = match arguments.as_slice() {
-                            [] => "0.0".to_owned(),
-                            [value] => value.to_string(),
-                            values => values
-                                .iter()
-                                .map(ToString::to_string)
-                                .collect::<Vec<_>>()
-                                .join("."),
-                        };
-                        return Ok(Some(vec![version_value(text)]));
+                        return Ok(Some(vec![if arguments.is_empty() {
+                            version_value("0.0".to_owned())
+                        } else {
+                            dotnet_statics::version_static("new", &arguments)?
+                        }]));
                     }
                     "system.object" | "object" => {
                         return Ok(Some(vec![Value::object(vec![(
@@ -10955,6 +10951,11 @@ fn timespan_value(ticks: i64) -> Value {
             "__TypeName".to_owned(),
             Value::String("System.TimeSpan".into()),
         ),
+        // What `ToString` gives, without making the value print as text.
+        (
+            "__ToString".to_owned(),
+            Value::String(format_timespan(ticks).into()),
+        ),
     ])
 }
 
@@ -11147,14 +11148,28 @@ fn compare_values(
     comparison: ops::Comparison,
     case_sensitive: bool,
 ) -> Result<Value, RuntimeError> {
-    let ordering =
-        if let (Some(left), Some(right)) = (datetime_fields(left), datetime_fields(right)) {
-            Some(datetime_ticks(left).cmp(&datetime_ticks(right)))
-        } else if let (Some(left), Some(right)) = (timespan_ticks(left), timespan_ticks(right)) {
-            Some(left.cmp(&right))
-        } else {
-            None
-        };
+    // The right operand of a version comparison is converted to a version.
+    let version = match dotnet_statics::version_parts(left) {
+        Some(parts) if !right.is_null_like() => match dotnet_statics::version_cast(right.clone()) {
+            Ok(right) => dotnet_statics::version_parts(&right).map(|right| parts.cmp(&right)),
+            Err(error) => match comparison {
+                ops::Comparison::Eq => return Ok(Value::Bool(false)),
+                ops::Comparison::Ne => return Ok(Value::Bool(true)),
+                ops::Comparison::Like | ops::Comparison::NotLike => None,
+                _ => return Err(dotnet_statics::comparison_failure(left, right, error)),
+            },
+        },
+        _ => None,
+    };
+    let ordering = if version.is_some() {
+        version
+    } else if let (Some(left), Some(right)) = (datetime_fields(left), datetime_fields(right)) {
+        Some(datetime_ticks(left).cmp(&datetime_ticks(right)))
+    } else if let (Some(left), Some(right)) = (timespan_ticks(left), timespan_ticks(right)) {
+        Some(left.cmp(&right))
+    } else {
+        None
+    };
     if let Some(ordering) = ordering {
         let result = match comparison {
             ops::Comparison::Eq => Some(ordering == std::cmp::Ordering::Equal),
@@ -11308,9 +11323,9 @@ fn static_member(
         ("management.automation.nativeargumentpassingstyle", name) => {
             Ok(preferences::argument_member(name).unwrap_or(Value::Null))
         }
-        ("datetimekind", "utc") => Ok(Value::Int32(1)),
-        ("datetimekind", "local") => Ok(Value::Int32(2)),
-        ("datetimekind", "unspecified") => Ok(Value::Int32(0)),
+        ("datetimekind", member) if let Some(value) = dotnet_statics::datetime_kind(member) => {
+            Ok(value)
+        }
         ("console", "isoutputredirected") => Ok(Value::Bool(true)),
         ("console", "windowwidth") => Ok(Value::Int32(0)),
         ("nullstring" | "management.automation.language.nullstring", "value") => Ok(typed_scalar(
@@ -11332,6 +11347,11 @@ fn static_member(
         ("string", "empty") => Ok(Value::String("".into())),
         ("timespan", "zero") => Ok(timespan_value(0)),
         ("math", "pi") => Ok(Value::Double(std::f64::consts::PI)),
+        ("midpointrounding", member)
+            if let Some(value) = dotnet_statics::midpoint_member(member) =>
+        {
+            Ok(value)
+        }
         ("stringsplitoptions", member)
             if let Some(value) = string_methods::split_options_member(member) =>
         {
@@ -11342,24 +11362,6 @@ fn static_member(
             feature: "this static member",
         }),
     }
-}
-
-fn to_radix(value: i64, base: i32) -> String {
-    if value == 0 {
-        return "0".to_owned();
-    }
-    let mut number = value.unsigned_abs();
-    let base = base as u32;
-    let mut digits = Vec::new();
-    while number > 0 {
-        let digit = (number % base as u64) as u32;
-        digits.push(std::char::from_digit(digit, base).unwrap_or('0'));
-        number /= base as u64;
-    }
-    if value < 0 {
-        digits.push('-');
-    }
-    digits.iter().rev().collect()
 }
 
 fn is_null_string(value: &Value) -> bool {
@@ -11448,61 +11450,13 @@ fn invoke_static(
             Ok(Encoding::new_utf8(arguments.first().is_some_and(ops::is_true)).value())
         }
 
-        ("datetime", "new") => {
-            let number = |index: usize| -> Result<i32, RuntimeError> {
-                arguments.get(index).map_or(Ok(0), convert_int32)
-            };
-            let year = number(0)?;
-            let month = number(1)?;
-            let day = number(2)?;
-            let hour = number(3)?;
-            let minute = number(4)?;
-            let second = number(5)?;
-            let text = format!("{month:02}/{day:02}/{year:04} {hour:02}:{minute:02}:{second:02}");
-            Ok(Value::object(vec![
-                (
-                    "__TypeName".to_owned(),
-                    Value::String("System.DateTime".into()),
-                ),
-                ("__Year".to_owned(), Value::Int32(year)),
-                ("__Month".to_owned(), Value::Int32(month)),
-                ("__Day".to_owned(), Value::Int32(day)),
-                ("__Hour".to_owned(), Value::Int32(hour)),
-                ("__Minute".to_owned(), Value::Int32(minute)),
-                ("__Second".to_owned(), Value::Int32(second)),
-                ("__Text".to_owned(), Value::String(text.into())),
-            ]))
-        }
-        ("timespan", "fromdays")
-        | ("timespan", "fromhours")
-        | ("timespan", "fromminutes")
-        | ("timespan", "fromseconds")
-        | ("timespan", "frommilliseconds")
-        | ("timespan", "fromticks") => {
-            let value = arguments.first().unwrap_or(&Value::Null);
-            let ticks = match name.as_str() {
-                "fromticks" => convert_int64(value)?,
-                "frommilliseconds" => {
-                    (convert_double(value)? * TICKS_PER_MILLISECOND as f64).round() as i64
-                }
-                "fromseconds" => (convert_double(value)? * TICKS_PER_SECOND as f64).round() as i64,
-                "fromminutes" => (convert_double(value)? * TICKS_PER_MINUTE as f64).round() as i64,
-                "fromhours" => (convert_double(value)? * TICKS_PER_HOUR as f64).round() as i64,
-                _ => (convert_double(value)? * TICKS_PER_DAY as f64).round() as i64,
-            };
-            Ok(timespan_value(ticks))
-        }
-        ("timespan", "new") => {
-            let number = |index: usize| -> Result<i64, RuntimeError> {
-                arguments.get(index).map_or(Ok(0), convert_int64)
-            };
-            let ticks = number(0)? * TICKS_PER_DAY
-                + number(1)? * TICKS_PER_HOUR
-                + number(2)? * TICKS_PER_MINUTE
-                + number(3)? * TICKS_PER_SECOND
-                + number(4)? * TICKS_PER_MILLISECOND;
-            Ok(timespan_value(ticks))
-        }
+        ("datetime", "new") => dotnet_statics::datetime_new(arguments),
+        (
+            "timespan",
+            "fromdays" | "fromhours" | "fromminutes" | "fromseconds" | "frommilliseconds"
+            | "fromticks",
+        ) => dotnet_statics::timespan_from(&name, arguments),
+        ("timespan", "new") => dotnet_statics::timespan_new(arguments),
         ("timespan", "parse") => {
             let text = arguments
                 .first()
@@ -11513,9 +11467,8 @@ fn invoke_static(
                     feature: "this TimeSpan input",
                 })
         }
-        ("version", "parse") => {
-            let value = arguments.first().cloned().unwrap_or(Value::Null);
-            cast_to("version", value)
+        ("version", method @ ("parse" | "new")) => {
+            dotnet_statics::version_static(method, arguments)
         }
         ("datetime", "parse") => {
             let value = arguments.first().cloned().unwrap_or(Value::Null);
@@ -11555,60 +11508,8 @@ fn invoke_static(
             };
             Ok(Value::Char(u32::from(result) as u16))
         }
-        ("convert", "toint32") | ("convert", "toint64") => {
-            let Some(value) = arguments.first() else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "Convert without a value",
-                });
-            };
-            let text = value.to_string();
-            let parsed = match arguments.get(1) {
-                Some(base) => {
-                    let base = convert_int32(base)?;
-                    i64::from_str_radix(text.trim(), base as u32).ok()
-                }
-                None => parse_integer_text(text.trim()).and_then(|value| i64::try_from(value).ok()),
-            };
-            let Some(parsed) = parsed else {
-                return Err(RuntimeError::Script {
-                    id: "FormatException",
-                    category: "NotSpecified: (:) [], MethodInvocationException".to_owned(),
-                    exception_type: "System.Management.Automation.MethodInvocationException",
-                    message: format!(
-                        "Exception calling \"ToInt32\" with \"1\" argument(s): \"The input string '{text}' was not in a correct format.\""
-                    ),
-                });
-            };
-            if kind == "convert" && name == "toint32" {
-                i32::try_from(parsed)
-                    .map(Value::Int32)
-                    .map_err(|_| RuntimeError::NotImplemented {
-                        feature: "integer conversion overflow",
-                    })
-            } else {
-                Ok(Value::Int64(parsed))
-            }
-        }
-        ("convert", "todouble") => Ok(Value::Double(convert_double(
-            arguments.first().unwrap_or(&Value::Null),
-        )?)),
-        ("convert", "toboolean") => Ok(Value::Bool(convert_bool(
-            arguments.first().unwrap_or(&Value::Null),
-        ))),
-        ("convert", "tostring") => {
-            let Some(value) = arguments.first() else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "Convert.ToString without a value",
-                });
-            };
-            match arguments.get(1) {
-                Some(base) => {
-                    let base = convert_int32(base)?;
-                    let number = convert_int64(value)?;
-                    Ok(Value::String(to_radix(number, base).into()))
-                }
-                None => Ok(Value::String(value.to_string().into())),
-            }
+        ("convert", method) if let Some(result) = dotnet_statics::convert(method, arguments) => {
+            result
         }
         ("io.path", "combine") => {
             let mut path = std::path::PathBuf::new();
@@ -11696,79 +11597,7 @@ fn invoke_static(
             // Unlike a custom object, a dictionary takes new members.
             Ok(Value::object(vec![(OPEN.to_owned(), Value::Bool(true))]))
         }
-        ("random", "new") => {
-            let seed = match arguments.first() {
-                Some(value) if !value.is_null_like() => convert_int32(value)?,
-                _ => 0,
-            };
-            let mut generator = RandomGenerator::new(seed);
-            let value = generator.sample();
-            Ok(Value::object(vec![
-                (
-                    "__TypeName".to_owned(),
-                    Value::String("System.Random".into()),
-                ),
-                ("__Next".to_owned(), Value::Int32(value)),
-            ]))
-        }
-        ("math", "abs") => match arguments.first() {
-            Some(Value::Int32(value)) => Ok(Value::Int32(value.abs())),
-            Some(Value::Int64(value)) => Ok(Value::Int64(value.abs())),
-            Some(value) => Ok(Value::Double(convert_double(value)?.abs())),
-            None => Err(RuntimeError::NotImplemented {
-                feature: "math with no argument",
-            }),
-        },
-        ("math", "max") | ("math", "min") => {
-            let (Some(left), Some(right)) = (arguments.first(), arguments.get(1)) else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "math with fewer than two arguments",
-                });
-            };
-            let want_max = name == "max";
-            if let (Value::Int32(a), Value::Int32(b)) = (left, right) {
-                return Ok(Value::Int32(if want_max { *a.max(b) } else { *a.min(b) }));
-            }
-            let a = convert_double(left)?;
-            let b = convert_double(right)?;
-            Ok(Value::Double(if want_max { a.max(b) } else { a.min(b) }))
-        }
-        ("math", "sign") => match arguments.first() {
-            Some(Value::Int32(value)) => Ok(Value::Int32(value.signum())),
-            Some(Value::Int64(value)) => Ok(Value::Int32(value.signum() as i32)),
-            Some(value) => {
-                let value = convert_double(value)?;
-                Ok(Value::Int32(if value > 0.0 {
-                    1
-                } else if value < 0.0 {
-                    -1
-                } else {
-                    0
-                }))
-            }
-            None => Err(RuntimeError::NotImplemented {
-                feature: "Sign with no argument",
-            }),
-        },
-        ("math", "clamp") => {
-            let (Some(value), Some(minimum), Some(maximum)) =
-                (arguments.first(), arguments.get(1), arguments.get(2))
-            else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "Clamp with fewer than three arguments",
-                });
-            };
-            if let (Value::Int32(value), Value::Int32(minimum), Value::Int32(maximum)) =
-                (value, minimum, maximum)
-            {
-                Ok(Value::Int32((*value).clamp(*minimum, *maximum)))
-            } else {
-                Ok(Value::Double(
-                    convert_double(value)?
-                        .clamp(convert_double(minimum)?, convert_double(maximum)?),
-                ))
-            }
-        }
+        ("random", "new") => dotnet_statics::random_new(arguments),
         ("math", "exp") => Ok(Value::Double(
             convert_double(arguments.first().unwrap_or(&Value::Null))?.exp(),
         )),
@@ -11818,26 +11647,6 @@ fn invoke_static(
         ("math", "sqrt") => Ok(Value::Double(
             convert_double(arguments.first().unwrap_or(&Value::Null))?.sqrt(),
         )),
-        ("math", "round") => {
-            let value = convert_double(arguments.first().unwrap_or(&Value::Null))?;
-            match arguments.get(1) {
-                Some(digits) => {
-                    let digits = convert_int32(digits)?.clamp(0, 15);
-                    let scale = 10f64.powi(digits);
-                    Ok(Value::Double((value * scale).round_ties_even() / scale))
-                }
-                None => Ok(Value::Double(value.round_ties_even())),
-            }
-        }
-        ("math", "floor") => Ok(Value::Double(
-            convert_double(arguments.first().unwrap_or(&Value::Null))?.floor(),
-        )),
-        ("math", "ceiling") => Ok(Value::Double(
-            convert_double(arguments.first().unwrap_or(&Value::Null))?.ceil(),
-        )),
-        ("math", "truncate") => Ok(Value::Double(
-            convert_double(arguments.first().unwrap_or(&Value::Null))?.trunc(),
-        )),
         ("string", "compare") => string_compare::compare(arguments, false),
         ("string", "compareordinal") => string_compare::compare(arguments, true),
         ("string", "equals") => string_compare::static_equals(arguments),
@@ -11855,49 +11664,7 @@ fn invoke_static(
             let b = convert_double(arguments.get(1).unwrap_or(&Value::Null))?;
             Ok(Value::Double(a.powf(b)))
         }
-        ("double", "parse") => {
-            let value = arguments
-                .first()
-                .map_or_else(String::new, ToString::to_string);
-            convert_double(&Value::String(value.into())).map(Value::Double)
-        }
-        ("bool" | "boolean", "parse") => {
-            let value = arguments
-                .first()
-                .map_or_else(String::new, ToString::to_string);
-            Ok(Value::Bool(value.trim().eq_ignore_ascii_case("true")))
-        }
-        ("int32" | "int", "parse") | ("int64" | "long", "parse") => {
-            let Some(value) = arguments.first() else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "Parse with no argument",
-                });
-            };
-            let text = value.to_string();
-            let Some(parsed) = parse_integer_text(text.trim()) else {
-                return Err(RuntimeError::Script {
-                    id: "FormatException",
-                    category: "NotSpecified: (:) [], MethodInvocationException".to_owned(),
-                    exception_type: "System.Management.Automation.MethodInvocationException",
-                    message: format!(
-                        "Exception calling \"Parse\" with \"1\" argument(s): \"The input string '{text}' was not in a correct format.\""
-                    ),
-                });
-            };
-            if kind.starts_with("int32") || kind == "int" {
-                i32::try_from(parsed)
-                    .map(Value::Int32)
-                    .map_err(|_| RuntimeError::NotImplemented {
-                        feature: "integer conversion overflow",
-                    })
-            } else {
-                i64::try_from(parsed)
-                    .map(Value::Int64)
-                    .map_err(|_| RuntimeError::NotImplemented {
-                        feature: "integer conversion overflow",
-                    })
-            }
-        }
+        (kind, "parse") if let Some(result) = dotnet_statics::parse(kind, arguments) => result,
         ("string", "isnullorempty") => {
             let empty = arguments
                 .first()
@@ -12214,7 +11981,7 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
                 })?;
             Ok(datetime_value(year, month, day, hour, minute, second))
         }
-        "version" | "system.version" => Ok(version_value(value.to_string())),
+        "version" | "system.version" => dotnet_statics::version_cast(value),
         "switch" | "system.management.automation.switchparameter" => {
             Ok(Value::Bool(convert_bool(&value)))
         }
@@ -12659,6 +12426,9 @@ fn invoke_member(target: &Value, name: &str, arguments: &[Value]) -> Result<Valu
             if let Some(result) = hashtable::method(object, name, arguments) {
                 return result;
             }
+            if let Some(result) = dotnet_statics::random_method(target, name, arguments) {
+                return result;
+            }
             object_method(&object.entries(), name, arguments)
         }
         _ => Err(RuntimeError::NotImplemented {
@@ -12728,7 +12498,7 @@ fn object_method(
             globalization::CULTURE_TYPE | globalization::FORM_TYPE | globalization::COMPARISON_TYPE
             | preferences::TYPE | preferences::ARGUMENT_TYPE | "System.Management.Automation.ErrorRecord" | "System.Management.Automation.ErrorCategoryInfo"
             | "System.Management.Automation.ErrorCategory" | "System.Management.Automation.ScopedItemOptions"
-            | "System.Guid" | string_methods::SPLIT_OPTIONS | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
+            | "System.Guid" | string_methods::SPLIT_OPTIONS | "System.MidpointRounding" | "System.DateTimeKind" | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
         ))));
         if text_type && let Some((_, text)) = entries.iter().find(|(key, _)| key == "__Text") {
             return Ok(text.clone());
@@ -12883,25 +12653,9 @@ fn object_method(
                 (seconds % 60) as i32,
             ))
         }
-        "next" => {
-            let raw = entries
-                .iter()
-                .find(|(key, _)| key == "__Next")
-                .map(|(_, value)| value.clone())
-                .ok_or(RuntimeError::NotImplemented {
-                    feature: "Next on this object",
-                })?;
-            match arguments.first() {
-                Some(maximum) => {
-                    let maximum = convert_int32(maximum)?;
-                    let raw = convert_int64(&raw)?;
-                    Ok(Value::Int32(
-                        (raw as f64 / f64::from(i32::MAX) * f64::from(maximum)) as i32,
-                    ))
-                }
-                None => Ok(raw),
-            }
-        }
+        "compareto" | "equals" if entries.iter().any(|(key, value)| {
+            key == "__TypeName" && matches!(value, Value::String(t) if t.as_ascii() == Some("System.Version"))
+        }) => dotnet_statics::version_method(entries, name, arguments),
         "containskey" => {
             let Some(key) = arguments.first() else {
                 return Err(RuntimeError::NotImplemented {

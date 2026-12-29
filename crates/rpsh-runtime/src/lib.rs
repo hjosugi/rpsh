@@ -264,8 +264,9 @@ impl fmt::Display for Value {
             | Value::Collection(_) => fmt::Display::fmt(&self.to_ps_string(), f),
             Value::Object(object) => {
                 let entries = object.entries();
-                if let Some((_, Value::String(text))) =
-                    entries.iter().find(|(key, _)| key == "__Text")
+                if let Some((_, Value::String(text))) = entries
+                    .iter()
+                    .find(|(key, _)| key == "__Text" || key == "__ToString")
                 {
                     return fmt::Display::fmt(text, f);
                 }
