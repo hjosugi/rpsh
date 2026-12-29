@@ -10437,15 +10437,46 @@ fn typed_scalar(type_name: &str, text: &str) -> Value {
     ])
 }
 
+/// `$PSVersionTable.PSVersion`, whose parts scripts compare.
+fn semantic_version() -> Value {
+    let mut version = typed_scalar("System.Management.Automation.SemanticVersion", "7.7.1");
+    if let Value::Object(entries) = &mut version {
+        let entries = std::rc::Rc::make_mut(entries);
+        for (name, part) in [("Major", 7), ("Minor", 7), ("Patch", 1)] {
+            entries.push((name.to_owned(), Value::Int32(part)));
+        }
+        for name in ["PreReleaseLabel", "BuildLabel"] {
+            entries.push((name.to_owned(), Value::Null));
+        }
+    }
+    version
+}
+
+/// .NET's `OSDescription`: the distribution's name, or else the kernel's.
+fn os_description() -> String {
+    let release = ["/etc/os-release", "/usr/lib/os-release"]
+        .iter()
+        .find_map(|path| std::fs::read_to_string(path).ok())
+        .and_then(|text| {
+            text.lines()
+                .find_map(|line| line.strip_prefix("PRETTY_NAME="))
+                .map(|name| name.trim_matches(['"', '\'']).to_owned())
+        });
+    release.unwrap_or_else(|| {
+        std::process::Command::new("/usr/bin/uname")
+            .arg("-srv")
+            .output()
+            .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+            .unwrap_or_default()
+    })
+}
+
 fn ps_version_table() -> Value {
     let mut entries = vec![
-        (
-            "PSVersion".to_owned(),
-            typed_scalar("System.Management.Automation.SemanticVersion", "7.7.1"),
-        ),
+        ("PSVersion".to_owned(), semantic_version()),
         ("PSEdition".to_owned(), Value::String("Core".into())),
         ("GitCommitId".to_owned(), Value::String("7.7.1".into())),
-        ("OS".to_owned(), Value::String("Linux 0.0.0".into())),
+        ("OS".to_owned(), Value::String(os_description().into())),
         ("Platform".to_owned(), Value::String("Unix".into())),
         (
             "PSCompatibleVersions".to_owned(),
@@ -12583,7 +12614,10 @@ fn object_method(
                 .iter()
                 .any(|(key, value)| {
                     key == "__TypeName"
-                        && matches!(value, Value::String(text) if text.to_string_lossy() == "System.Version")
+                        && matches!(value, Value::String(text) if matches!(
+                            text.to_string_lossy().as_str(),
+                            "System.Version" | "System.Management.Automation.SemanticVersion"
+                        ))
                 }) =>
         {
             let text = entries

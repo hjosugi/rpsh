@@ -44,6 +44,7 @@ cmdlets/format-mixed-stream
 cmdlets/format-table
 cmdlets/format-wide
 cmdlets/get-date
+cmdlets/get-date-fields
 cmdlets/get-help
 cmdlets/get-itempropertyvalue
 cmdlets/get-process
@@ -213,6 +214,7 @@ lang/uncaught-throw
 lang/variable-name-case
 lang/variable-paths
 lang/variables
+lang/version-table
 lang/wildcard
 modules/import
 modules/import-many
