@@ -131,7 +131,7 @@ fn decode(text: &str) -> Result<Result<Vec<u16>, EngineError>, EngineError> {
         ))));
     }
     let mut data = Vec::with_capacity(bytes.len() / 2);
-    for pair in bytes.chunks_exact(2) {
+    for pair in bytes.as_chunks::<2>().0 {
         match u8::from_str_radix(&String::from_utf8_lossy(pair), 16) {
             Ok(byte) if pair.iter().all(u8::is_ascii_hexdigit) => data.push(byte),
             _ => {
@@ -158,9 +158,10 @@ fn decode(text: &str) -> Result<Result<Vec<u16>, EngineError>, EngineError> {
             "Could not decrypt data. The data was not encrypted with this key.",
         )));
     }
-    Ok(Ok(data
-        .chunks_exact(2)
-        .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+    let units = data.as_chunks::<2>().0;
+    Ok(Ok(units
+        .iter()
+        .map(|unit| u16::from_le_bytes(*unit))
         .collect()))
 }
 
