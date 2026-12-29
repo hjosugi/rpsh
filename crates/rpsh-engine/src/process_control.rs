@@ -311,7 +311,10 @@ impl Engine {
         let running = loop {
             let running: Vec<&Target> = targets
                 .iter()
-                .filter(|target| !target.exited && process::is_running(target.pid))
+                .filter(|target| {
+                    !target.exited
+                        && (process::is_running(target.pid) || child_process::unreaped(target.pid))
+                })
                 .collect();
             if running.is_empty() || (any && running.len() < targets.len()) {
                 return Ok(());

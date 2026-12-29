@@ -67,6 +67,17 @@ fn started(index: i64) -> Option<Arc<Started>> {
     registry.get(usize::try_from(index).ok()?).cloned()
 }
 
+/// True while a process this shell started has no recorded exit. It can be a
+/// zombie for a moment before then, and `HasExited` is still false.
+pub(super) fn unreaped(pid: i32) -> bool {
+    let registry = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
+    registry
+        .iter()
+        .rev()
+        .find(|started| started.pid == pid)
+        .is_some_and(|started| started.exit_code().is_none())
+}
+
 fn register(started: Arc<Started>) -> i64 {
     let mut registry = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
     registry.push(started);
