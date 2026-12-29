@@ -4805,6 +4805,14 @@ impl Engine {
                 for name in names {
                     self.check_error_variable(&lower, &name, &named)?;
 
+                    let verb = if lower == "set-variable" {
+                        "Set"
+                    } else {
+                        "New"
+                    };
+                    if !self.variable_should_process(verb, &name, Some(&value), &named)? {
+                        continue;
+                    }
                     let named_object = self.variables.cmdlet_object(&name, strip_scope(&name));
                     let assignment = if let Some(object) = &named_object {
                         ps_variable::set_value(object, value.clone()).map_err(EngineError::from)
@@ -4857,16 +4865,19 @@ impl Engine {
                     self.check_error_variable(&lower, &name, &named)?;
 
                     if name.contains(['*', '?']) {
-                        let keys: Vec<String> = self
+                        let mut keys: Vec<String> = self
                             .variables
                             .keys()
                             .filter(|key| ops::wildcard_match(key, &name, false))
                             .cloned()
                             .collect();
+                        keys.sort_by_key(|key| key.to_ascii_lowercase());
                         for key in keys {
-                            self.variables.insert(key, Value::Null);
+                            if self.variable_should_process("Clear", &key, None, &named)? {
+                                self.variables.insert(key, Value::Null);
+                            }
                         }
-                    } else {
+                    } else if self.variable_should_process("Clear", &name, None, &named)? {
                         self.variables
                             .insert(strip_scope(&name).to_owned(), Value::Null);
                     }
@@ -4880,16 +4891,19 @@ impl Engine {
                     self.check_error_variable(&lower, &name, &named)?;
 
                     if name.contains(['*', '?']) {
-                        let keys: Vec<String> = self
+                        let mut keys: Vec<String> = self
                             .variables
                             .keys()
                             .filter(|key| ops::wildcard_match(key, &name, false))
                             .cloned()
                             .collect();
+                        keys.sort_by_key(|key| key.to_ascii_lowercase());
                         for key in keys {
-                            self.variables.remove(&key);
+                            if self.variable_should_process("Remove", &key, None, &named)? {
+                                self.variables.remove(&key);
+                            }
                         }
-                    } else {
+                    } else if self.variable_should_process("Remove", &name, None, &named)? {
                         let key = strip_scope(&name);
                         self.variables.remove_scoped(&name, key);
                     }
@@ -6113,6 +6127,17 @@ impl Engine {
             "set-location" => {
                 self.command_paths.remember_process_directory();
                 let (positional, named) = self.evaluate_arguments(arguments)?;
+                // Moving anyway would ignore -WhatIf or drop -PassThru.
+                if named.iter().any(|(name, _)| {
+                    ["whatif", "confirm", "passthru", "stackname"]
+                        .iter()
+                        .any(|other| name.eq_ignore_ascii_case(other))
+                }) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "this Set-Location parameter",
+                    }
+                    .into());
+                }
                 let path = named
                     .iter()
                     .find(|(name, _)| {

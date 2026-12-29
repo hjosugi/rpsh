@@ -308,6 +308,54 @@ impl Engine {
         Ok(false)
     }
 
+    /// -WhatIf, or $WhatIfPreference, only says what a variable cmdlet would do.
+    pub(super) fn variable_should_process(
+        &mut self,
+        verb: &str,
+        name: &str,
+        value: Option<&Value>,
+        named: &[(String, Value)],
+    ) -> Result<bool, EngineError> {
+        if switch(named, "Confirm") {
+            return Err(RuntimeError::NotImplemented {
+                feature: "-Confirm on a variable cmdlet",
+            }
+            .into());
+        }
+        let what_if = option(named, &["WhatIf"])
+            .cloned()
+            .or_else(|| self.variables.get("WhatIfPreference"))
+            .as_ref()
+            .is_some_and(ops::is_true);
+        if !what_if {
+            return Ok(true);
+        }
+        // .NET writes a collection as its type name here.
+        if matches!(value, Some(Value::Array(_) | Value::Object(_))) {
+            return Err(RuntimeError::NotImplemented {
+                feature: "-WhatIf with a collection value",
+            }
+            .into());
+        }
+        let action =
+            rpsh_messages::format(&format!("VariableCommandStrings/{verb}VariableAction"), &[]);
+        let value = value.map(ToString::to_string);
+        let mut arguments = vec![name];
+        arguments.extend(value.as_deref());
+        let target = rpsh_messages::format(
+            &format!("VariableCommandStrings/{verb}VariableTarget"),
+            &arguments,
+        );
+        let text = rpsh_messages::format(
+            "CommandBaseStrings/ShouldProcessMessage",
+            &[&action, &target],
+        );
+        self.host_notices.push(
+            rpsh_messages::format("CommandBaseStrings/ShouldProcessWhatIfMessage", &[&text]) + "\n",
+        );
+        Ok(false)
+    }
+
     pub(super) fn provider_input<'a>(
         &mut self,
         supplied: Option<&'a Value>,

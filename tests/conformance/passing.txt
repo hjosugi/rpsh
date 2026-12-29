@@ -102,6 +102,7 @@ cmdlets/test-connection-tcp
 cmdlets/test-json
 cmdlets/update-list
 cmdlets/variable-cmdlets
+cmdlets/variable-whatif
 cmdlets/wait-process
 cmdlets/write-input
 cmdlets/write-output
