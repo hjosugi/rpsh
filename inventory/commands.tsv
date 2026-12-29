@@ -105,7 +105,7 @@ Microsoft.PowerShell.Management	Split-Path	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Start-Process	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Management	Stop-Computer	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Stop-Process	Cmdlet	linux-x64	partial
-Microsoft.PowerShell.Management	Test-Connection	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Management	Test-Connection	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Management	Test-Path	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Wait-Process	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.PSResourceGet	Compress-PSResource	Cmdlet	linux-x64	todo

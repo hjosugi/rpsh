@@ -813,13 +813,13 @@ Test-Connection	IPv6	System.Management.Automation.SwitchParameter	DefaultPing,Mt
 Test-Connection	MaxHops	System.Int32	DefaultPing,RepeatPing,TraceRoute	Ttl,TimeToLive,Hops	linux-x64	todo
 Test-Connection	MtuSize	System.Management.Automation.SwitchParameter	MtuSizeDetect	MtuSizeDetect	linux-x64	todo
 Test-Connection	Ping	System.Management.Automation.SwitchParameter	DefaultPing,RepeatPing		linux-x64	todo
-Test-Connection	Quiet	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Test-Connection	Quiet	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Test-Connection	Repeat	System.Management.Automation.SwitchParameter	RepeatPing,TcpPort	Continuous	linux-x64	todo
 Test-Connection	ResolveDestination	System.Management.Automation.SwitchParameter	DefaultPing,MtuSizeDetect,RepeatPing,TcpPort,TraceRoute		linux-x64	todo
 Test-Connection	Source	System.String	DefaultPing,RepeatPing,TcpPort,TraceRoute		linux-x64	todo
-Test-Connection	TargetName	System.String[]	*	ComputerName	linux-x64	todo
-Test-Connection	TcpPort	System.Int32	TcpPort		linux-x64	todo
-Test-Connection	TimeoutSeconds	System.Int32	*		linux-x64	todo
+Test-Connection	TargetName	System.String[]	*	ComputerName	linux-x64	partial
+Test-Connection	TcpPort	System.Int32	TcpPort		linux-x64	partial
+Test-Connection	TimeoutSeconds	System.Int32	*		linux-x64	partial
 Test-Connection	Traceroute	System.Management.Automation.SwitchParameter	TraceRoute		linux-x64	todo
 Test-Path	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Test-Path	Exclude	System.String[]	*		linux-x64	todo

@@ -48,6 +48,7 @@ mod preferences;
 mod process;
 mod process_control;
 mod secure_string;
+mod test_connection;
 use process_control::Control;
 mod progress;
 mod proxy_command;
@@ -2913,6 +2914,9 @@ impl Engine {
                 .map(Some),
             "convertfrom-securestring" => self
                 .convert_from_secure_string(arguments, input, pipeline.is_some())
+                .map(Some),
+            "test-connection" => self
+                .test_connection(arguments, input, pipeline.is_some())
                 .map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -9225,6 +9229,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Copy-Item",
     "ConvertTo-SecureString",
     "ConvertFrom-SecureString",
+    "Test-Connection",
     "Get-ExecutionPolicy",
     "Set-ExecutionPolicy",
     "Start-Process",
