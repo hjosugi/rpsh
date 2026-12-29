@@ -176,7 +176,7 @@ fn write_row<const N: usize>(
             out.extend(std::iter::repeat_n(' ', width - used));
             used = width;
         }
-        if used <= width || cells(field) <= width {
+        if used <= width {
             out.push_str(field);
         } else {
             used = 0;
