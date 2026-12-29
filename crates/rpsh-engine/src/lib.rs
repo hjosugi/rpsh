@@ -13529,7 +13529,7 @@ mod tests {
 
     #[test]
     fn a_runtime_refusal_keeps_earlier_output() {
-        let (result, out) = run("1; 1 + 'a'; 3");
+        let (result, out) = run("1; 1 + @(2); 3");
         assert_eq!(
             result.unwrap_err().missing_feature(),
             Some("operators on operand types other than numbers and strings")

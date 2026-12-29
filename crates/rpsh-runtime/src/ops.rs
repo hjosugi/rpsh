@@ -1254,23 +1254,20 @@ mod tests {
     }
 
     #[test]
-    fn null_behaves_as_zero_in_arithmetic() {
+    fn null_is_zero_except_in_addition_and_multiplication() {
         assert_eq!(add(&Value::Null, &int(1)), Ok(int(1)));
         assert_eq!(subtract(&int(1), &Value::Null), Ok(int(1)));
         assert_eq!(add(&Value::Null, &Value::Null), Ok(Value::Null));
-        assert_eq!(multiply(&Value::Null, &int(2)), Ok(int(0)));
+        assert_eq!(multiply(&Value::Null, &int(2)), Ok(Value::Null));
     }
 
     #[test]
-    fn char_addition_is_string_concatenation() {
+    fn a_char_concatenates_on_the_left_and_counts_on_the_right() {
         assert_eq!(
             add(&Value::Char(0x61), &int(1)),
             Ok(Value::String("a1".into()))
         );
-        assert_eq!(
-            add(&int(1), &Value::Char(0x61)),
-            Ok(Value::String("1a".into()))
-        );
+        assert_eq!(add(&int(1), &Value::Char(0x61)), Ok(int(98)));
     }
 
     #[test]
@@ -1281,9 +1278,12 @@ mod tests {
         assert_eq!(multiply(&string("ab"), &int(3)), Ok(string("ababab")));
         assert_eq!(multiply(&int(2), &string("3")), Ok(int(6)));
         assert_eq!(subtract(&string("10"), &int(2)), Ok(int(8)));
-        assert_eq!(
-            add(&int(1), &string("ab")).unwrap_err().feature(),
-            MIXED_OPERANDS
-        );
+        assert!(matches!(
+            add(&int(1), &string("ab")),
+            Err(RuntimeError::Script {
+                id: "InvalidCastFromStringToInteger",
+                ..
+            })
+        ));
     }
 }
