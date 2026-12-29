@@ -35,7 +35,7 @@ Microsoft.PowerShell.Core	Import-Module	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Invoke-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Invoke-History	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	New-Module	Cmdlet	linux-x64	partial
-Microsoft.PowerShell.Core	New-ModuleManifest	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	New-ModuleManifest	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	New-PSRoleCapabilityFile	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	New-PSSession	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	New-PSSessionConfigurationFile	Cmdlet	linux-x64	todo

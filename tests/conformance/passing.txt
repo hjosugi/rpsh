@@ -169,6 +169,7 @@ modules/import
 modules/import-many
 modules/module-session
 modules/new-module
+modules/new-modulemanifest
 modules/utility-alias
 native/application-path
 native/argument-styles

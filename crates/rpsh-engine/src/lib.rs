@@ -34,6 +34,7 @@ mod invocation;
 mod invoke_context;
 mod item_property;
 mod localized_data;
+mod manifest;
 mod metadata;
 mod method_error;
 mod native;
@@ -4574,6 +4575,7 @@ impl Engine {
             "remove-module" => self.remove_module(arguments, pipeline).map(Some),
             "import-module" => self.import_module(arguments, pipeline).map(Some),
             "new-module" => self.new_module(arguments).map(Some),
+            "new-modulemanifest" => self.new_module_manifest(arguments).map(Some),
             "export-modulemember" => self.export_module_member(arguments).map(Some),
             "invoke-expression" => {
                 let (positional, _) = self.evaluate_arguments(arguments)?;
@@ -9018,6 +9020,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Import-LocalizedData",
     "Export-ModuleMember",
     "New-Module",
+    "New-ModuleManifest",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",
