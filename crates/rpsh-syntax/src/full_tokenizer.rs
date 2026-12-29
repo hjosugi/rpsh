@@ -45,6 +45,7 @@ pub fn tokenize_full(source: &str) -> Result<Vec<FullToken>, ParseError> {
         hashtable_depth: 0,
         brace_depth: 0,
         command_after_paren: Vec::new(),
+        param_parens: Vec::new(),
         command_after_bracket: Vec::new(),
         command_after_brace: Vec::new(),
         command_member: false,
@@ -128,6 +129,8 @@ struct Tokenizer<'a> {
     hashtable_depth: usize,
     brace_depth: usize,
     command_after_paren: Vec<bool>,
+    /// The depth of `command_after_paren` at each open `param(`.
+    param_parens: Vec<usize>,
     command_after_bracket: Vec<bool>,
     command_after_brace: Vec<(usize, bool)>,
     command_member: bool,
@@ -510,8 +513,22 @@ impl Tokenizer<'_> {
                     Mode::Expression
                 };
                 self.statement_start = false;
+                // A statement may follow `param(...)` on its own line.
+                if self.param_parens.last() == Some(&self.command_after_paren.len()) {
+                    self.param_parens.pop();
+                    self.mode = Mode::Command;
+                    self.command_seen = false;
+                    self.statement_start = true;
+                }
             }
             FullTokenKind::LParen => {
+                if self.tokens.len() >= 2
+                    && self.tokens[self.tokens.len() - 2].kind == FullTokenKind::Param
+                {
+                    // The push for this paren has already happened.
+                    self.param_parens
+                        .push(self.command_after_paren.len().saturating_sub(1));
+                }
                 // `name (...)` among a command's words is a parenthesized
                 // argument, not a parameter list.
                 let argument = self.command_after_paren.last() == Some(&true);

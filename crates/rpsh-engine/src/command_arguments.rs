@@ -2,7 +2,7 @@
 //! treats IDictionary first and enumerates strings as UTF-16 characters.
 use super::{
     BoundArguments, Engine, EngineError, FunctionDef, ScriptException, error_record, hidden_type,
-    is_hidden, lookup,
+    is_hidden, lookup, parameter_attributes,
 };
 use rpsh_runtime::{PsString, RuntimeError, Value};
 use rpsh_syntax::{ArgumentSeparator, CommandArgument, Parameter};
@@ -186,7 +186,12 @@ impl Engine {
                 }
             )
         });
-        bind_arguments(args, &function.parameters, &function.name)
+        bind_arguments(
+            args,
+            &function.parameters,
+            &function.name,
+            function.advanced,
+        )
     }
 }
 
@@ -242,28 +247,77 @@ fn is_switch(parameter: &Parameter) -> bool {
     })
 }
 
+/// The common parameters an advanced function acts on: the name, its alias,
+/// the preference variable it sets and whether it is a switch.
+pub(super) const COMMON: &[(&str, &str, &str, bool)] = &[
+    ("Verbose", "vb", "VerbosePreference", true),
+    ("Debug", "db", "DebugPreference", true),
+    ("ErrorAction", "ea", "ErrorActionPreference", false),
+    ("WarningAction", "wa", "WarningPreference", false),
+    ("InformationAction", "infa", "InformationPreference", false),
+];
+
+/// Common parameters that would change what comes out, and rpsh does not give
+/// a function.
+const UNSUPPORTED_COMMON: &[(&str, &str)] = &[
+    ("ErrorVariable", "ev"),
+    ("WarningVariable", "wv"),
+    ("InformationVariable", "iv"),
+    ("OutVariable", "ov"),
+    ("OutBuffer", "ob"),
+    ("PipelineVariable", "pv"),
+    ("ProgressAction", "proga"),
+];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Found {
+    Declared(usize),
+    Common(usize),
+    Unsupported,
+}
+
 /// A parameter name may be shortened to any unambiguous prefix. The error
 /// lists the parameters an ambiguous one could mean.
-fn find_parameter(parameters: &[Parameter], name: &str) -> Result<Option<usize>, String> {
-    if let Some(index) = parameters
-        .iter()
-        .position(|p| p.name.eq_ignore_ascii_case(name))
-    {
-        return Ok(Some(index));
+fn find_parameter(
+    parameters: &[Parameter],
+    advanced: bool,
+    name: &str,
+) -> Result<Option<Found>, String> {
+    let mut names: Vec<(Found, String, String)> = Vec::new();
+    for (index, parameter) in parameters.iter().enumerate() {
+        let found = Found::Declared(index);
+        names.push((found, parameter.name.clone(), parameter.name.clone()));
+        for alias in parameter_attributes::aliases(parameter) {
+            names.push((found, alias, parameter.name.clone()));
+        }
+    }
+    if advanced {
+        for (index, (full, alias, ..)) in COMMON.iter().enumerate() {
+            names.push((Found::Common(index), (*full).into(), (*full).into()));
+            names.push((Found::Common(index), (*alias).into(), (*full).into()));
+        }
+        for (full, alias) in UNSUPPORTED_COMMON {
+            names.push((Found::Unsupported, (*full).into(), (*full).into()));
+            names.push((Found::Unsupported, (*alias).into(), (*full).into()));
+        }
     }
     let lower = name.to_lowercase();
-    let matches: Vec<_> = parameters
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| !lower.is_empty() && p.name.to_lowercase().starts_with(&lower))
-        .collect();
+    if let Some((found, ..)) = names.iter().find(|(_, n, _)| n.to_lowercase() == lower) {
+        return Ok(Some(*found));
+    }
+    let mut matches: Vec<(Found, &str)> = Vec::new();
+    for (found, candidate, full) in &names {
+        if !lower.is_empty()
+            && candidate.to_lowercase().starts_with(&lower)
+            && !matches.iter().any(|(_, known)| known == full)
+        {
+            matches.push((*found, full));
+        }
+    }
     match matches[..] {
         [] => Ok(None),
-        [(index, _)] => Ok(Some(index)),
-        _ => Err(matches
-            .iter()
-            .map(|(_, p)| format!(" -{}", p.name))
-            .collect()),
+        [(found, _)] => Ok(Some(found)),
+        _ => Err(matches.iter().map(|(_, n)| format!(" -{n}")).collect()),
     }
 }
 
@@ -296,10 +350,15 @@ fn parameter_type_name(parameter: &Parameter) -> Result<&'static str, EngineErro
     }))
 }
 
-fn binding_error(command: &str, id: &str, key: &str, values: &[&str]) -> EngineError {
+pub(super) fn binding_error(command: &str, id: &str, key: &str, values: &[&str]) -> EngineError {
     let message = rpsh_messages::format(key, values);
+    let full_id = if command.is_empty() {
+        id.to_owned()
+    } else {
+        format!("{id},{command}")
+    };
     let record = error_record(
-        &format!("{id},{command}"),
+        &full_id,
         &format!("InvalidArgument: (:) [{command}], ParameterBindingException"),
         "System.Management.Automation.ParameterBindingException",
         &message,
@@ -310,12 +369,21 @@ fn binding_error(command: &str, id: &str, key: &str, values: &[&str]) -> EngineE
 
 /// Binds the arguments of a call to the declared parameters of `command`.
 /// Unrecognized named arguments and their values stay in `$args`, and only
-/// standalone positional arguments fill the parameters left unbound.
+/// standalone positional arguments fill the parameters left unbound. An
+/// advanced function refuses both instead, and takes the common parameters,
+/// which come first in what is bound.
 pub(super) fn bind_arguments(
     args: Vec<CallArgument>,
     parameters: &[Parameter],
     command: &str,
+    advanced: bool,
 ) -> Result<BoundArguments, EngineError> {
+    parameter_attributes::check_supported(parameters)?;
+    let settings = parameters
+        .iter()
+        .map(parameter_attributes::settings)
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut common: Vec<(String, Value)> = Vec::new();
     let mut args = args.into_iter().peekable();
     let mut bound = vec![None; parameters.len()];
     let mut order = Vec::new();
@@ -334,7 +402,7 @@ pub(super) fn bind_arguments(
                 from_hashtable,
             } => (name, text, value, separator, from_hashtable),
         };
-        let found = find_parameter(parameters, &name).map_err(|candidates| {
+        let found = find_parameter(parameters, advanced, &name).map_err(|candidates| {
             binding_error(
                 command,
                 "AmbiguousParameter",
@@ -342,6 +410,40 @@ pub(super) fn bind_arguments(
                 &["", &name, "", "", "", "", &candidates],
             )
         })?;
+        let found = match found {
+            Some(Found::Declared(index)) => Some(index),
+            Some(Found::Common(index)) => {
+                let (full, _, _, switch) = COMMON[index];
+                if switch && separator == ArgumentSeparator::Space {
+                    if let Some(word) = value.take() {
+                        rest.push((true, word));
+                    }
+                } else if !switch && value.is_none() {
+                    let Some(CallArgument::Positional(next)) = args.next() else {
+                        return Err(EngineError::Runtime(RuntimeError::NotImplemented {
+                            feature: "a common parameter without its value",
+                        }));
+                    };
+                    value = Some(next);
+                }
+                common.push((full.to_owned(), value.unwrap_or(Value::Bool(true))));
+                continue;
+            }
+            Some(Found::Unsupported) => {
+                return Err(EngineError::Runtime(RuntimeError::NotImplemented {
+                    feature: "this common parameter of a function",
+                }));
+            }
+            None if advanced => {
+                return Err(binding_error(
+                    command,
+                    "NamedParameterNotFound",
+                    "ParameterBinderStrings/NamedParameterNotFound",
+                    &["", &name],
+                ));
+            }
+            None => None,
+        };
         if let Some(index) = found {
             let parameter = &parameters[index];
             if let Some((_, explicit)) = &bound[index] {
@@ -374,7 +476,7 @@ pub(super) fn bind_arguments(
                         text,
                         value: None,
                         ..
-                    }) if matches!(find_parameter(parameters, name), Ok(None)) => {
+                    }) if matches!(find_parameter(parameters, advanced, name), Ok(None)) => {
                         Some(Value::String(text.as_str().into()))
                     }
                     _ => {
@@ -412,27 +514,52 @@ pub(super) fn bind_arguments(
             rest.push((false, next));
         }
     }
+    // Once any position is declared, only those parameters take words.
+    let mut positions: Vec<usize> = (0..parameters.len())
+        .filter(|&index| settings[index].position.is_some())
+        .collect();
+    positions.sort_by_key(|&index| settings[index].position);
+    if positions.is_empty() {
+        positions = (0..parameters.len())
+            .filter(|&index| !is_switch(&parameters[index]) && !settings[index].remaining)
+            .collect();
+    }
+    let mut slots = positions
+        .into_iter()
+        .filter(|&index| bound[index].is_none())
+        .collect::<Vec<_>>()
+        .into_iter();
     let mut unbound = Vec::new();
-    let mut slots = bound
-        .iter_mut()
-        .enumerate()
-        .filter(|(index, slot)| slot.is_none() && !is_switch(&parameters[*index]));
     for (positional, value) in rest {
-        if positional && let Some((index, slot)) = slots.next() {
-            *slot = Some((value, true));
+        if positional && let Some(index) = slots.next() {
+            bound[index] = Some((value, true));
             order.push(index);
         } else {
             unbound.push(value);
         }
     }
-    let named = order
+    if advanced && !unbound.is_empty() {
+        let remaining = (0..parameters.len())
+            .find(|&index| settings[index].remaining && bound[index].is_none());
+        let Some(index) = remaining else {
+            return Err(binding_error(
+                command,
+                "PositionalParameterNotFound",
+                "ParameterBinderStrings/PositionalParameterNotFound",
+                &["", &unbound[0].to_string()],
+            ));
+        };
+        bound[index] = Some((Value::array(std::mem::take(&mut unbound)), true));
+        order.push(index);
+    }
+    let named = common
         .into_iter()
-        .map(|index| {
+        .chain(order.into_iter().map(|index| {
             (
                 parameters[index].name.clone(),
                 bound[index].take().expect("bound parameter").0,
             )
-        })
+        }))
         .collect();
     Ok((unbound, named))
 }

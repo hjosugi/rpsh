@@ -140,6 +140,7 @@ expr/string-search
 expr/timespan
 expr/version-type
 lang/action-preferences
+lang/advanced-functions
 lang/alias-filters
 lang/alias-view
 lang/aliases

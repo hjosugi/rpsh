@@ -29,7 +29,7 @@ mod token;
 mod tokenizer;
 
 pub use ast::{
-    ArgumentSeparator, AssignmentValue, BinaryOp, BlockKind, CatchClause, ChainOperator,
+    ArgumentSeparator, AssignmentValue, Attribute, BinaryOp, BlockKind, CatchClause, ChainOperator,
     CommandArgument, Expr, ExprKind, HashtableKey, InvocationOperator, MethodDef, NamedBlock,
     Parameter, PipelineChain, PipelineCommand, Redirection, ScriptBlockAst, Statement, Stream,
     StringPart, SwitchClause, UnaryOp,

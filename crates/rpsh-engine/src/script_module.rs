@@ -417,7 +417,7 @@ impl Engine {
             })
             .collect();
         let rest: Vec<_> = arguments.collect();
-        self.bind_parameters(&body.parameters, &rest, &named)?;
+        self.bind_parameters(&body.parameters, &rest, &named, "")?;
         let saved = self.capture.replace(Vec::new());
         let flow = self.exec_block(&block.statements, &mut capture_sink());
         let mut output = std::mem::replace(&mut self.capture, saved).unwrap_or_default();

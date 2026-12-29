@@ -488,7 +488,7 @@ impl Engine {
         let caller_notices = std::mem::take(&mut self.host_notices);
         let caller_opened = std::mem::take(&mut self.table_opened);
         let flow = self.in_script_environment(&ScriptEnvironment::Module(module), |engine| {
-            engine.bind_parameters(&[], &args, &[])?;
+            engine.bind_parameters(&[], &args, &[], "")?;
             let sender = property(&pending.event, "Sender");
             for (name, value) in [
                 ("Event", pending.event.clone()),

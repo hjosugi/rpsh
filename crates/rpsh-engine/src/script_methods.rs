@@ -311,7 +311,7 @@ impl Engine {
                 self.variables
                     .insert("args".into(), Value::array(positional.to_vec()));
             } else {
-                self.bind_parameters(params, &positional[supplied.len()..], &supplied)?;
+                self.bind_parameters(params, &positional[supplied.len()..], &supplied, "")?;
             }
             let slots = std::mem::replace(&mut self.strict.local_slots, true);
             self.error_propagates += 1;

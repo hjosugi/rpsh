@@ -134,6 +134,7 @@ pub enum Statement {
     Function {
         name: String,
         parameters: Vec<Parameter>,
+        cmdlet_binding: bool,
         block: Box<ScriptBlockAst>,
         definition: String,
         filter: bool,
@@ -230,6 +231,8 @@ pub enum Statement {
     /// A script-level `param(...)` declaration.
     Param {
         parameters: Vec<Parameter>,
+        /// `[CmdletBinding()]` stands before it.
+        cmdlet_binding: bool,
         span: Span,
     },
     /// `trap { ... }`. Upstream: `TrapStatementAst`.
@@ -409,6 +412,17 @@ pub struct Parameter {
     pub name: String,
     pub type_name: Option<String>,
     pub default: Option<Expr>,
+    pub attributes: Vec<Attribute>,
+}
+
+/// `[Parameter(Mandatory, Position=0)]`. Upstream: `AttributeAst`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Attribute {
+    pub name: String,
+    /// Positional arguments have no name; `Mandatory` alone has no value.
+    pub arguments: Vec<(Option<String>, Option<Expr>)>,
+    /// The text between the parentheses, as written.
+    pub text: String,
 }
 
 /// One argument of a command invocation.

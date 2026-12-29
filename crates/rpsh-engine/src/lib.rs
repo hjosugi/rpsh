@@ -60,6 +60,7 @@ mod join_path;
 mod localized_data;
 mod location;
 mod manifest;
+mod parameter_attributes;
 mod parameter_gate;
 use item_property_changes::Change;
 mod metadata;
@@ -150,6 +151,8 @@ pub struct Engine {
     error_propagates: u32,
     /// The `-ErrorVariable` lists of the cmdlets now running.
     error_captures: Vec<rpsh_runtime::ArrayList>,
+    /// The parameter the function being entered binds pipeline input to.
+    pipeline_parameter: Option<(String, Parameter)>,
     /// In a class method, `return` gives the value instead of writing it.
     in_method: bool,
     /// How many enclosing blocks have a `trap` for it.
@@ -452,6 +455,8 @@ struct FunctionDef {
     block: std::rc::Rc<std::cell::OnceCell<ScriptBlockAst>>,
     private: bool,
     filter: bool,
+    /// It has `[CmdletBinding()]` or a `[Parameter()]`.
+    advanced: bool,
     /// For a module function, the mode its module body chose. It runs under
     /// that alone, never the caller's or the global one.
     module_strict: Option<Option<u8>>,
@@ -609,16 +614,24 @@ impl Engine {
         if !matches!(script.statements.first(), Some(Statement::Param { .. })) {
             return Ok(());
         }
-        let Statement::Param { parameters, .. } = script.statements.remove(0) else {
+        let Statement::Param {
+            parameters,
+            cmdlet_binding,
+            ..
+        } = script.statements.remove(0)
+        else {
             return Ok(());
         };
         let command = path.file_name().unwrap_or_default().to_string_lossy();
+        let advanced = parameter_attributes::is_advanced(cmdlet_binding, &parameters);
         let (unbound, named) = command_arguments::bind_arguments(
             command_arguments::script_arguments(args)?,
             &parameters,
             &command,
+            advanced,
         )?;
-        self.bind_parameters(&parameters, &unbound, &named)
+        parameter_attributes::check_mandatory(&parameters, &named, false, &command)?;
+        self.bind_parameters(&parameters, &unbound, &named, &command)
     }
 
     /// Runs an already parsed script. For a caller that keeps the AST, this
@@ -1071,12 +1084,14 @@ impl Engine {
             Statement::Function {
                 name,
                 parameters,
+                cmdlet_binding,
                 block,
                 definition,
                 filter,
                 ..
             } => {
                 self.functions.insert(FunctionDef {
+                    advanced: parameter_attributes::is_advanced(*cmdlet_binding, parameters),
                     name: name.clone(),
                     source: definition.as_str().into(),
                     file: self.source_file.clone(),
@@ -7476,24 +7491,24 @@ impl Engine {
         parameters: &[Parameter],
         unbound: &[Value],
         named: &[(String, Value)],
+        command: &str,
     ) -> Result<(), EngineError> {
         for parameter in parameters {
-            let value = if let Some((_, value)) = named
+            let given = named
                 .iter()
-                .find(|(name, _)| name.eq_ignore_ascii_case(&parameter.name))
-            {
+                .find(|(name, _)| name.eq_ignore_ascii_case(&parameter.name));
+            let value = if let Some((_, value)) = given {
                 value.clone()
             } else if let Some(default) = &parameter.default {
                 self.eval_expression(default)?
             } else {
                 Value::Null
             };
-            let value = match &parameter.type_name {
-                // `$null` stays `$null` in an array parameter.
-                Some(type_name) if value == Value::Null && type_name.ends_with("[]") => value,
-                Some(type_name) => cast_to(type_name, value)?,
-                None => value,
-            };
+            let value = self.convert_argument(command, parameter, value)?;
+            // Only what a caller passes is validated, not a default.
+            if given.is_some() {
+                self.validate_argument(command, parameter, &value)?;
+            }
             self.variables.insert(parameter.name.clone(), value);
             let constrained = parameter
                 .type_name
@@ -7501,18 +7516,26 @@ impl Engine {
                 .filter(|type_name| constraint::supported(type_name));
             self.variables.set_type("", &parameter.name, constrained);
         }
-        let mut bound: Vec<_> = named
-            .iter()
-            .map(|(name, _)| {
-                (
-                    name.clone(),
-                    self.variables
-                        .get(name)
-                        .expect("installed parameter")
-                        .clone(),
-                )
-            })
-            .collect();
+        let mut bound = Vec::with_capacity(named.len() + 1);
+        for (name, value) in named {
+            let common = command_arguments::COMMON.iter().find(|(full, ..)| {
+                full == name && !parameters.iter().any(|p| p.name.eq_ignore_ascii_case(name))
+            });
+            let value = match common {
+                Some((_, _, preference, switch)) => {
+                    let set = if *switch {
+                        let on = ops::is_true(value);
+                        Value::String(if on { "Continue" } else { "SilentlyContinue" }.into())
+                    } else {
+                        value.clone()
+                    };
+                    self.assign_variable(preference, set)?;
+                    value.clone()
+                }
+                None => self.variables.get(name).expect("installed parameter"),
+            };
+            bound.push((name.clone(), value));
+        }
         bound.push((
             "__TypeName".into(),
             Value::String("System.Management.Automation.PSBoundParametersDictionary".into()),

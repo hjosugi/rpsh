@@ -1,9 +1,9 @@
 use crate::command_text::{self, Delimiter};
 use crate::{
-    AssignmentValue, BinaryOp, BlockKind, CatchClause, ChainOperator, CommandArgument, Expr,
-    ExprKind, InvocationOperator, MethodDef, NamedBlock, Parameter, ParseError, PipelineChain,
-    PipelineCommand, Redirection, ScriptBlockAst, Span, Statement, Stream, StringPart,
-    SwitchClause, Token, TokenKind, UnaryOp, tokenize,
+    AssignmentValue, Attribute, BinaryOp, BlockKind, CatchClause, ChainOperator, CommandArgument,
+    Expr, ExprKind, InvocationOperator, MethodDef, NamedBlock, Parameter, ParseError,
+    PipelineChain, PipelineCommand, Redirection, ScriptBlockAst, Span, Statement, Stream,
+    StringPart, SwitchClause, Token, TokenKind, UnaryOp, tokenize,
 };
 
 const SYNTAX_ERRORS: &str = "syntax error reporting";
@@ -296,6 +296,9 @@ impl Parser<'_> {
     }
 
     fn statement(&mut self) -> Result<Statement, ParseError> {
+        if self.at_attribute() {
+            return self.attributed_param_statement();
+        }
         if self.peek().kind == TokenKind::LBracket && self.at_assignment() {
             let start = self.peek().span;
             let type_name = self.parameter_type()?;
@@ -1357,17 +1360,22 @@ impl Parser<'_> {
                 .join(", ");
             format!("param({header})\n{body}")
         };
+        let mut cmdlet_binding = false;
         if let Some(Statement::Param {
-            parameters: inner, ..
+            parameters: inner,
+            cmdlet_binding: marked,
+            ..
         }) = block.statements.first_mut()
         {
             parameters = std::mem::take(inner);
+            cmdlet_binding = *marked;
             block.statements.remove(0);
         }
         let span = start.to(block.span);
         Ok(Statement::Function {
             name,
             parameters,
+            cmdlet_binding,
             block: Box::new(block),
             definition,
             filter,
@@ -1387,12 +1395,18 @@ impl Parser<'_> {
         loop {
             self.skip_newlines();
             let start = self.peek().span;
-            let type_name = if self.peek().kind == TokenKind::LBracket {
-                Some(self.parameter_type()?)
-            } else {
-                None
-            };
-            self.skip_newlines();
+            let mut attributes = Vec::new();
+            let mut type_name = None;
+            while self.peek().kind == TokenKind::LBracket {
+                if self.at_attribute() {
+                    attributes.push(self.attribute()?);
+                } else if type_name.is_none() {
+                    type_name = Some(self.parameter_type()?);
+                } else {
+                    return self.refuse(SYNTAX_ERRORS);
+                }
+                self.skip_newlines();
+            }
             let Token { kind, .. } = self.peek().clone();
             let TokenKind::Variable(name) = kind else {
                 return self.refuse(SYNTAX_ERRORS);
@@ -1413,6 +1427,7 @@ impl Parser<'_> {
                 name,
                 type_name,
                 default,
+                attributes,
             });
             self.skip_newlines();
             match self.peek().kind {
@@ -1816,7 +1831,117 @@ impl Parser<'_> {
         self.pos += 1;
         let parameters = self.parameter_list()?;
         let span = start.to(self.previous_span());
-        Ok(Statement::Param { parameters, span })
+        Ok(Statement::Param {
+            parameters,
+            cmdlet_binding: false,
+            span,
+        })
+    }
+
+    /// True at `[Name(`, an attribute rather than a type.
+    fn at_attribute(&self) -> bool {
+        if self.peek().kind != TokenKind::LBracket {
+            return false;
+        }
+        let mut at = self.pos + 1;
+        while let Some(token) = self.tokens.get(at) {
+            match token.kind {
+                TokenKind::Identifier(_) | TokenKind::Bareword(_) | TokenKind::Dot => at += 1,
+                TokenKind::LParen => return at > self.pos + 1,
+                _ => break,
+            }
+        }
+        false
+    }
+
+    /// `[CmdletBinding()]` and `[OutputType()]` before `param`.
+    fn attributed_param_statement(&mut self) -> Result<Statement, ParseError> {
+        let start = self.peek().span;
+        let mut cmdlet_binding = false;
+        while self.at_attribute() {
+            let attribute = self.attribute()?;
+            self.skip_newlines();
+            match attribute.name.to_ascii_lowercase().as_str() {
+                "cmdletbinding" if attribute.arguments.is_empty() => cmdlet_binding = true,
+                "cmdletbinding" => return self.refuse("CmdletBinding with arguments"),
+                "outputtype" => {}
+                _ => return self.refuse("this attribute on a param block"),
+            }
+        }
+        if self.peek().kind != TokenKind::Param {
+            return self.refuse(SYNTAX_ERRORS);
+        }
+        self.pos += 1;
+        let parameters = self.parameter_list()?;
+        let span = start.to(self.previous_span());
+        Ok(Statement::Param {
+            parameters,
+            cmdlet_binding,
+            span,
+        })
+    }
+
+    /// Parses `[Name(argument, Name=value)]`.
+    fn attribute(&mut self) -> Result<Attribute, ParseError> {
+        self.pos += 1;
+        let mut name = String::new();
+        loop {
+            match &self.peek().kind {
+                TokenKind::Identifier(part) | TokenKind::Bareword(part) => name.push_str(part),
+                TokenKind::Dot => name.push('.'),
+                TokenKind::LParen => break,
+                _ => return self.refuse(SYNTAX_ERRORS),
+            }
+            self.pos += 1;
+        }
+        let open = self.peek().span;
+        self.pos += 1;
+        let mut arguments = Vec::new();
+        loop {
+            self.skip_newlines();
+            if self.peek().kind == TokenKind::RParen {
+                break;
+            }
+            let named = match &self.peek().kind {
+                TokenKind::Identifier(word) | TokenKind::Bareword(word) => Some(word.clone()),
+                _ => None,
+            };
+            if named.is_some() {
+                self.pos += 1;
+                self.skip_newlines();
+            }
+            let value = if named.is_some() && self.peek().kind != TokenKind::Equals {
+                None
+            } else {
+                if named.is_some() {
+                    self.pos += 1;
+                    self.skip_newlines();
+                }
+                let previous = std::mem::replace(&mut self.stop_comma, true);
+                let value = self.expression();
+                self.stop_comma = previous;
+                Some(value?)
+            };
+            arguments.push((named, value));
+            self.skip_newlines();
+            match self.peek().kind {
+                TokenKind::Comma => self.pos += 1,
+                TokenKind::RParen => break,
+                _ => return self.refuse(SYNTAX_ERRORS),
+            }
+        }
+        let close = self.peek().span;
+        self.pos += 1;
+        if self.peek().kind != TokenKind::RBracket {
+            return self.refuse(SYNTAX_ERRORS);
+        }
+        self.pos += 1;
+        let text = self.source[open.end as usize..close.start as usize].to_owned();
+        Ok(Attribute {
+            name,
+            arguments,
+            text,
+        })
     }
 
     fn trap_statement(&mut self) -> Result<Statement, ParseError> {

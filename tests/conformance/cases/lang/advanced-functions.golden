@@ -1,0 +1,75 @@
+rpsh-golden-v2
+exit=0
+bob|1|False|0|Name
+bob|3|True|0|Name,Loud,Count
+MissingMandatoryParameter,f | InvalidArgument: (:) [f], ParameterBindingException | ParameterBindingException | Cannot process command because of one or more missing mandatory parameters: Name.
+PositionalParameterNotFound,f | InvalidArgument: (:) [f], ParameterBindingException | ParameterBindingException | A positional parameter cannot be found that accepts argument 'extra'.
+NamedParameterNotFound,f | InvalidArgument: (:) [f], ParameterBindingException | ParameterBindingException | A parameter cannot be found that matches parameter name 'Bogus'.
+ParameterArgumentValidationErrorEmptyStringNotAllowed,f | InvalidData: (:) [f], ParameterBindingValidationException | ParameterBindingValidationException | Cannot bind argument to parameter 'Name' because it is an empty string.
+ParameterArgumentValidationErrorEmptyStringNotAllowed,f | InvalidData: (:) [f], ParameterBindingValidationException | ParameterBindingValidationException | Cannot bind argument to parameter 'Name' because it is an empty string.
+bob|1|False|0|Verbose,Name
+VERBOSE: v:bob
+bob|1|False|0|ErrorAction,Name
+a,b,
+PositionalParameterNotFound,g | InvalidArgument: (:) [g], ParameterBindingException | ParameterBindingException | A positional parameter cannot be found that accepts argument 'c'.
+green
+red
+ParameterArgumentValidationError,hue | InvalidData: (:) [hue], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'Color'. The argument "blue" does not belong to the set "red,green" specified by the ValidateSet attribute. Supply an argument that is in the set and then try the command again.
+3
+ParameterArgumentValidationError,i | InvalidData: (:) [i], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'n'. The 9 argument is greater than the maximum allowed range of 5. Supply an argument that is less than or equal to 5 and then try the command again.
+x
+y
+ParameterArgumentValidationError,k | InvalidData: (:) [k], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'v'. The argument is null or empty. Provide an argument that is not null or empty, and then try the command again.
+ParameterArgumentValidationError,k | InvalidData: (:) [k], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'v'. The argument is null, empty, or an element of the argument collection contains a null value. Supply a collection that does not contain any null values and then try the command again.
+begin:[]
+p:1
+p:2
+end:2
+begin:[9]
+p:9
+end:9
+6
+8
+0
+SilentlyContinue
+1
+Continue
+block:5
+PositionalParameterNotFound | InvalidArgument: (:) [], ParameterBindingException | ParameterBindingException | A positional parameter cannot be found that accepts argument '6'.
+a=1 rest=2
+1
+MissingMandatoryParameter,u | InvalidArgument: (:) [u], ParameterBindingException | ParameterBindingException | Cannot process command because of one or more missing mandatory parameters: a b.
+green
+red
+ParameterArgumentValidationError,hue | InvalidData: (:) [hue], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'Color'. The argument "blue" does not belong to the set "red,green" specified by the ValidateSet attribute. Supply an argument that is in the set and then try the command again.
+0 SilentlyContinue
+1 Continue
+VERBOSE: v2
+1|2 3
+end:b
+direct|
+piped|piped
+p:1
+p:2
+MissingMandatoryParameter,mm | InvalidArgument: (:) [mm], ParameterBindingException | ParameterBindingException | Cannot process command because of one or more missing mandatory parameters: v.
+2
+ParameterArgumentValidationErrorNullNotAllowed,req | InvalidData: (:) [req], ParameterBindingValidationException | ParameterBindingValidationException | Cannot bind argument to parameter 'n' because it is null.
+5 Name
+ParameterArgumentValidationError,nn | InvalidData: (:) [nn], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'v'. The argument is null. Provide a valid value for the argument, and then try running the command again.
+ParameterArgumentValidationError,len | InvalidData: (:) [len], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 's'. The character length (4) of the argument is too long. Specify an argument with a length that is shorter than or equal to "3", and then try the command again.
+abc
+ParameterArgumentValidationError,pat | InvalidData: (:) [pat], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 's'. The argument "xbc" does not match the "^a" pattern. Supply an argument that matches "^a" and try the command again.
+ParameterArgumentValidationError,cnt | InvalidData: (:) [cnt], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 's'. The parameter requires at least 1 value(s) and no more than 2 value(s) - 3 value(s) were provided.
+1
+ParameterArgumentValidationError,scr | InvalidData: (:) [scr], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 's'. The " $_ -gt 0 " validation script for the argument with value "-1" did not return a result of True. Determine why the validation script failed, and then try the command again.
+ParameterArgumentValidationError,len2 | InvalidData: (:) [len2], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 's'. The character length (2) of the argument is too short. Specify an argument with a length that is greater than or equal to "3", and then try the command again.
+ParameterArgumentValidationError,rng | InvalidData: (:) [rng], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'n'. The 2 argument is less than the minimum allowed range of 5. Supply an argument that is greater than or equal to 5 and then try the command again.
+ParameterArgumentTransformationError,ty | InvalidData: (:) [ty], ParameterBindingArgumentTransformationException | ParameterBindingArgumentTransformationException | Cannot process argument transformation on parameter 'n'. Cannot convert value "abc" to type "System.Int32". Error: "The input string 'abc' was not in a correct format."
+ParameterArgumentTransformationError,ty2 | InvalidData: (:) [ty2], ParameterBindingArgumentTransformationException | ParameterBindingArgumentTransformationException | Cannot process argument transformation on parameter 'n'. Cannot convert value "abc" to type "System.Int32". Error: "The input string 'abc' was not in a correct format."
+ParameterArgumentValidationError,vs | InvalidData: (:) [vs], ParameterBindingValidationException | ParameterBindingValidationException | Cannot validate argument on parameter 'x'. The argument "c" does not belong to the set "a,b" specified by the ValidateSet attribute. Supply an argument that is in the set and then try the command again.
+A
+ok
+after
+x
+PathNotFound,Microsoft.PowerShell.Commands.GetItemCommand
+after

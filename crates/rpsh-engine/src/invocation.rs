@@ -9,6 +9,7 @@ use rpsh_syntax::{
 
 use super::{
     Engine, EngineError, Flow, FunctionDef, OutputTarget, PreparedArguments, hidden_type, member,
+    parameter_attributes,
 };
 
 pub(super) fn single_clause<'a>(
@@ -118,12 +119,17 @@ pub(super) struct PipelineStage<'a> {
 impl FunctionDef {
     pub(super) fn from_script_block(mut block: ScriptBlockAst) -> Self {
         let body = &mut block.statements;
-        let parameters = if let Some(Statement::Param { parameters, .. }) = body.first_mut() {
-            let parameters = std::mem::take(parameters);
+        let (parameters, cmdlet_binding) = if let Some(Statement::Param {
+            parameters,
+            cmdlet_binding,
+            ..
+        }) = body.first_mut()
+        {
+            let found = (std::mem::take(parameters), *cmdlet_binding);
             body.remove(0);
-            parameters
+            found
         } else {
-            Vec::new()
+            (Vec::new(), false)
         };
         Self {
             name: String::new(),
@@ -133,6 +139,7 @@ impl FunctionDef {
             live_source: Default::default(),
             environment: rpsh_runtime::ScriptEnvironment::Unbound,
             private: false,
+            advanced: parameter_attributes::is_advanced(cmdlet_binding, &parameters),
             parameters,
             block: std::rc::Rc::new(block.into()),
             filter: false,
@@ -204,9 +211,34 @@ impl Engine {
             self.aliases.enter_scope();
         }
         let caller_file = std::mem::replace(&mut self.source_file, function.file.clone());
-        let flow = self
-            .bind_parameters(&function.parameters, &positional, &named)
-            .and_then(|()| self.execute_definition_body(function, input, out));
+        let has_input = input.is_some();
+        let flow = parameter_attributes::check_mandatory(
+            &function.parameters,
+            &named,
+            has_input,
+            &function.name,
+        )
+        .and_then(|()| {
+            self.bind_parameters(&function.parameters, &positional, &named, &function.name)
+        })
+        .and_then(|()| {
+            // `$args` is not an advanced function's to have.
+            if function.advanced {
+                self.variables.remove("args");
+                self.variables
+                    .insert("args".into(), Value::array(Vec::new()));
+            }
+            self.pipeline_parameter = if has_input {
+                parameter_attributes::pipeline_parameter(
+                    &function.parameters,
+                    &named,
+                    &function.name,
+                )?
+            } else {
+                None
+            };
+            self.execute_definition_body(function, input, out)
+        });
         self.source_file = caller_file;
         if child {
             self.aliases.leave_scope();
@@ -247,7 +279,13 @@ impl Engine {
     ) -> Result<Flow, EngineError> {
         let block = function.syntax()?;
         if !function.filter && block.named_blocks.is_empty() {
-            self.bind_input(input.unwrap_or_default());
+            let input = input.unwrap_or_default();
+            if let Some((command, parameter)) = self.pipeline_parameter.take()
+                && let Some(last) = input.last()
+            {
+                self.bind_pipeline_value(&command, &parameter, last.clone())?;
+            }
+            self.bind_input(input);
             return self.exec_block(&block.statements, out);
         }
         self.execute_named_blocks(block, function.filter, input.map(Into::into), out)
@@ -298,6 +336,7 @@ impl Engine {
         out: &mut dyn std::io::Write,
         started: &mut bool,
     ) -> Result<Flow, EngineError> {
+        let pipeline_parameter = self.pipeline_parameter.take();
         let begin_input = self.bind_input(Vec::new());
         if let Some(begin) = block.clause(BlockKind::Begin) {
             *started = true;
@@ -317,6 +356,9 @@ impl Engine {
                     *started = true;
                     begin_input.invalidate();
                     let cursor = self.bind_input(vec![item.clone()]);
+                    if let Some((command, parameter)) = &pipeline_parameter {
+                        self.bind_pipeline_value(command, parameter, item.clone())?;
+                    }
                     self.variables.insert("_".into(), item);
                     let flow = self.run_input_clause(body, out)?;
                     if !matches!(flow, Flow::Normal) {
@@ -344,6 +386,11 @@ impl Engine {
         }
         if let Some(end) = block.clause(BlockKind::End) {
             *started = true;
+            if let Some((command, parameter)) = &pipeline_parameter
+                && let Some(last) = end_input.last()
+            {
+                self.bind_pipeline_value(command, parameter, last.clone())?;
+            }
             self.bind_input(end_input);
             return self.run_input_clause(end, out);
         }

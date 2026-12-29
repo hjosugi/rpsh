@@ -20,6 +20,7 @@ fn initial_functions() -> HashMap<String, FunctionDef> {
     Stage::Functions.enter();
     if cfg!(unix) {
         let function = FunctionDef {
+            advanced: false,
             name: "exec".into(),
             source: "\nSwitch-Process -WithCommand $args\n".into(),
             file: None,
