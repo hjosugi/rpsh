@@ -186,6 +186,7 @@ lang/scriptblock-invoke
 lang/scriptblock-phases
 lang/session-aliases
 lang/startup-bindings
+lang/statement-values
 lang/static-members
 lang/string-escapes
 lang/string-index

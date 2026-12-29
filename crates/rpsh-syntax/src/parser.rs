@@ -250,7 +250,7 @@ impl Parser<'_> {
                     },
                 });
             }
-            let value = self.nested_expression()?;
+            let value = self.value_expression()?;
             let span = start.to(value.span);
             if !self.at_statement_end() {
                 return self.refuse(SYNTAX_ERRORS);
@@ -314,7 +314,7 @@ impl Parser<'_> {
                         span: span.to(self.previous_span()),
                     });
                 }
-                let value = self.nested_expression()?;
+                let value = self.value_expression()?;
                 let span = span.to(value.span);
                 if !self.at_statement_end() {
                     return self.refuse(SYNTAX_ERRORS);
@@ -348,6 +348,13 @@ impl Parser<'_> {
 
     fn assignment_value(&mut self) -> Result<AssignmentValue, ParseError> {
         self.skip_newlines();
+        if self.at_value_statement() {
+            let expr = self.value_expression()?;
+            if !self.at_statement_end() {
+                return self.refuse(SYNTAX_ERRORS);
+            }
+            return Ok(AssignmentValue::Expression(expr));
+        }
         let first = if self.starts_statement_command()? {
             self.pipeline_element()?
         } else {
@@ -367,6 +374,32 @@ impl Parser<'_> {
             return self.refuse(SYNTAX_ERRORS);
         }
         Ok(value)
+    }
+
+    /// A statement whose output can be a value: `$x = if (...) { ... }`.
+    fn at_value_statement(&self) -> bool {
+        matches!(
+            self.peek().kind,
+            TokenKind::If
+                | TokenKind::While
+                | TokenKind::For
+                | TokenKind::Foreach
+                | TokenKind::Do
+                | TokenKind::Switch
+                | TokenKind::Try
+                | TokenKind::Label(_)
+        )
+    }
+
+    /// The right side of an assignment or of a hashtable entry.
+    fn value_expression(&mut self) -> Result<Expr, ParseError> {
+        if !self.at_value_statement() {
+            return self.nested_expression();
+        }
+        let start = self.peek().span;
+        let statement = self.statement()?;
+        let span = start.to(self.previous_span());
+        self.expr(ExprKind::Group(vec![statement]), span)
     }
 
     fn labeled_statement(&mut self, label: String, start: Span) -> Result<Statement, ParseError> {
@@ -2093,13 +2126,12 @@ impl Parser<'_> {
             }
             TokenKind::DollarParen => {
                 self.pos += 1;
-                let inner = self.nested_expression()?;
-                let close = match self.peek().kind {
-                    TokenKind::RParen => self.peek().span,
-                    _ => return self.refuse(SYNTAX_ERRORS),
-                };
-                self.pos += 1;
-                self.expr(ExprKind::Subexpression(Box::new(inner)), span.to(close))
+                let old = std::mem::replace(&mut self.stop_comma, false);
+                let statements = self.paren_statements();
+                self.stop_comma = old;
+                let span = span.to(self.previous_span());
+                let inner = self.expr(ExprKind::Group(statements?), span)?;
+                self.expr(ExprKind::Subexpression(Box::new(inner)), span)
             }
             TokenKind::LBracket => {
                 self.pos += 1;
@@ -2187,7 +2219,7 @@ impl Parser<'_> {
                         return self.refuse(SYNTAX_ERRORS);
                     }
                     self.pos += 1;
-                    let value = self.nested_expression()?;
+                    let value = self.value_expression()?;
                     entries.push((key, value));
                     // A line break separates entries as well as `;` does.
                     match self.peek().kind {

@@ -441,12 +441,17 @@ impl Tokenizer<'_> {
             FullTokenKind::AtCurly => self.hashtable_depth += 1,
             FullTokenKind::LCurly => self.brace_depth += 1,
             FullTokenKind::RCurly => {
-                if self.hashtable_depth > 0 {
-                    self.hashtable_depth -= 1;
-                }
-                if self.brace_depth > 0 {
-                    self.brace_depth -= 1;
-                }
+                // A block inside a table closes without closing the table.
+                let table = self
+                    .command_after_brace
+                    .last()
+                    .is_some_and(|&(open, _)| self.tokens[open].kind == FullTokenKind::AtCurly);
+                let depth = if table {
+                    &mut self.hashtable_depth
+                } else {
+                    &mut self.brace_depth
+                };
+                *depth = depth.saturating_sub(1);
             }
             _ => {}
         }
