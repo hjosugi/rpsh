@@ -184,6 +184,7 @@ lang/numeric-literals
 lang/numeric-promotion
 lang/object-list
 lang/operators
+lang/parameter-binding
 lang/parenthesized-argument
 lang/pipeline-basic
 lang/psobject

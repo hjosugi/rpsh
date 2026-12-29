@@ -1,0 +1,31 @@
+rpsh-golden-v2
+exit=0
+N=a Num=b Sw=False args=
+N=a Num=b Sw=False args=c
+N=x Num= Sw=True args=
+N=x Num=y Sw=True args=
+N=z Num= Sw=False args=
+N=q Num=3 Sw=False args=
+N=x Num= Sw=False args=
+N=q Num= Sw=False args=
+N=2 Num=3 Sw=False args=-Unknown,1
+N=-x Num= Sw=False args=
+N=-5 Num= Sw=False args=
+N=-Name Num=v Sw=False args=
+Parameter cannot be processed because the parameter name 'N' is ambiguous. Possible matches include: -Name -Number.
+AmbiguousParameter,f
+InvalidArgument: (:) [f], ParameterBindingException
+Missing an argument for parameter 'Name'. Specify a parameter of type 'System.Object' and try again.
+MissingArgument,f
+InvalidArgument: (:) [f], ParameterBindingException
+Missing an argument for parameter 'Number'. Specify a parameter of type 'System.Object' and try again.
+MissingArgument,f
+A=1 B=True args=
+A=1 B=False args=2
+N=splat Num= Sw=True args=
+Missing an argument for parameter 'L'. Specify a parameter of type 'System.Int64' and try again.
+Missing an argument for parameter 'B'. Specify a parameter of type 'System.Boolean' and try again.
+Missing an argument for parameter 'O'. Specify a parameter of type 'System.Object[]' and try again.
+Missing an argument for parameter 'Z'. Specify a parameter of type 'System.String[]' and try again.
+0 True
+2 False

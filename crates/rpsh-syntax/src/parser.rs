@@ -1279,7 +1279,7 @@ impl Parser<'_> {
             self.skip_newlines();
             let start = self.peek().span;
             let type_name = if self.peek().kind == TokenKind::LBracket {
-                Some(self.exception_type()?)
+                Some(self.parameter_type()?)
             } else {
                 None
             };
@@ -1315,6 +1315,22 @@ impl Parser<'_> {
                 _ => return self.refuse(SYNTAX_ERRORS),
             }
         }
+    }
+
+    /// Parses the `[type]` of a parameter, including `[string[]]`.
+    fn parameter_type(&mut self) -> Result<String, ParseError> {
+        self.pos += 1;
+        let name = if self.peek().kind == TokenKind::Switch {
+            self.pos += 1;
+            "switch".to_owned()
+        } else {
+            self.parse_type_name()?
+        };
+        if self.peek().kind != TokenKind::RBracket {
+            return self.refuse(SYNTAX_ERRORS);
+        }
+        self.pos += 1;
+        Ok(name)
     }
 
     fn switch_statement(&mut self) -> Result<Statement, ParseError> {

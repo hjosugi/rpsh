@@ -574,16 +574,43 @@ impl Engine {
         out: &mut dyn Write,
     ) -> Result<i32, EngineError> {
         Stage::Parse.enter();
-        let script = parse(source)?;
+        let mut script = parse(source)?;
         let path = script_path.map(|path| path.canonicalize().unwrap_or_else(|_| path.to_owned()));
         let file = path.as_ref().map(|p| p.to_string_lossy().as_ref().into());
         self.variables.set_invocation(args, path);
         let caller = std::mem::replace(&mut self.source_file, file);
         let script_text = self.script_text.replace(source.to_owned().into());
-        let result = self.run_ast(&script, out);
+        let result = script_path
+            .map_or(Ok(()), |path| {
+                self.bind_script_file(&mut script, args, path)
+            })
+            .and_then(|()| self.run_ast(&script, out));
         self.script_text = script_text;
         self.source_file = caller;
         result
+    }
+
+    /// Binds `-File` arguments to the script's `param` block by name and
+    /// position, and takes the block out of what runs.
+    fn bind_script_file(
+        &mut self,
+        script: &mut ScriptBlockAst,
+        args: &[String],
+        path: &std::path::Path,
+    ) -> Result<(), EngineError> {
+        if !matches!(script.statements.first(), Some(Statement::Param { .. })) {
+            return Ok(());
+        }
+        let Statement::Param { parameters, .. } = script.statements.remove(0) else {
+            return Ok(());
+        };
+        let command = path.file_name().unwrap_or_default().to_string_lossy();
+        let (unbound, named) = command_arguments::bind_arguments(
+            command_arguments::script_arguments(args)?,
+            &parameters,
+            &command,
+        )?;
+        self.bind_parameters(&parameters, &unbound, &named)
     }
 
     /// Runs an already parsed script. For a caller that keeps the AST, this
@@ -7331,6 +7358,8 @@ impl Engine {
                 Value::Null
             };
             let value = match &parameter.type_name {
+                // `$null` stays `$null` in an array parameter.
+                Some(type_name) if value == Value::Null && type_name.ends_with("[]") => value,
                 Some(type_name) => cast_to(type_name, value)?,
                 None => value,
             };
@@ -13126,6 +13155,35 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
 
 #[cfg(test)]
 mod tests {
+    /// The bindings pwsh 7.7.1 gives the same `-File` arguments.
+    #[test]
+    fn script_file_arguments_bind_by_name() {
+        let source = "param($Name, [int]$Count, [switch]$Sw, $Other = 'def')\n\
+            \"$Name $Count $Sw $Other $($args -join ',')\"";
+        for (arguments, expected) in [
+            (&["-Name", "foo"][..], "foo 0 False def \n"),
+            (&["-Sw", "-Name", "x"], "x 0 True def \n"),
+            (&["-Name:bar", "-Sw:$false"], "bar 0 False def \n"),
+            (&["-Na", "z", "-Co", "4"], "z 4 False def \n"),
+            (&["a", "1", "b", "c"], "a 1 False b c\n"),
+            (&["-Unknown:5", "z"], " 0 False def -Unknown,5,z\n"),
+            (&["-Sw", "false"], "false 0 True def \n"),
+            (&["-Name", "-x"], "-x 0 False def \n"),
+        ] {
+            let arguments: Vec<String> = arguments.iter().map(|a| (*a).to_owned()).collect();
+            let mut out = Vec::new();
+            super::Engine::new()
+                .run_script_with(
+                    source,
+                    &arguments,
+                    Some(std::path::Path::new("s.ps1")),
+                    &mut out,
+                )
+                .unwrap();
+            assert_eq!(String::from_utf8(out).unwrap(), expected, "{arguments:?}");
+        }
+    }
+
     #[test]
     fn repeated_invocations_rebind_arguments_before_or_after_first_variable_use() {
         let mut engine = super::Engine::new();
