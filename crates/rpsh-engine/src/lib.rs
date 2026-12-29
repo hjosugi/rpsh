@@ -30,6 +30,8 @@ mod errors;
 mod execution_policy;
 mod expression;
 mod fs_paths;
+mod format_hex;
+mod format_views;
 mod function_drive;
 mod functions;
 mod get_command;
@@ -2918,6 +2920,7 @@ impl Engine {
             "test-connection" => self
                 .test_connection(arguments, input, pipeline.is_some())
                 .map(Some),
+            "format-hex" => self.format_hex(arguments, pipeline).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -7294,6 +7297,7 @@ impl Engine {
             && !is_command_info(first)
             && !ps_variable::is_instance(first)
             && !help::format::supported(first)
+            && !format_views::supported(first)
             && datetime_fields(first).is_none()
             && format_marker(first).is_none();
         let continuation = list && self.host_list_started;
@@ -8551,6 +8555,9 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     if let Some(text) = help::format::group(input, width) {
         return text;
     }
+    if let Some(text) = format_views::group(input, width) {
+        return text;
+    }
     if let Some(text) = ps_variable::table(input, width) {
         return text;
     }
@@ -8854,6 +8861,9 @@ fn format_host_stream(objects: &[Value]) -> String {
         return String::new();
     };
     if let Some(text) = help::format::group(objects, 79) {
+        return text;
+    }
+    if let Some(text) = format_views::group(objects, 79) {
         return text;
     }
     // ConsoleHost reserves the last column of the reference 80-column
@@ -9242,6 +9252,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Move-ItemProperty",
     "Rename-ItemProperty",
     "Convert-Path",
+    "Format-Hex",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",
@@ -11506,6 +11517,14 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
             .unwrap_or_else(|| std::slice::from_ref(&value));
         return Ok(Value::string_array(
             items.iter().map(|v| Some(v.to_ps_string())),
+        ));
+    }
+    if type_name.eq_ignore_ascii_case("byte[]") || type_name.eq_ignore_ascii_case("System.Byte[]") {
+        let items = flatten_value(value).into_iter();
+        return Ok(Value::array(
+            items
+                .map(|item| cast_to("byte", item))
+                .collect::<Result<_, _>>()?,
         ));
     }
     if type_name.ends_with("[]") {

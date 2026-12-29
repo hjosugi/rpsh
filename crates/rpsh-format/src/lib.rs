@@ -22,6 +22,8 @@
 
 mod command;
 mod flow;
+mod table;
 
 pub use command::{CommandTableItem, command_table, help_table, variable_table};
 pub use flow::{wraps_words, write_field};
+pub use table::{Column, header, row, truncate, wrap};

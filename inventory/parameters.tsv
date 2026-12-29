@@ -1240,12 +1240,12 @@ Format-Custom	InputObject	System.Management.Automation.PSObject	*		linux-x64	tod
 Format-Custom	Property	System.Object[]	*		linux-x64	todo
 Format-Custom	ShowError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-Custom	View	System.String	*		linux-x64	todo
-Format-Hex	Count	System.Int64	*		linux-x64	todo
-Format-Hex	Encoding	System.Text.Encoding	ByInputObject		linux-x64	todo
-Format-Hex	InputObject	System.Management.Automation.PSObject	ByInputObject		linux-x64	todo
-Format-Hex	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Format-Hex	Offset	System.Int64	*		linux-x64	todo
-Format-Hex	Path	System.String[]	Path		linux-x64	todo
+Format-Hex	Count	System.Int64	*		linux-x64	partial
+Format-Hex	Encoding	System.Text.Encoding	ByInputObject		linux-x64	partial
+Format-Hex	InputObject	System.Management.Automation.PSObject	ByInputObject		linux-x64	partial
+Format-Hex	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Format-Hex	Offset	System.Int64	*		linux-x64	partial
+Format-Hex	Path	System.String[]	Path		linux-x64	partial
 Format-Hex	Raw	System.Management.Automation.SwitchParameter	ByInputObject		linux-x64	todo
 Format-List	DisplayError	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Format-List	ExcludeProperty	System.String[]	*		linux-x64	todo
