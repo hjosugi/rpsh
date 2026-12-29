@@ -1,0 +1,23 @@
+rpsh-golden-v2
+exit=0
+VariableNotFound,Microsoft.PowerShell.Commands.GetVariableCommand
+Cannot find a variable with the name 'nope'.
+ObjectNotFound: (nope:String) [Get-Variable], ItemNotFoundException
+VariableNotFound,Microsoft.PowerShell.Commands.RemoveVariableCommand
+ObjectNotFound: (nope:String) [Remove-Variable], ItemNotFoundException
+VariableNotFound,Microsoft.PowerShell.Commands.ClearVariableCommand
+Cannot find a variable with the name 'o'.
+1
+VariableAlreadyExists,Microsoft.PowerShell.Commands.NewVariableCommand
+A variable with name 'o' already exists.
+3
+9
+3
+3
+piped
+1 2
+Object[]
+True
+x
+gci
+0

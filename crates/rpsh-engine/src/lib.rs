@@ -4867,6 +4867,29 @@ impl Engine {
                         }
                     }
                 }
+                // A name written out must exist.
+                let mut found = Vec::with_capacity(names.len());
+                for name in names {
+                    let key = strip_scope(&name);
+                    if key.eq_ignore_ascii_case("Error")
+                        || preferences::variable_name(key).is_some()
+                        || lookup(&name, &self.variables, !self.last_failed, &self.functions)
+                            .is_some()
+                    {
+                        found.push(name);
+                    } else if AUTOMATIC_VARIABLES
+                        .iter()
+                        .any(|known| known.eq_ignore_ascii_case(key))
+                    {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Get-Variable of this automatic variable",
+                        }
+                        .into());
+                    } else {
+                        self.report_missing_variable("Get-Variable", key)?;
+                    }
+                }
+                let names = found;
                 let mut get = |name: &str| {
                     let key = strip_scope(name);
                     if key.eq_ignore_ascii_case("Error") {
@@ -4929,12 +4952,26 @@ impl Engine {
                     &named,
                     &["Name"],
                 );
-                let value = named
+                let given = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("value"))
                     .map(|(_, value)| value.clone())
-                    .or_else(|| positional.get(1).cloned())
-                    .unwrap_or(Value::Null);
+                    .or_else(|| positional.get(1).cloned());
+                // Without a value, the pipeline's objects are the value.
+                let value = match (given, pipeline) {
+                    (Some(_), Some(_)) => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Set-Variable with a value and pipeline input",
+                        }
+                        .into());
+                    }
+                    (Some(value), None) => value,
+                    (None, _) => match input {
+                        [] => Value::Null,
+                        [one] => one.clone(),
+                        many => Value::array(many.to_vec()),
+                    },
+                };
                 if names.is_empty() {
                     return Err(RuntimeError::NotImplemented {
                         feature: "Set-Variable without a name",
@@ -4954,6 +4991,29 @@ impl Engine {
                         "New"
                     };
                     if !self.variable_should_process(verb, &name, Some(&value), &named)? {
+                        continue;
+                    }
+                    let force =
+                        function_drive::option(&named, &["force"]).is_some_and(ops::is_true);
+                    let exists = if name.contains(':') {
+                        self.variables
+                            .get_scoped(&name, strip_scope(&name))
+                            .is_some()
+                    } else {
+                        self.variables.is_local(&name)
+                    };
+                    if lower == "new-variable" && !force && exists {
+                        let message = format!("A variable with name '{name}' already exists.");
+                        let record = errors::error_record(
+                            "VariableAlreadyExists,Microsoft.PowerShell.Commands.NewVariableCommand",
+                            &format!(
+                                "ResourceExists: ({name}:String) [New-Variable], SessionStateException"
+                            ),
+                            "System.Management.Automation.SessionStateException",
+                            &message,
+                            &message,
+                        );
+                        self.report_record(record)?;
                         continue;
                     }
                     let option = protected_variables::requested(&named)?;
@@ -5040,8 +5100,14 @@ impl Engine {
                     } else if self.variable_should_process("Clear", &name, None, &named)?
                         && self.allow_variable_change("Clear", &name, &named)?
                     {
-                        self.variables
-                            .insert(strip_scope(&name).to_owned(), Value::Null);
+                        let key = strip_scope(&name);
+                        if preferences::variable_name(key).is_none()
+                            && !self.variables.contains_key(key)
+                        {
+                            self.report_missing_variable("Clear-Variable", key)?;
+                            continue;
+                        }
+                        self.variables.insert(key.to_owned(), Value::Null);
                     }
                 }
                 Ok(Some(Vec::new()))
@@ -5071,7 +5137,12 @@ impl Engine {
                         && self.allow_variable_change("Remove", &name, &named)?
                     {
                         let key = strip_scope(&name);
-                        self.variables.remove_scoped(&name, key);
+                        // Only the scope named, or the current one.
+                        if self.variables.remove_scoped(&name, key).is_none()
+                            && preferences::variable_name(key).is_none()
+                        {
+                            self.report_missing_variable("Remove-Variable", key)?;
+                        }
                     }
                 }
                 Ok(Some(Vec::new()))
@@ -5980,7 +6051,23 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "get-alias" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (mut positional, named) = self.evaluate_arguments(arguments)?;
+                // Names may come from the pipeline.
+                if pipeline.is_some() {
+                    if !positional.is_empty()
+                        || function_drive::option(&named, &["name"]).is_some()
+                        || function_drive::option(&named, &["definition"]).is_some()
+                    {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Get-Alias with names and pipeline input",
+                        }
+                        .into());
+                    }
+                    if input.is_empty() {
+                        return Ok(Some(Vec::new()));
+                    }
+                    positional = vec![Value::array(input.to_vec())];
+                }
                 Ok(Some(self.aliases.query(positional, &named)?))
             }
             "export-alias" => self.export_alias(arguments).map(Some),
@@ -8892,6 +8979,50 @@ fn is_custom_object(value: &Value) -> bool {
         && hidden_type(value)
             .is_none_or(|name| name == "System.Management.Automation.PSCustomObject")
 }
+
+/// Variables pwsh always has; one missing here is not reported as missing.
+const AUTOMATIC_VARIABLES: &[&str] = &[
+    "$",
+    "?",
+    "^",
+    "args",
+    "ConsoleFileName",
+    "EnabledExperimentalFeatures",
+    "ErrorView",
+    "ExecutionContext",
+    "false",
+    "FormatEnumerationLimit",
+    "HOME",
+    "Host",
+    "input",
+    "IsCoreCLR",
+    "IsLinux",
+    "IsMacOS",
+    "IsWindows",
+    "MaximumHistoryCount",
+    "MyInvocation",
+    "NestedPromptLevel",
+    "null",
+    "OutputEncoding",
+    "PID",
+    "PSCulture",
+    "PSDefaultParameterValues",
+    "PSEdition",
+    "PSEmailServer",
+    "PSHOME",
+    "PSModuleAutoLoadingPreference",
+    "PSNativeCommandArgumentPassing",
+    "PSSessionApplicationName",
+    "PSSessionConfigurationName",
+    "PSSessionOption",
+    "PSStyle",
+    "PSUICulture",
+    "PSVersionTable",
+    "PWD",
+    "ShellId",
+    "StackTrace",
+    "true",
+];
 
 /// The switches of `Format-Table` and `Format-List`, which take no value.
 fn format_switches(name: &str) -> ArgumentBinding {

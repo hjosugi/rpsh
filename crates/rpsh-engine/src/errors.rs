@@ -578,6 +578,23 @@ impl Engine {
         self.report_record(record)
     }
 
+    pub(super) fn report_missing_variable(
+        &mut self,
+        command: &str,
+        name: &str,
+    ) -> Result<(), EngineError> {
+        let class = command.replace('-', "");
+        let message = format!("Cannot find a variable with the name '{name}'.");
+        let record = error_record(
+            &format!("VariableNotFound,Microsoft.PowerShell.Commands.{class}Command"),
+            &format!("ObjectNotFound: ({name}:String) [{command}], ItemNotFoundException"),
+            "System.Management.Automation.ItemNotFoundException",
+            &message,
+            &message,
+        );
+        self.report_record(record)
+    }
+
     /// Writes a non-terminating error of the running command, as its
     /// `-ErrorAction` or `$ErrorActionPreference` says.
     pub(super) fn report_record(&mut self, record: Value) -> Result<(), EngineError> {
