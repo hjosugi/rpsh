@@ -650,18 +650,20 @@ impl Engine {
             redirects.input.is_some() || redirects.output.is_some() || redirects.error.is_some();
         let shell_execute = !redirected && !bound.switch("NoNewWindow");
         let (program, shown) = self.program(&file, &directory, shell_execute)?;
+        // macOS captures the environment when the command is constructed, so
+        // -Environment has to be part of that call.
+        let requested = overrides.iter().map(|(key, value)| {
+            (
+                key.as_str(),
+                value.as_deref().map(std::borrow::Cow::Borrowed),
+            )
+        });
         let mut command = rpsh_native::application_command(
             &program,
             &argv,
-            environment::child_overrides(&self.variables),
+            environment::child_overrides(&self.variables).chain(requested),
         )
         .map_err(|error| launch_error(&shown, &directory, &error))?;
-        for (key, value) in overrides {
-            match value {
-                Some(value) => command.env(key, value),
-                None => command.env_remove(key),
-            };
-        }
         command.current_dir(&directory);
 
         let input = match &redirects.input {
