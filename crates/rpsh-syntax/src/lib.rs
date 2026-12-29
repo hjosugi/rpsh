@@ -24,6 +24,7 @@ mod full_tokenizer;
 mod number;
 mod parser;
 mod scope_analysis;
+pub use scope_analysis::mentions_variable;
 mod span;
 mod token;
 mod tokenizer;

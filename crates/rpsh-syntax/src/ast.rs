@@ -157,6 +157,7 @@ pub enum Statement {
     },
     /// `switch [-Wildcard|-Regex] (expr) { label { body } ... }`.
     Switch {
+        label: Option<String>,
         condition: Expr,
         file: bool,
         wildcard: bool,

@@ -185,6 +185,7 @@ lang/invocation-files
 lang/invocation-scope
 lang/invoke-expression
 lang/location-variable
+lang/loop-enumerators
 lang/loops
 lang/matches-variable
 lang/minus-comments

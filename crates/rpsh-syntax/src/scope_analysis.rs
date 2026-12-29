@@ -18,6 +18,13 @@ impl ScriptBlockAst {
 enum Query {
     PipelineInput,
     DynamicLocals,
+    /// Whether a variable of this name is mentioned.
+    Mentions(&'static str),
+}
+
+/// Whether these statements mention the variable `name`, such as `$switch`.
+pub fn mentions_variable(statements: &[Statement], name: &'static str) -> bool {
+    Query::Mentions(name).statements(statements)
 }
 impl Query {
     fn block(self, ast: &ScriptBlockAst) -> bool {
@@ -28,7 +35,7 @@ impl Query {
                 .any(|b| self.statements(&b.statements))
     }
     fn dynamic_command(self, name: &str) -> bool {
-        if matches!(self, Self::PipelineInput) {
+        if !matches!(self, Self::DynamicLocals) {
             return false;
         }
         let short = match name.split_once('\\') {
@@ -65,7 +72,10 @@ impl Query {
         } else {
             name
         };
-        unqualified.eq_ignore_ascii_case("input")
+        match self {
+            Self::Mentions(wanted) => unqualified.eq_ignore_ascii_case(wanted),
+            _ => unqualified.eq_ignore_ascii_case("input"),
+        }
     }
 
     fn statements(self, list: &[Statement]) -> bool {

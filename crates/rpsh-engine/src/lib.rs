@@ -974,6 +974,7 @@ impl Engine {
                 Ok(Flow::Normal)
             }
             Statement::Switch {
+                label,
                 condition,
                 file,
                 wildcard,
@@ -987,6 +988,7 @@ impl Engine {
                 *wildcard,
                 *regex,
                 *case_sensitive,
+                label.as_deref(),
                 clauses,
                 out,
             ),
@@ -1044,6 +1046,7 @@ impl Engine {
                 let value = self.eval_expression(collection)?;
                 self.declare_strict_local(name);
                 let mut items = input::Iteration::new(value);
+                let previous = self.expose_enumerator("foreach", body, &mut items);
                 while let Some(item) = items.next_value()? {
                     if self.events.has_pending() {
                         self.run_event_actions()?;
@@ -1061,6 +1064,7 @@ impl Engine {
                         other => return Ok(other),
                     }
                 }
+                self.withdraw_enumerator("foreach", previous);
                 Ok(Flow::Normal)
             }
             Statement::Do {
@@ -1535,9 +1539,12 @@ impl Engine {
         wildcard: bool,
         regex: bool,
         case_sensitive: bool,
+        label: Option<&str>,
         clauses: &[SwitchClause],
         out: &mut dyn Write,
     ) -> Result<Flow, EngineError> {
+        // `break` and `continue` naming this switch act on it.
+        let own = |target: &Option<String>| target.is_none() || target.as_deref() == label;
         let value = self.eval_expression(condition)?;
         let items = if file {
             let path = value.to_string();
@@ -1556,7 +1563,14 @@ impl Engine {
         };
         let previous = self.variables.get("_");
         let mut result = Flow::Normal;
-        'items: for item in items {
+        let mut items = input::Iteration::new(Value::array(items));
+        let mentioned = clauses
+            .iter()
+            .any(|clause| rpsh_syntax::mentions_variable(&clause.body, "switch"));
+        let previous_switch = mentioned
+            .then(|| items.share())
+            .map(|enumerator| self.variables.insert("switch".to_owned(), enumerator));
+        'items: while let Some(item) = items.next_value()? {
             if self.events.has_pending() {
                 self.run_event_actions()?;
             }
@@ -1601,11 +1615,11 @@ impl Engine {
                 matched = true;
                 match self.exec_block(&clause.body, out)? {
                     Flow::Normal => {}
-                    Flow::Break(None) => {
+                    Flow::Break(target) if own(&target) => {
                         result = Flow::Normal;
                         break 'items;
                     }
-                    Flow::Continue(None) => continue 'items,
+                    Flow::Continue(target) if own(&target) => continue 'items,
                     other => {
                         result = other;
                         break 'items;
@@ -1618,17 +1632,20 @@ impl Engine {
             for clause in clauses.iter().filter(|clause| clause.label.is_none()) {
                 match self.exec_block(&clause.body, out)? {
                     Flow::Normal => {}
-                    Flow::Break(None) => {
+                    Flow::Break(target) if own(&target) => {
                         result = Flow::Normal;
                         break 'items;
                     }
-                    Flow::Continue(None) => continue 'items,
+                    Flow::Continue(target) if own(&target) => continue 'items,
                     other => {
                         result = other;
                         break 'items;
                     }
                 }
             }
+        }
+        if let Some(previous_switch) = previous_switch {
+            self.variables.restore_local("switch", previous_switch);
         }
         match previous {
             Some(value) => self.variables.insert("_".to_owned(), value),
@@ -7416,6 +7433,24 @@ impl Engine {
         self.variables
             .insert("args".to_owned(), Value::array(unbound.to_vec()));
         Ok(())
+    }
+
+    /// Sets `$foreach` or `$switch` to the enumerator of a loop that reads
+    /// it, and returns what the name held before.
+    fn expose_enumerator(
+        &mut self,
+        name: &'static str,
+        body: &[Statement],
+        items: &mut input::Iteration,
+    ) -> Option<Option<Value>> {
+        rpsh_syntax::mentions_variable(body, name)
+            .then(|| self.variables.insert(name.to_owned(), items.share()))
+    }
+
+    fn withdraw_enumerator(&mut self, name: &str, previous: Option<Option<Value>>) {
+        if let Some(previous) = previous {
+            self.variables.restore_local(name, previous);
+        }
     }
 
     fn exec_loop(

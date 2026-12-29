@@ -29,6 +29,17 @@ impl Iteration {
         }
     }
 
+    /// The enumerator the loop runs on, for the script to advance too.
+    pub(super) fn share(&mut self) -> Value {
+        if let Self::Items(items) = self {
+            *self = Self::Input(InputEnumerator::new(items.collect()));
+        }
+        match self {
+            Self::Input(input) => Value::InputEnumerator(input.clone()),
+            Self::Items(_) => unreachable!("converted above"),
+        }
+    }
+
     pub(super) fn next_value(&mut self) -> Result<Option<Value>, RuntimeError> {
         match self {
             Self::Items(items) => Ok(items.next()),

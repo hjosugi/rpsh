@@ -556,6 +556,25 @@ impl Parser<'_> {
     fn labeled_statement(&mut self, label: String, start: Span) -> Result<Statement, ParseError> {
         let span = |statement_span: Span| start.to(statement_span);
         match self.statement()? {
+            Statement::Switch {
+                condition,
+                file,
+                wildcard,
+                regex,
+                case_sensitive,
+                clauses,
+                span: inner,
+                ..
+            } => Ok(Statement::Switch {
+                label: Some(label),
+                condition,
+                file,
+                wildcard,
+                regex,
+                case_sensitive,
+                clauses,
+                span: span(inner),
+            }),
             Statement::While {
                 condition,
                 body,
@@ -1519,15 +1538,18 @@ impl Parser<'_> {
                 }
                 _ => break,
             };
-            if flag.eq_ignore_ascii_case("file") {
+            // Any prefix names a flag: `-r`, `-wild`, `-c`.
+            let lower = flag.to_ascii_lowercase();
+            let named = |full: &str| !lower.is_empty() && full.starts_with(&lower);
+            if named("file") {
                 file = true;
-            } else if flag.eq_ignore_ascii_case("wildcard") {
+            } else if named("wildcard") {
                 wildcard = true;
-            } else if flag.eq_ignore_ascii_case("regex") {
+            } else if named("regex") {
                 regex = true;
-            } else if flag.eq_ignore_ascii_case("casesensitive") {
+            } else if named("casesensitive") {
                 case_sensitive = true;
-            } else {
+            } else if !named("exact") {
                 return self.refuse("this switch flag");
             }
         }
@@ -1590,6 +1612,7 @@ impl Parser<'_> {
         }
         let span = start.to(self.previous_span());
         Ok(Statement::Switch {
+            label: None,
             condition,
             file,
             wildcard,
