@@ -69,6 +69,8 @@ struct Scope {
     pending: RefCell<Option<Invocation>>,
     /// The version Set-StrictMode chose for this scope.
     strict: Option<u8>,
+    /// The type each `[type]$name` variable keeps, by lowercase name.
+    types: Option<Box<HashMap<String, String>>>,
 }
 
 #[derive(Clone, Debug)]
@@ -136,6 +138,9 @@ impl Scope {
     }
 
     fn discard(&mut self, key: &str) -> Option<Value> {
+        if let Some(types) = &mut self.types {
+            types.remove(&key.to_ascii_lowercase());
+        }
         let key = self.stored_key(key)?.clone();
         self.remove(&key).map(|s| s.value())
     }
@@ -440,6 +445,29 @@ impl Variables {
             return None;
         }
         frame.put(key, value)
+    }
+
+    /// The type the variable an assignment to `name` writes must keep.
+    pub(super) fn type_of(&self, name: &str, key: &str) -> Option<&str> {
+        let i = self.scope(name).unwrap_or(self.parents.len());
+        let types = self.frame(i).types.as_ref()?;
+        types.get(&key.to_ascii_lowercase()).map(String::as_str)
+    }
+
+    /// Constrains a variable, or frees it, and returns what it was.
+    pub(super) fn set_type(
+        &mut self,
+        name: &str,
+        key: &str,
+        type_name: Option<String>,
+    ) -> Option<String> {
+        let i = self.scope(name).unwrap_or(self.parents.len());
+        let types = &mut self.frame_mut(i).types;
+        let key = key.to_ascii_lowercase();
+        match type_name {
+            Some(type_name) => types.get_or_insert_default().insert(key, type_name),
+            None => types.as_mut()?.remove(&key),
+        }
     }
 
     pub(super) fn remove(&mut self, key: &str) -> Option<Value> {

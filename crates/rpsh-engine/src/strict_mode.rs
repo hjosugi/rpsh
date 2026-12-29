@@ -801,6 +801,7 @@ impl Engine {
             Statement::Assign { name, .. }
             | Statement::AssignChain { name, .. }
             | Statement::AssignPipeline { name, .. } => self.declare_strict_local(name),
+            Statement::Constrain { assignment, .. } => self.declare_failed_assignment(assignment),
             Statement::MultiAssign { targets, .. } => {
                 for target in targets {
                     if let ExprKind::Variable(name) = &target.kind {

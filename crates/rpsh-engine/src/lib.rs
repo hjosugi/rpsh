@@ -20,6 +20,7 @@ mod closure;
 mod cmdlet;
 mod cmdlet_params;
 mod command_arguments;
+mod constraint;
 mod content;
 mod convert_path;
 mod convert_to_xml;
@@ -956,6 +957,26 @@ impl Engine {
                 }
                 Ok(Flow::Normal)
             }
+            Statement::Constrain {
+                type_name,
+                name,
+                assignment,
+                ..
+            } => {
+                if !constraint::supported(type_name) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "a variable constrained to this type",
+                    }
+                    .into());
+                }
+                let key = strip_scope(name);
+                let previous = self.variables.set_type(name, key, Some(type_name.clone()));
+                let result = self.exec_statement(assignment, out);
+                if result.is_err() {
+                    self.variables.set_type(name, key, previous);
+                }
+                result
+            }
             Statement::CoalesceAssign { name, value, .. } => {
                 if self.read_for_assignment(name)?.is_null_like() {
                     let value = self.eval_expression(value)?;
@@ -1387,6 +1408,10 @@ impl Engine {
             (canonical, preferences::assignment(canonical, &value)?)
         } else {
             (key, value)
+        };
+        let value = match self.variables.type_of(name, key) {
+            Some(type_name) => constraint::convert(type_name, value)?,
+            None => value,
         };
         let key = if let Some(canonical) = encoding::variable_name(key) {
             if !value.is_null_like() && Encoding::from_value(&value).is_none() {
@@ -7456,6 +7481,11 @@ impl Engine {
                 None => value,
             };
             self.variables.insert(parameter.name.clone(), value);
+            let constrained = parameter
+                .type_name
+                .clone()
+                .filter(|type_name| constraint::supported(type_name));
+            self.variables.set_type("", &parameter.name, constrained);
         }
         let mut bound: Vec<_> = named
             .iter()

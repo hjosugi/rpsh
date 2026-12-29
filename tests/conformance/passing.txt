@@ -147,6 +147,7 @@ lang/argument-postfix
 lang/array
 lang/array-list
 lang/array-subexpression
+lang/assignment-value
 lang/call-operator
 lang/class
 lang/comparison-basic

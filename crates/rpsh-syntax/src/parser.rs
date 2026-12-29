@@ -244,7 +244,72 @@ impl Parser<'_> {
         }
     }
 
+    /// True at `$name =`, a compound assignment or `[type]$name =`.
+    fn at_assignment(&self) -> bool {
+        let kind = |at: usize| self.tokens.get(at).map(|token| &token.kind);
+        match self.peek().kind {
+            TokenKind::Variable(_) => matches!(
+                kind(self.pos + 1),
+                Some(
+                    TokenKind::Equals
+                        | TokenKind::PlusEquals
+                        | TokenKind::MinusEquals
+                        | TokenKind::MultiplyEquals
+                        | TokenKind::DivideEquals
+                        | TokenKind::RemainderEquals
+                        | TokenKind::CoalesceEquals
+                )
+            ),
+            TokenKind::LBracket => {
+                let mut depth = 0usize;
+                for (at, token) in self.tokens.iter().enumerate().skip(self.pos) {
+                    match token.kind {
+                        TokenKind::LBracket => depth += 1,
+                        TokenKind::RBracket => {
+                            depth = depth.saturating_sub(1);
+                            if depth == 0 {
+                                return matches!(kind(at + 1), Some(TokenKind::Variable(_)))
+                                    && matches!(kind(at + 2), Some(TokenKind::Equals));
+                            }
+                        }
+                        TokenKind::NewLine | TokenKind::Semi | TokenKind::EndOfInput => break,
+                        _ => {}
+                    }
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    /// The assignment at `at_assignment`, as a value.
+    fn assignment_expression(&mut self) -> Result<Expr, ParseError> {
+        let start = self.peek().span;
+        let statement = self.statement()?;
+        let span = start.to(self.previous_span());
+        let Some(name) = assigned_name(&statement) else {
+            return self.refuse("this assignment inside an expression");
+        };
+        let name = name.to_owned();
+        let statement = Box::new(statement);
+        self.expr(ExprKind::Assignment { name, statement }, span)
+    }
+
     fn statement(&mut self) -> Result<Statement, ParseError> {
+        if self.peek().kind == TokenKind::LBracket && self.at_assignment() {
+            let start = self.peek().span;
+            let type_name = self.parameter_type()?;
+            let assignment = self.statement()?;
+            let Some(name) = assigned_name(&assignment) else {
+                return self.refuse("this typed assignment");
+            };
+            return Ok(Statement::Constrain {
+                type_name,
+                name: name.to_owned(),
+                assignment: Box::new(assignment),
+                span: start.to(self.previous_span()),
+            });
+        }
         if let TokenKind::Label(label) = &self.peek().kind {
             let label = label.clone();
             let start = self.peek().span;
@@ -394,6 +459,11 @@ impl Parser<'_> {
                 return self.refuse(SYNTAX_ERRORS);
             }
             return Ok(AssignmentValue::Expression(expr));
+        }
+        // `$a = $b = 3` assigns `$b` and then `$a`.
+        if self.at_assignment() {
+            let value = self.assignment_expression()?;
+            return Ok(AssignmentValue::Expression(value));
         }
         let first = if self.starts_statement_command()? {
             self.pipeline_element()?
@@ -569,12 +639,15 @@ impl Parser<'_> {
         }
         self.pos += 1;
         self.skip_newlines();
-        if self.starts_command() || self.paren_has_pipe() {
+        let condition = if self.at_assignment() {
+            self.assignment_expression()?
+        } else if self.starts_command() || self.paren_has_pipe() {
             let statements = self.paren_statements()?;
             let span = self.previous_span();
             return self.expr(ExprKind::Group(statements), span);
-        }
-        let condition = self.nested_expression()?;
+        } else {
+            self.nested_expression()?
+        };
         self.skip_newlines();
         if self.peek().kind != TokenKind::RParen {
             return self.refuse(SYNTAX_ERRORS);
@@ -2335,11 +2408,16 @@ impl Parser<'_> {
                 if self.peek().kind == TokenKind::NewLine {
                     return self.refuse("newlines inside parentheses");
                 }
-                if self.starts_command() || self.paren_has_pipe() {
+                let assignment = self.at_assignment();
+                if !assignment && (self.starts_command() || self.paren_has_pipe()) {
                     let statements = self.paren_statements()?;
                     return self.expr(ExprKind::Group(statements), span.to(self.previous_span()));
                 }
-                let inner = self.nested_expression()?;
+                let inner = if assignment {
+                    self.assignment_expression()?
+                } else {
+                    self.nested_expression()?
+                };
                 match self.peek().kind {
                     TokenKind::RParen => {
                         let close = self.peek().span;
@@ -2385,6 +2463,20 @@ impl Parser<'_> {
             ));
         }
         Ok(Expr { kind, span })
+    }
+}
+
+/// The variable an assignment statement writes.
+fn assigned_name(statement: &Statement) -> Option<&str> {
+    match statement {
+        Statement::Assign { name, .. }
+        | Statement::AppendAssign { name, .. }
+        | Statement::CoalesceAssign { name, .. }
+        | Statement::CompoundAssign { name, .. }
+        | Statement::AssignPipeline { name, .. }
+        | Statement::AssignChain { name, .. }
+        | Statement::Constrain { name, .. } => Some(name),
+        _ => None,
     }
 }
 

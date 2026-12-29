@@ -76,6 +76,7 @@ impl Query {
         use Statement::*;
         match s {
             Expression(e) | StaticMemberAssign { value: e, .. } => self.expr(e),
+            Constrain { assignment, .. } => self.statement(assignment),
             Assign { name, value, .. }
             | AppendAssign { name, value, .. }
             | CompoundAssign { name, value, .. }
@@ -241,6 +242,7 @@ impl Query {
                 StringPart::Literal(_) => false,
             }),
             ArrayExpression(body) | Group(body) => self.statements(body),
+            Assignment { statement, .. } => self.statement(statement),
             Array(items)
             | MethodArguments(items)
             | CommandArray {

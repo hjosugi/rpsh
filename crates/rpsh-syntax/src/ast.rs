@@ -65,6 +65,14 @@ pub enum Statement {
         value: Expr,
         span: Span,
     },
+    /// `[type]$name = ...`: the variable keeps the type, converting every
+    /// later value. Upstream: a `ConvertExpressionAst` on the left side.
+    Constrain {
+        type_name: String,
+        name: String,
+        assignment: Box<Statement>,
+        span: Span,
+    },
     /// `$name += expression`.
     AppendAssign {
         name: String,
@@ -289,6 +297,7 @@ impl Statement {
             | Self::Return { span, .. }
             | Self::Break { span, .. }
             | Self::Continue { span, .. }
+            | Self::Constrain { span, .. }
             | Self::Exit { span, .. } => *span,
         }
     }
@@ -498,6 +507,11 @@ pub enum ExprKind {
     Subexpression(Box<Expr>),
     /// `(command ...)`: a parenthesized statement list that yields its output.
     Group(Vec<Statement>),
+    /// `($name = ...)`: runs the assignment and yields the variable.
+    Assignment {
+        name: String,
+        statement: Box<Statement>,
+    },
     /// Upstream: `TypeExpressionAst` used as a value.
     TypeLiteral(String),
     /// Upstream: `ArrayExpressionAst`. Collects the output of a statement list.

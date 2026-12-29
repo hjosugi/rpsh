@@ -20,6 +20,10 @@ impl Engine {
             ExprKind::String(s) | ExprKind::Bareword(s) => Value::String(s.as_str().into()),
             ExprKind::Variable(name) => self.read_variable(name)?,
             ExprKind::Paren(inner) => return self.eval_expression(inner),
+            ExprKind::Assignment { name, statement } => {
+                self.exec_statement(statement, &mut super::capture_sink())?;
+                self.read_variable(name)?
+            }
             ExprKind::Subexpression(inner) => return self.eval_statement_list(inner),
             ExprKind::ExpandableString(parts) | ExprKind::ExpandableBareword(parts) => {
                 let mut text = Vec::new();
