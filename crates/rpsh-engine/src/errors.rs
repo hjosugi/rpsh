@@ -153,6 +153,17 @@ pub(super) fn enum_number(ty: &str, name: &str, number: i32) -> Value {
     ])
 }
 
+/// The `ErrorCategory` named by a word or by its number.
+pub(super) fn category_name(wanted: &str) -> Option<&'static str> {
+    match wanted.parse::<usize>() {
+        Ok(number) => CATEGORIES.get(number).copied(),
+        Err(_) => CATEGORIES
+            .iter()
+            .find(|name| name.eq_ignore_ascii_case(wanted))
+            .copied(),
+    }
+}
+
 fn category_info(text: &str) -> Value {
     let (kind, rest) = text.split_once(": (").unwrap_or(("NotSpecified", ""));
     let (target, rest) = rest.rsplit_once(") [").unwrap_or(("", ""));

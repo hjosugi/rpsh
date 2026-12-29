@@ -111,6 +111,7 @@ cmdlets/update-list
 cmdlets/variable-cmdlets
 cmdlets/variable-whatif
 cmdlets/wait-process
+cmdlets/write-error-record
 cmdlets/write-input
 cmdlets/write-output
 cmdlets/write-output-binding

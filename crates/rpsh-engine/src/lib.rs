@@ -95,6 +95,7 @@ mod string_search;
 mod switch_process;
 mod variables;
 mod wildcards;
+mod write_error;
 mod xml_reader;
 pub use jobs::HOST_SWITCH as JOB_HOST_SWITCH;
 
@@ -130,6 +131,8 @@ pub struct Engine {
     variables: Variables,
     statement_span: Option<rpsh_syntax::Span>,
     source_file: Option<PsString>,
+    /// The name of the running function or script, empty for a script block.
+    caller_name: Option<String>,
     /// The script text under execution, for ConciseView diagnostics of
     /// non-terminating errors.
     script_text: Option<PsString>,
@@ -1947,63 +1950,7 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "get-process" => Ok(Some(self.get_process(arguments, input)?)),
-            "write-error" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let action = named
-                    .iter()
-                    .find(|(key, _)| {
-                        key.eq_ignore_ascii_case("ErrorAction") || key.eq_ignore_ascii_case("ea")
-                    })
-                    .map(|(_, value)| value)
-                    .cloned()
-                    .or_else(|| self.variables.get("ErrorActionPreference"));
-                if action.as_ref().is_some_and(|value| {
-                    matches!(
-                        value.to_string().to_ascii_lowercase().as_str(),
-                        "silentlycontinue" | "ignore"
-                    )
-                }) {
-                    return Ok(Some(Vec::new()));
-                }
-                let stop =
-                    action.is_some_and(|value| value.to_string().eq_ignore_ascii_case("stop"));
-                let no_enumerate = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("noenumerate") && ops::is_true(value)
-                });
-                let mut values: Vec<Value> = positional;
-                values.extend(
-                    named
-                        .iter()
-                        .filter(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
-                        .map(|(_, value)| value.clone()),
-                );
-                let mut outputs = Vec::new();
-                for value in values {
-                    if no_enumerate {
-                        outputs.push(value);
-                    } else {
-                        outputs.extend(flatten_value(value));
-                    }
-                }
-                // The error stream does not feed the pipeline: each value
-                // becomes a record that the plain-output path displays.
-                let mut records = outputs.into_iter().map(|value| {
-                    let text = value.to_string();
-                    error_record(
-                        "Microsoft.PowerShell.Commands.WriteErrorException",
-                        "NotSpecified: (:) [Write-Error], WriteErrorException",
-                        "Microsoft.PowerShell.Commands.WriteErrorException",
-                        &text,
-                        &text,
-                    )
-                });
-                if stop && let Some(record) = records.next() {
-                    return Err(EngineError::Script(
-                        ScriptException::new(record).terminating(),
-                    ));
-                }
-                Ok(Some(records.collect()))
-            }
+            "write-error" => Ok(Some(self.write_error(arguments, input)?)),
             "foreach-object" => {
                 let block_for = |wanted: &str| {
                     arguments.source.iter().find_map(|argument| match argument {

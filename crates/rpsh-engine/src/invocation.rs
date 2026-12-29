@@ -211,6 +211,13 @@ impl Engine {
             self.aliases.enter_scope();
         }
         let caller_file = std::mem::replace(&mut self.source_file, function.file.clone());
+        let name = match &call.path {
+            Some(path) => path
+                .file_name()
+                .map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+            None => function.name.clone(),
+        };
+        let outer_name = self.caller_name.replace(name);
         let has_input = input.is_some();
         let flow = parameter_attributes::check_mandatory(
             &function.parameters,
@@ -240,6 +247,7 @@ impl Engine {
             self.execute_definition_body(function, input, out)
         });
         self.source_file = caller_file;
+        self.caller_name = outer_name;
         if child {
             self.aliases.leave_scope();
             self.functions.leave_scope();

@@ -1,0 +1,20 @@
+rpsh-golden-v2
+exit=0
+Microsoft.PowerShell.Commands.WriteErrorException,write-error-record.ps1 | NotSpecified: (:) [Write-Error], WriteErrorException | boom |  | boom
+NotSpecified WriteErrorException Write-Error [] []
+E1,write-error-record.ps1 | InvalidData: (tgt:String) [Write-Error], WriteErrorException | boom2 | tgt | boom2
+InvalidData WriteErrorException Write-Error [tgt] [String]
+Microsoft.PowerShell.Commands.WriteErrorException,write-error-record.ps1 | NotSpecified: (tn:tt) [act], why | boom3 |  | boom3
+NotSpecified why act [tn] [tt]
+Microsoft.PowerShell.Commands.WriteErrorException,write-error-record.ps1 | NotSpecified: (:) [Write-Error], WriteErrorException | piped |  | piped
+NotSpecified WriteErrorException Write-Error [] []
+Microsoft.PowerShell.Commands.WriteErrorException,f | NotSpecified: (:) [Write-Error], WriteErrorException | inside |  | inside
+NotSpecified WriteErrorException Write-Error [] []
+Microsoft.PowerShell.Commands.WriteErrorException | NotSpecified: (:) [Write-Error], WriteErrorException | block |  | block
+NotSpecified WriteErrorException Write-Error [] []
+6
+6
+1 kept
+Q,write-error-record.ps1
+stopme
+after

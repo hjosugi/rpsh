@@ -123,5 +123,5 @@ wait-event	SourceIdentifier,Timeout
 wait-job	Any,Id,Job,Name,Timeout	
 wait-process	Any,Id,InputObject,Name,PassThru,Timeout	
 where-object	CContains,CEQ,CGE,CGT,CIn,CLE,CLT,CLike,CMatch,CNE,CNotContains,CNotIn,CNotLike,CNotMatch,Contains,EQ,FilterScript,GE,GT,In,Is,IsNot,LE,LT,Like,Match,NE,Not,NotContains,NotIn,NotLike,NotMatch,Property,Value	
-write-error		
+write-error	Category,CategoryActivity,CategoryReason,CategoryTargetName,CategoryTargetType,ErrorId,Message,TargetObject	
 write-progress	Activity,Completed,CurrentOperation,Id,ParentId,PercentComplete,SecondsRemaining,SourceId,Status	
