@@ -167,7 +167,7 @@ fn temp_file() -> Result<Value, RuntimeError> {
 /// `System.IO.Path`.
 pub(super) fn path(method: &str, arguments: &[Value]) -> Option<Result<Value, RuntimeError>> {
     let method = method.to_ascii_lowercase();
-    Some(path_call(&method, arguments)?)
+    path_call(&method, arguments)
 }
 
 fn path_call(method: &str, arguments: &[Value]) -> Option<Result<Value, RuntimeError>> {

@@ -4,7 +4,8 @@
 //! handful it acts on, and refuses the rest by name (DESIGN.md §2), so these
 //! tests pin the same cases to the smaller API: a switch that the host does
 //! not implement is asserted to be `NotImplemented` instead of silently
-//! accepted. The mapping is recorded in docs/09_xunit_port.md.
+//! accepted, and a command line upstream rejects with 64 is asserted to be
+//! `Invalid`. The mapping is recorded in docs/09_xunit_port.md.
 
 use std::path::PathBuf;
 
@@ -17,6 +18,11 @@ fn parse(args: &[&str]) -> Result<Invocation, CliError> {
 
 fn refused(args: &[&str]) -> bool {
     matches!(parse(args), Err(CliError::NotImplemented(_)))
+}
+
+/// Command lines upstream rejects with exit code 64.
+fn exit_64(args: &[&str]) -> bool {
+    matches!(parse(args), Err(CliError::Invalid(..)))
 }
 
 fn file(path: &str) -> Result<Invocation, CliError> {
@@ -96,8 +102,10 @@ fn test_parameter_help() {
 
 #[test]
 fn test_parameter_login() {
+    // The host re-executes through a login shell before parsing; the parser
+    // itself passes over the switch.
     for switch in ["-Login", "-l"] {
-        assert!(refused(&[switch]), "{switch}");
+        assert_eq!(parse(&[switch]), Ok(Invocation::Interactive), "{switch}");
     }
 }
 
@@ -262,72 +270,49 @@ fn test_parameter_windowstyle() {
         &["-windowstyle", "Maximized"][..],
         &["-w", "Maximized"][..],
     ] {
-        assert!(refused(args));
+        assert!(exit_64(args));
     }
 }
 
 #[test]
 fn test_parameter_outputformat() {
-    for args in [
-        &["-outputformat"][..],
-        &["-o"][..],
-        &["-of"][..],
-        &["-outputformat", "abbra"][..],
-        &["-o", "abbra"][..],
-        &["-of", "abbra"][..],
-        &["-outputformat", "XML"][..],
-        &["-o", "XML"][..],
-        &["-of", "XML"][..],
-    ] {
-        assert!(refused(args));
+    for switch in ["-outputformat", "-o", "-of"] {
+        assert!(exit_64(&[switch]), "{switch}");
+        assert!(refused(&[switch, "abbra"]), "{switch}");
+        assert!(refused(&[switch, "XML"]), "{switch}");
+        assert_eq!(parse(&[switch, "Text"]), Ok(Invocation::Interactive));
     }
 }
 
 #[test]
 fn test_parameter_inputformat() {
-    for args in [
-        &["-inputformat"][..],
-        &["-inp"][..],
-        &["-if"][..],
-        &["-inputformat", "abbra"][..],
-        &["-inp", "abbra"][..],
-        &["-if", "abbra"][..],
-        &["-inputformat", "XML"][..],
-        &["-inp", "XML"][..],
-        &["-if", "XML"][..],
-    ] {
-        assert!(refused(args));
+    for switch in ["-inputformat", "-inp", "-if"] {
+        assert!(exit_64(&[switch]), "{switch}");
+        assert!(refused(&[switch, "abbra"]), "{switch}");
+        assert!(refused(&[switch, "XML"]), "{switch}");
+        assert_eq!(parse(&[switch, "Text"]), Ok(Invocation::Interactive));
     }
 }
 
 #[test]
 fn test_parameter_executionpolicy() {
-    for args in [
-        &["-executionpolicy"][..],
-        &["-ex"][..],
-        &["-ep"][..],
-        &["-executionpolicy", "InvalidPolicy"][..],
-        &["-ex", "InvalidPolicy"][..],
-        &["-ep", "InvalidPolicy"][..],
-    ] {
-        assert!(refused(args));
+    for switch in ["-executionpolicy", "-ex", "-ep"] {
+        assert!(exit_64(&[switch]), "{switch}");
+        assert!(exit_64(&[switch, "InvalidPolicy"]), "{switch}");
+        assert_eq!(parse(&[switch, "Bypass"]), Ok(Invocation::Interactive));
     }
 }
 
 #[test]
 fn test_parameter_encodedcommand() {
-    for args in [
-        &["-encodedcommand"][..],
-        &["-e"][..],
-        &["-ec"][..],
-        &["-encodedcommand", "YQBiAGIAcgBhAA=="][..],
-        &["-e", "YQBiAGIAcgBhAA=="][..],
-        &["-ec", "YQBiAGIAcgBhAA=="][..],
-        &["-encodedcommand", "-"][..],
-        &["-e", "-"][..],
-        &["-ec", "-"][..],
-    ] {
-        assert!(refused(args));
+    for switch in ["-encodedcommand", "-e", "-ec"] {
+        assert!(exit_64(&[switch]), "{switch}");
+        assert!(exit_64(&[switch, "-"]), "{switch}");
+        // "abbra" in UTF-16LE.
+        assert_eq!(
+            parse(&[switch, "YQBiAGIAcgBhAA=="]),
+            Ok(Invocation::Command("abbra".to_owned()))
+        );
     }
 }
 
@@ -360,35 +345,27 @@ fn test_parameter_settingsfile() {
 #[test]
 fn test_parameter_sta() {
     for args in [&["-sta"][..], &["-sta", "-mta"][..]] {
-        assert!(refused(args));
+        assert!(exit_64(args));
     }
 }
 
 #[test]
 fn test_parameter_mta() {
     for args in [&["-mta"][..], &["-mta", "-sta"][..]] {
-        assert!(refused(args));
+        assert!(exit_64(args));
     }
 }
 
 #[test]
 fn test_parameter_workingdirectory() {
-    for args in [
-        &["-workingdirectory"][..],
-        &["-wo"][..],
-        &["-wd"][..],
-        &["-workingdirectory", "dirname"][..],
-        &["-wo", "dirname"][..],
-        &["-wd", "dirname"][..],
-        &[
-            "-workingdirectory",
+    for switch in ["-workingdirectory", "-wo", "-wd"] {
+        assert!(exit_64(&[switch]), "{switch}");
+        assert_eq!(parse(&[switch, "dirname"]), Ok(Invocation::Interactive));
+        assert!(refused(&[
+            switch,
             "dirname",
-            "-removeworkingdirectorytrailingcharacter",
-        ][..],
-        &["-wo", "dirname", "-removeworkingdirectorytrailingcharacter"][..],
-        &["-wd", "dirname", "-removeworkingdirectorytrailingcharacter"][..],
-    ] {
-        assert!(refused(args));
+            "-removeworkingdirectorytrailingcharacter"
+        ]));
     }
 }
 

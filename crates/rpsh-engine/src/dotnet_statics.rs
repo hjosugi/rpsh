@@ -3,8 +3,8 @@
 //! constructors, with their .NET range checks and errors.
 use super::{
     RandomGenerator, TICKS_PER_DAY, TICKS_PER_HOUR, TICKS_PER_MILLISECOND, TICKS_PER_MINUTE,
-    TICKS_PER_SECOND, datetime_value, guid_random_bytes, hidden_type, method_error, timespan_value,
-    version_value,
+    TICKS_PER_SECOND, datetime_value, guid_random_bytes, hidden_type, method_error, startup::Stage,
+    timespan_value, version_value,
 };
 use rpsh_runtime::{PsString, RuntimeError, Value};
 
@@ -393,6 +393,7 @@ pub(super) fn math(
     arguments: &[Value],
     hints: &[Option<&str>],
 ) -> Option<Result<Value, RuntimeError>> {
+    Stage::Types.enter();
     let lower = method.to_ascii_lowercase();
     let name = match lower.as_str() {
         "abs" => "Abs",

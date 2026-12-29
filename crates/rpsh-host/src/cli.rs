@@ -196,7 +196,7 @@ pub(crate) fn parse_with_options(args: &[String]) -> Result<(Invocation, Options
 fn decode_command(text: &str) -> Result<String, CliError> {
     let bad = || CliError::Invalid("BadCommandValue", None);
     let digits: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
-    if digits.len() % 4 != 0 {
+    if !digits.len().is_multiple_of(4) {
         return Err(bad());
     }
     let padding = digits.iter().rev().take_while(|b| **b == b'=').count();
@@ -223,8 +223,10 @@ fn decode_command(text: &str) -> Result<String, CliError> {
         }
     }
     let units: Vec<u16> = bytes
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect();
     String::from_utf16(&units)
         .map_err(|_| CliError::NotImplemented("an encoded command with a lone surrogate"))

@@ -98,9 +98,8 @@ fn find(given: &str, literal: bool) -> Result<Found, EngineError> {
     {
         return Err(refused("a location outside the file system path syntax"));
     }
-    let path = if path.is_empty() {
-        home()?
-    } else if path == "~" {
+    // No path at all means home, as `~` does.
+    let path = if path.is_empty() || path == "~" {
         home()?
     } else if let Some(rest) = path.strip_prefix("~/") {
         format!("{}/{rest}", home()?)
