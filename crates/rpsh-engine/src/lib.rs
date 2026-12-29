@@ -33,6 +33,7 @@ mod input;
 mod invocation;
 mod invoke_context;
 mod item_property;
+mod localized_data;
 mod metadata;
 mod method_error;
 mod native;
@@ -2861,6 +2862,7 @@ impl Engine {
             "get-itempropertyvalue" => self.get_item_property_value(arguments).map(Some),
             "import-powershelldatafile" => self.import_powershell_data_file(arguments).map(Some),
             "write-progress" => self.write_progress(arguments).map(Some),
+            "import-localizeddata" => self.import_localized_data(arguments).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9102,6 +9104,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "Import-LocalizedData",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",

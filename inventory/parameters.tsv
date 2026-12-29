@@ -1382,11 +1382,11 @@ Import-Csv	Header	System.String[]	*		linux-x64	todo
 Import-Csv	LiteralPath	System.String[]	CultureLiteralPath,DelimiterLiteralPath	PSPath,LP	linux-x64	todo
 Import-Csv	Path	System.String[]	CulturePath,DelimiterPath		linux-x64	todo
 Import-Csv	UseCulture	System.Management.Automation.SwitchParameter	CultureLiteralPath,CulturePath		linux-x64	todo
-Import-LocalizedData	BaseDirectory	System.String	*		linux-x64	todo
-Import-LocalizedData	BindingVariable	System.String	*	Variable	linux-x64	todo
-Import-LocalizedData	FileName	System.String	*		linux-x64	todo
+Import-LocalizedData	BaseDirectory	System.String	*		linux-x64	partial
+Import-LocalizedData	BindingVariable	System.String	*	Variable	linux-x64	partial
+Import-LocalizedData	FileName	System.String	*		linux-x64	partial
 Import-LocalizedData	SupportedCommand	System.String[]	*		linux-x64	todo
-Import-LocalizedData	UICulture	System.String	*		linux-x64	todo
+Import-LocalizedData	UICulture	System.String	*		linux-x64	partial
 Import-PowerShellDataFile	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	partial
 Import-PowerShellDataFile	Path	System.String[]	ByPath		linux-x64	partial
 Import-PowerShellDataFile	SkipLimitCheck	System.Management.Automation.SwitchParameter	*		linux-x64	todo
