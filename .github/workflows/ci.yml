@@ -41,6 +41,15 @@ jobs:
       # The conformance check compares rpsh with pwsh output recorded in the
       # repository, so it needs no pwsh here.
       - run: scripts/check.sh
+      # The release also ships a static binary; keep it building.
+      - name: Build and run the static musl binary
+        if: runner.os == 'Linux'
+        run: |
+          target="$(uname -m)-unknown-linux-musl"
+          rustup target add "$target"
+          cargo build --release --target "$target" -p rpsh-cli
+          file "target/$target/release/rpsh"
+          "target/$target/release/rpsh" -Command '(1 + 2) * 3' | grep -qx 9
       - name: Audit registered cmdlet parameter declarations
         if: matrix.os == 'ubuntu-latest'
         run: cargo harness inventory --check-parameters --registered-only

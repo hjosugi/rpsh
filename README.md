@@ -14,31 +14,46 @@ how much faster that is without a .NET runtime to start. The user documentation 
 
 ## Status
 
-A scaffold. `rpsh` runs a walking skeleton of the language — integer and
-single-quoted string literals, `+ - *`, parentheses, `exit` — and refuses
-everything else by name:
+An alpha. Scripts that stay within variables, control flow, functions, classes,
+pipelines, the common file, object and data cmdlets, modules and native
+commands run; everything else is refused by name with exit code 99 rather than
+approximated:
 
 ```console
-$ rpsh -Command "(1 + 2) * 3"
-9
-$ rpsh -Command '$x = 1'
-rpsh: not implemented: variables (at offset 0)
+$ rpsh -Command '1..3 | ForEach-Object { $_ * 2 }'
+2
+4
+6
+$ rpsh -Command 'Compress-Archive a b'
+rpsh: not implemented: a PowerShell command rpsh does not have yet
 $ echo $?
 99
 ```
 
-What is complete is the machinery around it:
+Interactive sessions, remoting, the debugger and most of the .NET type surface
+are not there yet. `cargo harness inventory` reports how much of upstream's
+surface is covered, and [`passing.txt`](tests/conformance/passing.txt) lists the
+cases that must match `pwsh`.
 
-* a benchmark harness that times every script under `pwsh` and `rpsh` and
-  reports a speedup only where both print the same thing;
-* a differential test suite whose exit code, stdout and stderr are recorded
-  from the real `pwsh`; the exact version is in
-  `tests/conformance/reference.txt`;
-* an inventory of upstream's surface on Linux — 298 commands, 2,076
-  parameters, 157 token kinds, 74 AST node types and more — generated from
-  `pwsh` itself, with a status column;
-* a message catalog extracted from upstream's neutral `.resx` resources,
-  with .NET-compatible placeholder formatting.
+## Install
+
+Releases carry binaries for Linux x86-64 and arm64 and for macOS arm64, each
+with a SHA-256 checksum. The script below downloads the newest one, verifies it
+and puts `rpsh` in `~/.local/bin` (set `PREFIX` to change that):
+
+```console
+$ curl -fsSLO https://raw.githubusercontent.com/hjosugi/rpsh/main/scripts/install.sh
+$ sh install.sh                     # or: sh install.sh v0.0.395-alpha.14
+```
+
+Or take the archive from the
+[releases page](https://github.com/hjosugi/rpsh/releases), or build it with the
+toolchain in `rust-toolchain.toml`:
+
+```console
+$ git clone https://github.com/hjosugi/rpsh.git
+$ cargo install --path rpsh/crates/rpsh-cli --locked
+```
 
 ## Quick start
 

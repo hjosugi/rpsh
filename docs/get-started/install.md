@@ -1,5 +1,16 @@
 # Install
 
+## Release binaries
+
+Releases carry binaries for Linux x86-64 and arm64 and for macOS arm64, each
+with a SHA-256 checksum. This downloads the newest one, verifies it and puts
+`rpsh` in `~/.local/bin` (set `PREFIX` to change that):
+
+```console
+$ curl -fsSLO https://raw.githubusercontent.com/hjosugi/rpsh/main/scripts/install.sh
+$ sh install.sh
+```
+
 ## Build from source
 
 `rpsh` is a Rust workspace. The checked-in toolchain is the version CI uses.
