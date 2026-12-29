@@ -87,9 +87,11 @@ fn elements(value: &Value) -> Option<Vec<Value>> {
     }
 }
 
-/// The class name and properties of an object the view opens up, or `None`
-/// for a value shown as text.
-fn members(value: &Value) -> Result<Option<(&'static str, Vec<(String, Value)>)>, EngineError> {
+/// An object the view opens up: its class name and properties.
+type Class = (&'static str, Vec<(String, Value)>);
+
+/// The object as a class, or `None` for a value shown as text.
+fn members(value: &Value) -> Result<Option<Class>, EngineError> {
     if matches!(value, Value::Null | Value::AutomationNull) {
         return Ok(None);
     }

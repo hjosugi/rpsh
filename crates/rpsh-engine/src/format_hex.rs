@@ -311,7 +311,7 @@ pub(super) fn render(items: &[Value], width: usize) -> String {
         let values = ["HexOffset", "HexBytes", "Ascii"].map(|name| field(item, name));
         row(&COLUMNS, width, &values, &mut out);
     }
-    out.push_str("\n");
+    out.push('\n');
     out
 }
 

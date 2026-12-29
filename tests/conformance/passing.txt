@@ -3,6 +3,7 @@ cmdlets/add-member
 cmdlets/alias-management
 cmdlets/child-item
 cmdlets/clear-content
+cmdlets/clixml
 cmdlets/command-discovery
 cmdlets/command-metadata
 cmdlets/command-syntax
@@ -12,6 +13,7 @@ cmdlets/content-options
 cmdlets/convert-path
 cmdlets/convertfrom-stringdata
 cmdlets/convertto-html
+cmdlets/convertto-xml
 cmdlets/copy-glob
 cmdlets/copy-into-dir
 cmdlets/copy-recurse
@@ -25,9 +27,12 @@ cmdlets/execution-policy
 cmdlets/export-import-alias
 cmdlets/file-hash
 cmdlets/files
+cmdlets/format-custom
+cmdlets/format-hex
 cmdlets/format-list-table
 cmdlets/format-mixed-stream
 cmdlets/format-table
+cmdlets/format-wide
 cmdlets/get-date
 cmdlets/get-help
 cmdlets/get-itempropertyvalue
