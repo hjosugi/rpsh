@@ -19,6 +19,7 @@ mod cmdlet;
 mod command_arguments;
 mod content;
 mod data_file;
+mod dictionary_view;
 mod encoding;
 mod enum_table;
 mod environment;
@@ -7310,8 +7311,19 @@ impl Engine {
             }
             return Ok(());
         }
+        // A dictionary view is for dictionaries alone.
+        if matches!(value, Value::Object(_))
+            && !dictionary_view::is_dictionary(&value)
+            && self
+                .host_objects
+                .first()
+                .is_some_and(dictionary_view::is_dictionary)
+        {
+            self.flush_host(out)?;
+        }
         if self.host_objects.first().is_some_and(|first| {
-            uses_command_table(first)
+            joins_table(first, &value)
+                || uses_command_table(first)
                 || help::topics::short(first)
                 || ps_variable::is_instance(first)
         }) {
@@ -7389,6 +7401,27 @@ impl Engine {
         }
         Ok(())
     }
+}
+
+/// Strings and other scalars are written out of band: they join an open table
+/// without closing it.
+fn joins_table(first: &Value, value: &Value) -> bool {
+    let object = |value: &Value| matches!(value, Value::Object(_));
+    if object(value)
+        || value
+            .sequence()
+            .is_some_and(|items| items.iter().any(object))
+    {
+        return false;
+    }
+    let Value::Object(entries) = first else {
+        return false;
+    };
+    dictionary_view::is_dictionary(first)
+        || datetime_fields(first).is_some()
+        || (visible_entries(entries).len() <= 4
+            && format_marker(first).is_none()
+            && !help::format::supported(first))
 }
 
 /// How a statement finishes. Only `Normal` continues with the next statement;
@@ -8456,6 +8489,9 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     if let Some(text) = ps_variable::table(input, width) {
         return text;
     }
+    if let Some(text) = dictionary_view::view(input, width) {
+        return text;
+    }
     if uses_command_table(first) {
         return format_command_table(first, input, width);
     }
@@ -8470,34 +8506,6 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         }
         return text;
     };
-    let hashtable = hidden_type(first)
-        .is_some_and(|name| name.contains("Dictionary") || name.contains("Hashtable"));
-    let entries = entries.as_ref();
-    if hashtable {
-        let visible = visible_entries(entries);
-        let rows: Vec<(String, String)> = visible
-            .iter()
-            .map(|(key, value)| ((*key).clone(), value.to_string()))
-            .collect();
-        let value_width = rows
-            .iter()
-            .map(|(_, value)| value.chars().count())
-            .chain(std::iter::once("Value".len()))
-            .max()
-            .unwrap_or(5);
-        let mut text = String::from("\n");
-        text.push_str(&format!("{:<30} {}", "Name", "Value"));
-        text.push('\n');
-        text.push_str(&format!("{:<30} {}", "----", "-".repeat(5)));
-        text.push('\n');
-        let _ = value_width;
-        for (name, value) in &rows {
-            text.push_str(format!("{:<30} {}", name, value).trim_end());
-            text.push('\n');
-        }
-        text.push('\n');
-        return text;
-    }
     let force_list = format_marker(first).as_deref() == Some("List");
     let force_table = format_marker(first).as_deref() == Some("Table");
     let visible = visible_entries(entries);
@@ -8510,14 +8518,16 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                     let value = visible
                         .iter()
                         .find(|(key, _)| key.eq_ignore_ascii_case(&name))
-                        .map_or_else(String::new, |(_, value)| value.to_string());
+                        .map_or_else(String::new, |(_, value)| {
+                            dictionary_view::display_text(value)
+                        });
                     (name, value)
                 })
                 .collect()
         } else {
             visible
                 .iter()
-                .map(|(name, value)| ((*name).clone(), value.to_string()))
+                .map(|(name, value)| ((*name).clone(), dictionary_view::display_text(value)))
                 .collect()
         };
         let width = rows
@@ -8539,21 +8549,24 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     } else {
         visible.iter().map(|(name, _)| (*name).clone()).collect()
     };
-    let rows: Vec<Vec<String>> = input
+    // `Err` is text written among the rows.
+    let rows: Vec<Result<Vec<String>, String>> = input
         .iter()
         .map(|item| {
             let Value::Object(entries) = item else {
-                return Vec::new();
+                return Err(item.to_string());
             };
-            columns
+            Ok(columns
                 .iter()
                 .map(|column| {
                     entries
                         .iter()
                         .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(column))
-                        .map_or_else(String::new, |(_, value)| value.to_string())
+                        .map_or_else(String::new, |(_, value)| {
+                            dictionary_view::display_text(value)
+                        })
                 })
-                .collect()
+                .collect())
         })
         .collect();
     let widths: Vec<usize> = columns
@@ -8561,6 +8574,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         .enumerate()
         .map(|(index, column)| {
             rows.iter()
+                .filter_map(|row| row.as_ref().ok())
                 .map(|row| row[index].chars().count())
                 .chain(std::iter::once(column.chars().count()))
                 .max()
@@ -8627,11 +8641,19 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         );
         text.push('\n');
     }
-    for (row, _) in rows.iter().enumerate() {
+    for (row, fields) in rows.iter().enumerate() {
+        let fields = match fields {
+            Ok(fields) => fields,
+            Err(line) => {
+                text.push_str(line);
+                text.push('\n');
+                continue;
+            }
+        };
         let cells: Vec<String> = layout
             .iter()
             .map(|&(index, slot, cut)| {
-                let mut cell = rows[row][index].clone();
+                let mut cell = dictionary_view::one_line(&fields[index]);
                 if cut {
                     cell = truncated(&cell, slot);
                 }
@@ -8763,6 +8785,9 @@ fn format_host_stream(objects: &[Value]) -> String {
     if let Some(text) = ps_variable::table(objects, 79) {
         return text;
     }
+    if let Some(text) = dictionary_view::view(objects, 79) {
+        return text;
+    }
     if uses_command_table(first) {
         return format_command_table(first, objects, 79);
     }
@@ -8772,10 +8797,11 @@ fn format_host_stream(objects: &[Value]) -> String {
     if datetime_fields(first).is_some() {
         let mut text = String::from("\n");
         for object in objects {
-            if let Some(fields) = datetime_fields(object) {
-                text.push_str(&format_datetime_long(fields));
-                text.push('\n');
+            match datetime_fields(object) {
+                Some(fields) => text.push_str(&format_datetime_long(fields)),
+                None => text.push_str(&object.to_string()),
             }
+            text.push('\n');
         }
         text.push('\n');
         return text;
@@ -8792,9 +8818,11 @@ fn format_host_stream(objects: &[Value]) -> String {
                 let mut text = String::from("\n");
                 for object in objects {
                     let Value::Object(entries) = object else {
+                        text.push_str(&format!("{object}\n"));
                         continue;
                     };
                     for (name, value) in visible_entries(entries) {
+                        let value = dictionary_view::display_text(value);
                         text.push_str(&format!("{:<width$} : {}", name, value, width = width));
                         text.push('\n');
                     }
@@ -8806,51 +8834,54 @@ fn format_host_stream(objects: &[Value]) -> String {
         }
         _ => return String::new(),
     };
-    let mut rows: Vec<Vec<(String, bool)>> = Vec::new();
+    // `Err` is text written among the rows.
+    let mut rows: Vec<Result<Vec<(String, bool)>, String>> = Vec::new();
     for object in objects {
         let Value::Object(entries) = object else {
+            rows.push(Err(object.to_string()));
             continue;
         };
-        let hashtable = hidden_type(object)
-            .is_some_and(|name| name.contains("Dictionary") || name.contains("Hashtable"));
-        if hashtable {
+        // Columns are measured before the text is cut to a line.
+        let field = |value: &Value| {
+            (
+                dictionary_view::display_text(value),
+                is_numeric_value(value),
+            )
+        };
+        // A dictionary is enumerated here: each entry has a Name and a Value.
+        if dictionary_view::is_dictionary(object) {
             for (key, value) in visible_entries(entries) {
-                rows.push(
-                    columns
-                        .iter()
-                        .map(|column| {
-                            if column.eq_ignore_ascii_case("Name") {
-                                ((*key).clone(), false)
-                            } else if column.eq_ignore_ascii_case("Value") {
-                                (value.to_string(), is_numeric_value(value))
-                            } else {
-                                (String::new(), false)
-                            }
-                        })
-                        .collect(),
-                );
-            }
-        } else {
-            rows.push(
-                columns
+                rows.push(Ok(columns
                     .iter()
                     .map(|column| {
-                        entries
-                            .iter()
-                            .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(column))
-                            .map_or((String::new(), false), |(_, value)| {
-                                (value.to_string(), is_numeric_value(value))
-                            })
+                        if column.eq_ignore_ascii_case("Name") {
+                            ((*key).clone(), false)
+                        } else if column.eq_ignore_ascii_case("Value") {
+                            field(value)
+                        } else {
+                            (String::new(), false)
+                        }
                     })
-                    .collect(),
-            );
+                    .collect()));
+            }
+            continue;
         }
+        rows.push(Ok(columns
+            .iter()
+            .map(|column| {
+                entries
+                    .iter()
+                    .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(column))
+                    .map_or((String::new(), false), |(_, value)| field(value))
+            })
+            .collect()));
     }
     let widths: Vec<usize> = columns
         .iter()
         .enumerate()
         .map(|(index, column)| {
             rows.iter()
+                .filter_map(|row| row.as_ref().ok())
                 .map(|row| row[index].0.chars().count())
                 .chain(std::iter::once(column.chars().count()))
                 .max()
@@ -8858,29 +8889,36 @@ fn format_host_stream(objects: &[Value]) -> String {
         })
         .collect();
     let mut text = String::from("\n");
-    text.push_str(
-        &columns
+    // The last column is never padded.
+    let line = |cells: Vec<String>| format!("{}\n", cells.join(" ").trim_end());
+    text.push_str(&line(
+        columns
             .iter()
             .zip(&widths)
             .map(|(column, width)| format!("{column:<width$}"))
-            .collect::<Vec<_>>()
-            .join(" "),
-    );
-    text.push('\n');
-    text.push_str(
-        &columns
+            .collect(),
+    ));
+    text.push_str(&line(
+        columns
             .iter()
             .zip(&widths)
             .map(|(column, width)| format!("{:<width$}", "-".repeat(column.chars().count())))
-            .collect::<Vec<_>>()
-            .join(" "),
-    );
-    text.push('\n');
+            .collect(),
+    ));
     for row in &rows {
+        let row = match row {
+            Ok(row) => row,
+            Err(line) => {
+                text.push_str(line);
+                text.push('\n');
+                continue;
+            }
+        };
         let cells: Vec<String> = row
             .iter()
             .enumerate()
             .map(|(index, (value, numeric))| {
+                let value = dictionary_view::one_line(value);
                 if *numeric {
                     format!("{:>width$}", value, width = widths[index])
                 } else {

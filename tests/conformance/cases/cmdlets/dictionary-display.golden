@@ -1,0 +1,21 @@
+rpsh-golden-v2
+exit=0
+
+Name                           Value
+----                           -----
+a                              x
+a very long key name that exc… True
+tail
+n                              
+list                           {1, 2, 3, 4…}
+nested                         {[x, 1]}
+lines                          one…
+after empty
+
+Name                           Value
+----                           -----
+a                              x
+a very long key name that exc… True
+
+
+

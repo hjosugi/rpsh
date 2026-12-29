@@ -17,6 +17,7 @@ cmdlets/copy-recurse
 cmdlets/csv-files
 cmdlets/csv-quoting
 cmdlets/default-formatting
+cmdlets/dictionary-display
 cmdlets/dot-source
 cmdlets/dot-source-fixture
 cmdlets/export-import-alias
@@ -52,6 +53,7 @@ cmdlets/new-object
 cmdlets/new-object-types
 cmdlets/new-temporarydirectory
 cmdlets/new-temporaryfile
+cmdlets/object-table-values
 cmdlets/oss
 cmdlets/out-file
 cmdlets/path-ops
