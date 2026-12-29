@@ -180,6 +180,7 @@ lang/invoke-expression
 lang/location-variable
 lang/loops
 lang/matches-variable
+lang/minus-comments
 lang/nested-expressions
 lang/numeric-bareword
 lang/numeric-literals

@@ -665,6 +665,7 @@ impl Tokenizer<'_> {
         if ch == '-'
             && self.peek_char(1).is_some_and(|next| next.is_ascii_digit())
             && (self.mode == Mode::Expression || !self.command_seen)
+            && !self.after_value()
         {
             self.pos += 1;
             let Some(next) = self.char() else {
@@ -1033,6 +1034,45 @@ impl Tokenizer<'_> {
             .any(|t| t.kind == K::Class)
     }
 
+    /// Whether the last token ends a value, so that `-1` after it subtracts.
+    /// `[int]-1` is a cast, while `$a[0]-1` subtracts from an element.
+    fn after_value(&self) -> bool {
+        let value = |kind: FullTokenKind| {
+            matches!(
+                kind,
+                FullTokenKind::Variable
+                    | FullTokenKind::Number
+                    | FullTokenKind::Identifier
+                    | FullTokenKind::StringLiteral
+                    | FullTokenKind::StringExpandable
+                    | FullTokenKind::HereStringLiteral
+                    | FullTokenKind::HereStringExpandable
+                    | FullTokenKind::RParen
+                    | FullTokenKind::RBracket
+            )
+        };
+        let Some(last) = self.tokens.last() else {
+            return false;
+        };
+        if last.kind != FullTokenKind::RBracket {
+            return value(last.kind);
+        }
+        let mut depth = 0usize;
+        for (index, token) in self.tokens.iter().enumerate().rev() {
+            match token.kind {
+                FullTokenKind::RBracket => depth += 1,
+                FullTokenKind::LBracket => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return index > 0 && value(self.tokens[index - 1].kind);
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn after_identifier(&self) -> bool {
         self.tokens.last().is_some_and(|token| {
             matches!(
@@ -1120,8 +1160,9 @@ impl Tokenizer<'_> {
                     .is_some_and(|candidate| candidate.eq_ignore_ascii_case(text))
             {
                 // A dash operator must be a whole word: `-in` is not a prefix
-                // of `-InputObject`.
+                // of `-InputObject`. Minus itself needs no space: `$a-1`.
                 if text.starts_with('-')
+                    && !matches!(*text, "-" | "-=")
                     && self
                         .source
                         .get(end..)

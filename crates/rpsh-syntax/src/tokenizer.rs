@@ -229,9 +229,6 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, ParseError> {
             FullTokenKind::EndOfInput => TokenKind::EndOfInput,
             FullTokenKind::Comment => {
                 let text = span.text(source);
-                if text.starts_with("<#") {
-                    return Err(ParseError::not_implemented("block comments", span));
-                }
                 if text
                     .get(..9)
                     .is_some_and(|prefix| prefix.eq_ignore_ascii_case("#requires"))
@@ -520,7 +517,7 @@ mod tests {
             kinds("1.5")[0],
             TokenKind::Numeric(crate::NumberLiteral::Double(_))
         ));
-        assert_eq!(refused("<# c #>"), "block comments");
+        assert_eq!(kinds("<# c #>"), vec![TokenKind::EndOfInput]);
         assert_eq!(refused("#Requires -Version 7"), "#requires statements");
         assert_eq!(
             refused("'abc"),
