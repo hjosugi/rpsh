@@ -4018,52 +4018,44 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "join-string" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
-                let input_object = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
-                    .map(|(_, value)| value);
-                if input_object.is_some() && !input.is_empty() {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let parameter = |wanted: &str| function_drive::option(&named, &[wanted]);
+                let input_object = parameter("inputobject");
+                let format_string = parameter("formatstring").map(ToString::to_string);
+                let double_quote = parameter("doublequote").is_some_and(ops::is_true);
+                let single_quote = parameter("singlequote").is_some_and(ops::is_true);
+                let property = parameter("property").or_else(|| positional.first());
+                if (input_object.is_some() && !input.is_empty())
+                    || positional.len() > 1
+                    || (format_string.is_some() && (double_quote || single_quote))
+                    || (double_quote && single_quote)
+                {
                     return Err(RuntimeError::NotImplemented {
-                        feature: "Join-String with pipeline and -InputObject",
+                        feature: "Join-String with these parameters together",
                     }
                     .into());
                 }
-                let items: Vec<Value> = if !input.is_empty() {
-                    input.to_vec()
-                } else if let Some(value) = input_object {
-                    value
-                        .sequence()
-                        .map_or_else(|| vec![value.clone()], |items| items.to_vec())
-                } else {
-                    Vec::new()
-                };
-                let separator = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("separator"))
-                    .map_or_else(String::new, |(_, value)| value.to_string());
-                let property = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                    .map(|(_, value)| value.clone());
-                let double_quote = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("doublequote") && ops::is_true(value)
-                });
-                let single_quote = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("singlequote") && ops::is_true(value)
-                });
-                let prefix = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("outputprefix"))
-                    .map_or_else(String::new, |(_, value)| value.to_string());
-                let suffix = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("outputsuffix"))
-                    .map_or_else(String::new, |(_, value)| value.to_string());
-                let format_string = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("formatstring"))
-                    .map(|(_, value)| value.to_string());
+                // A null item is left out; a null property is an empty one.
+                let items: Vec<Value> = input_object
+                    .map_or_else(|| input.to_vec(), |value| vec![value.clone()])
+                    .into_iter()
+                    .flat_map(flatten_value)
+                    .filter(|item| !matches!(item, Value::Null | Value::AutomationNull))
+                    .collect();
+                let property = property.cloned();
+                let separator = parameter("separator").map_or_else(
+                    || {
+                        self.variables
+                            .get("OFS")
+                            .filter(|ofs| !ofs.is_null_like())
+                            .map_or_else(String::new, |ofs| ofs.to_string())
+                    },
+                    ToString::to_string,
+                );
+                let prefix =
+                    parameter("outputprefix").map_or_else(String::new, ToString::to_string);
+                let suffix =
+                    parameter("outputsuffix").map_or_else(String::new, ToString::to_string);
                 let mut values = Vec::new();
                 for item in &items {
                     let value = match &property {
@@ -4075,19 +4067,19 @@ impl Engine {
                         }
                         None => item.clone(),
                     };
-                    let value = value.to_string();
+                    let value = match &format_string {
+                        Some(format) => {
+                            ops::format(&Value::String(format.as_str().into()), &value)?.to_string()
+                        }
+                        None => value.to_string(),
+                    };
                     values.push(if double_quote {
-                        format!("\"{}\"", value.replace('"', "\"\""))
+                        format!("\"{value}\"")
                     } else if single_quote {
-                        format!("'{}'", value.replace('\'', "''"))
+                        format!("'{value}'")
                     } else {
                         value
                     });
-                }
-                if let Some(format) = &format_string {
-                    for value in &mut values {
-                        *value = format.replace("{0}", value);
-                    }
                 }
                 Ok(Some(vec![Value::String(
                     format!("{prefix}{}{suffix}", values.join(&separator)).into(),

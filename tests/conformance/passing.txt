@@ -69,6 +69,7 @@ cmdlets/invoke-history
 cmdlets/item-property-changes
 cmdlets/item-props
 cmdlets/join-path
+cmdlets/join-string-values
 cmdlets/json
 cmdlets/json-depth
 cmdlets/json-enumerate

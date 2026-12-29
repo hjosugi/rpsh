@@ -695,7 +695,8 @@ impl Parser<'_> {
         let mut depth = 0usize;
         for token in &self.tokens[self.pos..] {
             match token.kind {
-                TokenKind::LParen => depth += 1,
+                // `@(` closes with the same token.
+                TokenKind::LParen | TokenKind::AtParen => depth += 1,
                 TokenKind::RParen => {
                     if depth == 0 {
                         return false;
