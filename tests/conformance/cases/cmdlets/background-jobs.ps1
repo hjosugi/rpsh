@@ -22,12 +22,13 @@ Remove-Job $job, $named
 # inside the job stay there.
 $dir = New-TemporaryDirectory
 Set-Location $dir.FullName
+$root = (Get-Location).Path
 $env:RPSH_JOB_CASE = 'inherited'
-$job = Start-Job { "$((Get-Location).Path -eq $args[0]) $env:RPSH_JOB_CASE $($args.Count) $($args[1])"; $env:RPSH_JOB_CASE = 'child'; Set-Location / } -ArgumentList $dir.FullName, b
+$job = Start-Job { "$((Get-Location).Path -eq $args[0]) $env:RPSH_JOB_CASE $($args.Count) $($args[1])"; $env:RPSH_JOB_CASE = 'child'; Set-Location / } -ArgumentList $root, b
 $job | Receive-Job -Wait -AutoRemoveJob
-"$env:RPSH_JOB_CASE $((Get-Location).Path -eq $dir.FullName) $(@(Get-Job).Count)"
+"$env:RPSH_JOB_CASE $((Get-Location).Path -eq $root) $(@(Get-Job).Count)"
 Set-Location ..
-Remove-Item $dir.FullName -Recurse -Force
+Remove-Item $root -Recurse -Force
 
 # A running job has to be stopped before it is removed.
 $slow = Start-Job { Start-Sleep 60 }

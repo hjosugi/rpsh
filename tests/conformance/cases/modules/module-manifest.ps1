@@ -2,6 +2,7 @@
 # Test-ModuleManifest and Import-Module read the same manifest.
 $dir = New-TemporaryDirectory
 Set-Location $dir.FullName
+$root = (Get-Location).Path
 $leaf = $dir.Name
 New-Item -ItemType Directory Mod | Out-Null
 Set-Content Mod/Mod.psm1 @'
@@ -73,7 +74,7 @@ foreach ($name in 'new', 'missing', 'bogus') {
     } catch {
         $_.FullyQualifiedErrorId
         $_.CategoryInfo.Category
-        "$_".Replace($dir.FullName, 'ROOT')
+        "$_".Replace($root, 'ROOT')
     }
 }
 try {
@@ -83,4 +84,4 @@ try {
     "$_"
 }
 Set-Location ..
-Remove-Item $dir.FullName -Recurse -Force
+Remove-Item $root -Recurse -Force

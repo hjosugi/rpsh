@@ -2,6 +2,7 @@
 # Import-LocalizedData walks the culture chain, then the base directory.
 $dir = New-TemporaryDirectory
 Set-Location $dir.FullName
+$root = (Get-Location).Path
 foreach ($name in 'data', 'data/en-US', 'data/fr', 'data/en') { $null = New-Item -ItemType Directory $name }
 Set-Content data/strings.psd1 "ConvertFrom-StringData @'", 'greeting = base', "'@"
 Set-Content data/en-US/strings.psd1 "ConvertFrom-StringData -StringData @'", 'greeting = en-US', "'@"
@@ -24,17 +25,17 @@ Set-Content caller.ps1 'Import-LocalizedData -BindingVariable text', '$text.gree
 $null = New-Item -ItemType Directory en-US
 Set-Content en-US/caller.psd1 "@{ greeting = 'beside the script' }"
 Set-Location data
-& (Join-Path $dir.FullName caller.ps1)
+& (Join-Path $root caller.ps1)
 Set-Location ..
 $msg = 'kept'
 Import-LocalizedData msg -FileName missing -BaseDirectory data -ErrorAction SilentlyContinue
 $msg
 $Error[0].FullyQualifiedErrorId
 $Error[0].CategoryInfo.Category
-$Error[0].Exception.Message.Replace($dir.FullName, 'ROOT')
-try { Import-LocalizedData -FileName missing -BaseDirectory data -UICulture fr-CA -ErrorAction Stop } catch { $_.Exception.Message.Replace($dir.FullName, 'ROOT') }
+$Error[0].Exception.Message.Replace($root, 'ROOT')
+try { Import-LocalizedData -FileName missing -BaseDirectory data -UICulture fr-CA -ErrorAction Stop } catch { $_.Exception.Message.Replace($root, 'ROOT') }
 try { Import-LocalizedData -FileName data/strings -ErrorAction Stop } catch { $_.FullyQualifiedErrorId; "$_" }
 try { Import-LocalizedData -ErrorAction Stop } catch { $_.FullyQualifiedErrorId }
 try { Import-LocalizedData 'global:' -FileName strings -BaseDirectory data -ErrorAction Stop } catch { $_.FullyQualifiedErrorId; "$_" }
 Set-Location ..
-Remove-Item $dir.FullName -Recurse
+Remove-Item $root -Recurse

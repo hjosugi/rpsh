@@ -20,7 +20,16 @@ fn refuse(feature: &'static str) -> EngineError {
 
 /// The passwd entry's name, as `Environment.UserName` reports it.
 pub(super) fn user_name() -> Option<String> {
-    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let Ok(status) = std::fs::read_to_string("/proc/self/status") else {
+        // macOS has no /proc, and its accounts are not all in /etc/passwd.
+        let output = std::process::Command::new("/usr/bin/id")
+            .arg("-un")
+            .output()
+            .ok()
+            .filter(|output| output.status.success())?;
+        let name = String::from_utf8(output.stdout).ok()?;
+        return Some(name.trim_end().to_owned()).filter(|name| !name.is_empty());
+    };
     let uid = status
         .lines()
         .find_map(|line| line.strip_prefix("Uid:"))?
