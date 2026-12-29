@@ -1,6 +1,7 @@
 # Conformance cases rpsh passes. Maintained by `cargo harness conform check --bless`.
 cmdlets/add-member
 cmdlets/alias-management
+cmdlets/background-jobs
 cmdlets/child-item
 cmdlets/clear-content
 cmdlets/clixml
@@ -23,6 +24,9 @@ cmdlets/default-formatting
 cmdlets/dictionary-display
 cmdlets/dot-source
 cmdlets/dot-source-fixture
+cmdlets/event-job-view
+cmdlets/event-queue
+cmdlets/event-subscription
 cmdlets/execution-policy
 cmdlets/export-import-alias
 cmdlets/file-hash
@@ -48,6 +52,7 @@ cmdlets/help-topics-fr
 cmdlets/hidden
 cmdlets/history
 cmdlets/history-format
+cmdlets/import-localizeddata
 cmdlets/import-powershelldatafile
 cmdlets/item-property-changes
 cmdlets/invoke-history
@@ -78,6 +83,7 @@ cmdlets/select-input-object
 cmdlets/select-wait
 cmdlets/set-psdebug
 cmdlets/set-strictmode
+cmdlets/session-files
 cmdlets/sort-options
 cmdlets/start-process
 cmdlets/stop-process
@@ -191,6 +197,10 @@ lang/variables
 lang/wildcard
 modules/import
 modules/import-many
+modules/module-manifest
+modules/module-session
+modules/new-module
+modules/new-modulemanifest
 modules/utility-alias
 native/application-path
 native/argument-styles

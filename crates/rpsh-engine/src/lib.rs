@@ -29,6 +29,7 @@ mod encoding;
 mod enum_table;
 mod environment;
 mod errors;
+mod events;
 mod execution_policy;
 mod expression;
 mod format_custom;
@@ -47,6 +48,9 @@ mod invocation;
 mod invoke_context;
 mod item_property;
 mod item_property_changes;
+mod jobs;
+mod localized_data;
+mod manifest;
 use item_property_changes::Change;
 mod metadata;
 mod method_error;
@@ -65,6 +69,8 @@ mod redirection;
 mod regex_ops;
 use regex_ops::{regex_match, regex_replace, regex_split};
 mod script_methods;
+mod script_module;
+mod session_files;
 mod sorting;
 pub mod startup;
 mod strict_mode;
@@ -75,6 +81,7 @@ mod switch_process;
 mod variables;
 mod wildcards;
 mod xml_reader;
+pub use jobs::HOST_SWITCH as JOB_HOST_SWITCH;
 
 use aliases::Aliases;
 use command_arguments::{CallArgument, PreparedArguments};
@@ -149,6 +156,15 @@ pub struct Engine {
     modules: Vec<LoadedModule>,
     /// Functions introduced by each imported module.
     module_functions: HashMap<String, Vec<String>>,
+    /// Module bodies being run, innermost last.
+    loading: Vec<script_module::Loading>,
+    /// Every script module of the session with what it exports.
+    created_modules: Vec<(rpsh_runtime::ScriptModule, script_module::Exports)>,
+    events: events::Events,
+    /// Set while running a background job: output records go to the parent.
+    job_host: bool,
+    /// The job wrote a message its parent cannot show.
+    job_messages: bool,
     /// Locations saved by Push-Location.
     locations: Vec<std::path::PathBuf>,
     /// True when a typed host value was written, so the format stream gets a
@@ -160,20 +176,32 @@ pub struct Engine {
 
 #[derive(Debug)]
 enum LoadedModule {
-    Script(String),
+    Script(Box<script_module::Loaded>),
     Builtin(&'static BuiltinModule),
 }
 
 impl LoadedModule {
     fn name(&self) -> &str {
         match self {
-            Self::Script(name) => name,
+            Self::Script(loaded) => &loaded.name,
             Self::Builtin(module) => module.name,
         }
     }
 
     fn value(&self) -> Value {
-        let mut entries = vec![("Name".to_owned(), Value::String(self.name().into()))];
+        if let Self::Script(loaded) = self
+            && let Some(module) = &loaded.module
+        {
+            return Value::Module(module.clone());
+        }
+        let mut entries = vec![
+            ("Name".to_owned(), Value::String(self.name().into())),
+            (
+                "__TypeName".to_owned(),
+                Value::String("System.Management.Automation.PSModuleInfo".into()),
+            ),
+            ("__Text".to_owned(), Value::String(self.name().into())),
+        ];
         let kind = match self {
             Self::Script(_) => "Script",
             Self::Builtin(module) => {
@@ -567,6 +595,9 @@ impl Engine {
                 Ok(flow)
             }
         });
+        if matches!(flow, Ok(_) | Err(EngineError::Script(_))) {
+            self.run_event_actions()?;
+        }
         self.flush_host(out)?;
         self.host_list_started = false;
         if self.host_text {
@@ -1048,6 +1079,9 @@ impl Engine {
                 self.declare_strict_local(name);
                 let mut items = input::Iteration::new(value);
                 while let Some(item) = items.next_value()? {
+                    if self.events.has_pending() {
+                        self.run_event_actions()?;
+                    }
                     self.assign_variable(name, item)?;
                     match self.exec_block(body, out)? {
                         Flow::Normal => {}
@@ -1490,6 +1524,9 @@ impl Engine {
         let previous = self.variables.get("_");
         let mut result = Flow::Normal;
         'items: for item in items {
+            if self.events.has_pending() {
+                self.run_event_actions()?;
+            }
             self.variables.insert("_".to_owned(), item.clone());
             let mut matched = false;
             for clause in clauses.iter().filter(|clause| clause.label.is_some()) {
@@ -1677,6 +1714,14 @@ impl Engine {
         commands: &[PipelineCommand],
         mut host: Option<&mut dyn Write>,
     ) -> Result<(Vec<Value>, Flow), EngineError> {
+        if commands.len() > 1
+            && self.events.has_pending()
+            && commands
+                .iter()
+                .any(|command| !matches!(command, PipelineCommand::Expression(_)))
+        {
+            self.run_event_actions()?;
+        }
         let stages: Vec<_> = commands
             .iter()
             .map(|command| self.pipeline_stage(command))
@@ -1701,6 +1746,7 @@ impl Engine {
                 }
                 let destination = if commands.is_empty()
                     && self.capture.is_none()
+                    && !self.job_host
                     && let Some(out) = host.take()
                 {
                     self.flush_host(out)?;
@@ -1765,10 +1811,25 @@ impl Engine {
         arguments: &PreparedArguments<'_>,
         pipeline: Option<&[Value]>,
     ) -> Result<Option<Vec<Value>>, EngineError> {
+        // A later pipeline stage starts before the earlier ones finish, so it
+        // does not run the actions of events they raise.
+        if pipeline.is_none() && self.events.has_pending() {
+            self.run_event_actions()?;
+        }
         let outer_errors = std::mem::take(&mut self.cmdlet_has_errors);
         let result = self.run_builtin(name, arguments, pipeline);
         let had_errors = std::mem::replace(&mut self.cmdlet_has_errors, outer_errors);
-        let outputs = result?;
+        let mut outputs = result?;
+        // In a job these messages would reach the caller as output values.
+        if self.job_host
+            && ["host", "warning", "information", "verbose", "debug"]
+                .iter()
+                .any(|stream| name.eq_ignore_ascii_case(&format!("Write-{stream}")))
+            && let Some(messages) = outputs.as_mut().filter(|values| !values.is_empty())
+        {
+            messages.clear();
+            self.job_messages = true;
+        }
         if outputs.is_some() {
             self.last_failed = had_errors || name.eq_ignore_ascii_case("Write-Error");
         }
@@ -2911,6 +2972,7 @@ impl Engine {
             "get-itempropertyvalue" => self.get_item_property_value(arguments).map(Some),
             "import-powershelldatafile" => self.import_powershell_data_file(arguments).map(Some),
             "write-progress" => self.write_progress(arguments).map(Some),
+            "import-localizeddata" => self.import_localized_data(arguments).map(Some),
             "convert-path" => self
                 .convert_path(arguments, input, pipeline.is_some())
                 .map(Some),
@@ -4662,136 +4724,27 @@ impl Engine {
                 }
                 Ok(Some(output))
             }
-            "remove-module" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let names: Vec<String> = string_parameter(&positional, &named, &["name"]);
-                if names.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Remove-Module without a name",
-                    }
-                    .into());
-                }
-                let mut targets = Vec::new();
-                for name in names {
-                    if name.contains(['*', '?']) {
-                        targets.extend(
-                            self.modules
-                                .iter()
-                                .map(LoadedModule::name)
-                                .filter(|module| ops::wildcard_match(module, &name, false))
-                                .map(str::to_owned),
-                        );
-                    } else {
-                        targets.push(name);
-                    }
-                }
-                for target in targets {
-                    let lower = target.to_ascii_lowercase();
-                    self.modules.retain(|entry| {
-                        if entry.name().eq_ignore_ascii_case(&target) {
-                            if let LoadedModule::Builtin(module) = entry {
-                                self.aliases.unload(module);
-                            }
-                            false
-                        } else {
-                            true
-                        }
-                    });
-                    if let Some(functions) = self.module_functions.remove(&lower) {
-                        for function in functions {
-                            self.functions.remove(&function);
-                        }
-                    }
-                }
-                Ok(Some(Vec::new()))
-            }
-            "import-module" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let paths: Vec<String> = string_parameter(&positional, &named, &["name"]);
-                if paths.is_empty() {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Import-Module without a name",
-                    }
-                    .into());
-                }
-                let mut files = Vec::new();
-                for path in paths {
-                    if path.contains(['*', '?']) {
-                        let matches = expand_glob(&path);
-                        if matches.len() != 1 {
-                            return Err(RuntimeError::Script {
-                                id: "Modules_InvalidModulePath",
-                                category: format!(
-                                    "InvalidArgument: ({path}:String) [Import-Module], ArgumentException"
-                                ),
-                                exception_type: "System.ArgumentException",
-                                message: "The path cannot be processed because it resolved to more than one file; only one file at a time can be processed.".to_owned(),
-                            }
-                            .into());
-                        }
-                        files.push(matches[0].clone());
-                    } else {
-                        files.push(path);
-                    }
-                }
-                for path in files {
-                    if let Some(module) = MODULES
-                        .iter()
-                        .find(|module| path.eq_ignore_ascii_case(module.name))
-                    {
-                        if named.iter().any(|(key, _)| {
-                            !matches!(key.to_ascii_lowercase().as_str(), "name" | "force")
-                        }) {
-                            return Err(RuntimeError::NotImplemented {
-                                feature: "built-in module import options",
-                            }
-                            .into());
-                        }
-                        self.import_builtin(module);
-                        continue;
-                    }
-                    let source =
-                        std::fs::read_to_string(&path).map_err(|_| RuntimeError::Script {
-                            id: "Modules_ModuleNotFound",
-                            category: format!("ResourceUnavailable: ({path}:String) [Import-Module], FileNotFoundException"),
-                            exception_type: "System.IO.FileNotFoundException",
-                            message: format!("The specified module '{path}' was not loaded because no valid module file was found."),
-                        })?;
-                    let script = parse(&source)?;
-                    let before: std::collections::HashSet<String> =
-                        self.functions.keys().cloned().collect();
-                    // Set-StrictMode in a module stays in the module.
-                    let strict = self.variables.local_strict_version();
-                    self.variables.set_strict_version(None);
-                    let result = self.exec_block(&script.statements, &mut capture_sink());
-                    let module_strict = self.variables.local_strict_version();
-                    self.variables.set_strict_version(strict);
-                    result?;
-                    let module_name = std::path::Path::new(&path)
-                        .file_stem()
-                        .map_or_else(|| path.clone(), |stem| stem.to_string_lossy().to_string());
-                    let added: Vec<String> = self
-                        .functions
-                        .keys()
-                        .filter(|name| !before.contains(*name))
-                        .cloned()
-                        .collect();
-                    for name in &added {
-                        self.functions.set_module_strict(name, module_strict);
-                    }
-                    self.module_functions
-                        .insert(module_name.to_ascii_lowercase(), added);
-                    if !self
-                        .modules
-                        .iter()
-                        .any(|module| module.name().eq_ignore_ascii_case(&module_name))
-                    {
-                        startup::module_loaded(&module_name);
-                        self.modules.push(LoadedModule::Script(module_name));
-                    }
-                }
-                Ok(Some(Vec::new()))
-            }
+            "remove-module" => self.remove_module(arguments, pipeline).map(Some),
+            "import-module" => self.import_module(arguments, pipeline).map(Some),
+            "new-module" => self.new_module(arguments).map(Some),
+            "new-event" => self.new_event(arguments).map(Some),
+            "get-event" => self.get_event(arguments).map(Some),
+            "remove-event" => self.remove_event(arguments, pipeline).map(Some),
+            "wait-event" => self.wait_event(arguments).map(Some),
+            "register-engineevent" => self.register_engine_event(arguments).map(Some),
+            "get-eventsubscriber" => self.get_event_subscriber(arguments).map(Some),
+            "unregister-event" => self.unregister_event(arguments, pipeline).map(Some),
+            "get-job" => self.get_job(arguments).map(Some),
+            "start-job" => self.start_job(arguments, pipeline).map(Some),
+            "wait-job" => self.wait_job(arguments, pipeline).map(Some),
+            "stop-job" => self.stop_job(arguments, pipeline).map(Some),
+            "remove-job" => self.remove_job(arguments, pipeline).map(Some),
+            "receive-job" => self.receive_job(arguments, pipeline).map(Some),
+            "new-modulemanifest" => self.new_module_manifest(arguments).map(Some),
+            "test-modulemanifest" => self.test_module_manifest(arguments, pipeline).map(Some),
+            "export-modulemember" => self.export_module_member(arguments).map(Some),
+            "new-psrolecapabilityfile" => self.new_session_file(true, arguments).map(Some),
+            "new-pssessionconfigurationfile" => self.new_session_file(false, arguments).map(Some),
             "invoke-expression" => {
                 let (positional, _) = self.evaluate_arguments(arguments)?;
                 let Some(source) = positional.first() else {
@@ -5533,6 +5486,7 @@ impl Engine {
                 let auto_size = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("autosize") && ops::is_true(value)
                 });
+                script_module::check_default_view(input, property.is_none())?;
                 Ok(Some(mark_format(
                     input,
                     "Table",
@@ -5550,6 +5504,7 @@ impl Engine {
                         .find(|(name, _)| name.eq_ignore_ascii_case("property"))
                         .map(|(_, value)| value.clone()),
                 );
+                script_module::check_default_view(input, property.is_none())?;
                 Ok(Some(mark_format(input, "List", property, false, false)))
             }
             "compare-object" => {
@@ -5942,7 +5897,9 @@ impl Engine {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let wanted: Vec<String> = string_parameter(&positional, &named, &["name"]);
                 let mut outputs = Vec::new();
-                for module in &self.modules {
+                let mut modules: Vec<_> = self.modules.iter().collect();
+                modules.sort_by_cached_key(|module| module.name().to_ascii_lowercase());
+                for module in modules {
                     let matches = wanted.is_empty()
                         || wanted
                             .iter()
@@ -6433,6 +6390,9 @@ impl Engine {
             }
             "out-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
+                for value in input {
+                    events::check_view(value)?;
+                }
                 let width = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("width"))
@@ -7313,6 +7273,9 @@ impl Engine {
         out: &mut dyn Write,
     ) -> Result<Flow, EngineError> {
         loop {
+            if self.events.has_pending() {
+                self.run_event_actions()?;
+            }
             if let Some(condition) = condition {
                 let value = self.eval_expression(condition)?;
                 if !ops::is_true(&value) {
@@ -7392,6 +7355,8 @@ impl Engine {
                 capture.push(value);
             }
             Ok(())
+        } else if self.job_host && native::error_prefix(&value).is_none() {
+            self.send_job_value(&value, out)
         } else {
             self.write_value(value, out)
         }
@@ -7417,6 +7382,14 @@ impl Engine {
                 value => capture.push(value),
             }
             return Ok(());
+        }
+        if self.job_host && native::error_prefix(&value).is_none() {
+            return match value {
+                Value::Array(items) | Value::StringArray(items) => items
+                    .iter()
+                    .try_for_each(|item| self.send_job_value(item, out)),
+                value => self.send_job_value(&value, out),
+            };
         }
         if !self.host_notices.is_empty() {
             self.flush_host(out)?;
@@ -7458,7 +7431,16 @@ impl Engine {
                 || ps_variable::is_instance(first)
                 || history::joins_table(first)
         }) {
-            self.host_objects.extend(flatten_value(value));
+            self.check_module_mix(&value)?;
+            let items = flatten_value(value).into_iter().map(events::snapshot);
+            self.host_objects.extend(items);
+            return Ok(());
+        }
+        if (script_module::is_module(&value) || events::view_type(&value).is_some())
+            && uses_command_table(&value)
+        {
+            self.check_module_mix(&value)?;
+            self.host_objects.push(events::snapshot(value));
             return Ok(());
         }
         if let Value::Object(entries) = &value {
@@ -7898,6 +7880,7 @@ fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
             Ok(format!("[{}]", parts.join(",")))
         }
         Value::Object(entries) => {
+            refuse_job_json(entries)?;
             let mut parts = Vec::with_capacity(entries.len());
             for (name, value) in entries.iter() {
                 if is_hidden(name) {
@@ -7916,6 +7899,9 @@ fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
 fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, RuntimeError> {
     if let Some(text) = extended_string(value) {
         return Ok(json_quote(&text.to_string_lossy()));
+    }
+    if let Value::Object(entries) = value {
+        refuse_job_json(entries)?;
     }
     let pad = " ".repeat(indent);
     let inner = " ".repeat(indent + 2);
@@ -7946,6 +7932,16 @@ fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, Runtime
         }
         _ => json_stringify(value),
     }
+}
+
+/// A job's state is read live and is only part of the object.
+fn refuse_job_json(entries: &[(String, Value)]) -> Result<(), RuntimeError> {
+    if entries.iter().any(|(name, _)| name == events::STATE) {
+        return Err(RuntimeError::NotImplemented {
+            feature: "ConvertTo-Json of a job",
+        });
+    }
+    Ok(())
 }
 
 fn json_quote(text: &str) -> String {
@@ -8377,9 +8373,15 @@ fn mark_format(
 ) -> Vec<Value> {
     input
         .iter()
+        // A module object is formatted through its properties.
+        .map(|item| match item {
+            Value::Module(_) if properties.is_some() => item.base_value(),
+            other => other,
+        })
         .map(|item| match item {
             Value::Object(entries) => {
                 let mut entries = entries.as_ref().clone();
+                events::freeze_job(&mut entries);
                 if ps_variable::is_instance(item) {
                     for (key, slot) in &mut entries {
                         if matches!(key.as_str(), "Value" | "Attributes") {
@@ -8389,6 +8391,12 @@ fn mark_format(
                     }
                 }
                 entries.push(("__Format".to_owned(), Value::String(kind.into())));
+                if properties.is_some()
+                    && (script_module::is_module(item) || events::view_type(item).is_some())
+                {
+                    // The selected properties replace the module's own text.
+                    entries.retain(|(key, _)| key != "__Text");
+                }
                 if let Some(properties) = &properties {
                     entries.push(("__TableProperty".to_owned(), properties.clone()));
                 }
@@ -8519,12 +8527,20 @@ fn is_command_info(value: &Value) -> bool {
 }
 
 fn uses_command_table(first: &Value) -> bool {
-    is_command_info(first)
+    (is_command_info(first)
+        || script_module::is_module(first)
+        || events::view_type(first).is_some())
         && format_marker(first).as_deref() != Some("List")
         && format_table_properties(first).is_empty()
 }
 
 fn format_command_table(first: &Value, input: &[Value], width: usize) -> String {
+    if script_module::is_module(first) {
+        return script_module::table(input, width);
+    }
+    if events::view_type(first).is_some() {
+        return events::format_view(input, width);
+    }
     let flag = |name| matches!(first, Value::Object(entries) if entries.iter().any(|(key, value)| key == name && ops::is_true(value)));
     let items: Vec<_> = input
         .iter()
@@ -9319,6 +9335,26 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "Import-LocalizedData",
+    "Export-ModuleMember",
+    "New-Module",
+    "New-ModuleManifest",
+    "New-Event",
+    "Get-Event",
+    "Remove-Event",
+    "Wait-Event",
+    "Register-EngineEvent",
+    "Get-EventSubscriber",
+    "Unregister-Event",
+    "Get-Job",
+    "Receive-Job",
+    "Start-Job",
+    "Wait-Job",
+    "Stop-Job",
+    "Remove-Job",
+    "Test-ModuleManifest",
+    "New-PSRoleCapabilityFile",
+    "New-PSSessionConfigurationFile",
     "ConvertTo-SecureString",
     "ConvertFrom-SecureString",
     "Test-Connection",
@@ -12612,6 +12648,12 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
         } else {
             Value::ScriptBlock(text.clone())
         });
+    }
+
+    if let Value::Object(entries) = value
+        && let Some(result) = events::job_property(entries, name)
+    {
+        return result;
     }
 
     if let Some(result) = globalization::culture_property(value, name) {

@@ -10,14 +10,14 @@ use super::{
     expand_home, parse,
 };
 
-enum Data {
+pub(super) enum Data {
     Constant,
     /// An expression the reference refuses to run.
     Dynamic,
 }
 
 /// `None` is an expression rpsh cannot yet classify.
-fn classify(expr: &Expr) -> Option<Data> {
+pub(super) fn classify(expr: &Expr) -> Option<Data> {
     let all = |items: &mut dyn Iterator<Item = &Expr>| {
         for item in items {
             if matches!(classify(item)?, Data::Dynamic) {

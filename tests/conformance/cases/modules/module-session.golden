@@ -1,0 +1,27 @@
+rpsh-golden-v2
+exit=0
+[]
+x=dx loads=1 inner=inner caller=[script]
+x=dx loads=1 inner=inner caller=[script]
+[]
+set
+x=again loads=1 inner=inner caller=[script]
+pub priv | shared | [] | pub priv
+[]
+exp,lib
+Get-Pub/Shared/gpub Script 0.0
+exp
+exp
+[][][]
+inside: pub priv
+pub priv shared
+PSModuleInfo exp
+folder
+WARNING: The names of some imported commands from the module 'names' include unapproved verbs that might make them less discoverable. To find the commands with unapproved verbs, run the Import-Module command again with the Verbose parameter. For a list of approved verbs, type Get-Verb.
+WARNING: Some imported command names contain one or more of the following restricted characters: # , ( ) {{ }} [ ] & - / \ $ ^ ; : " ' < > | ? @ ` * % + = ~
+[]
+load boom
+load boom,Microsoft.PowerShell.Commands.ImportModuleCommand
+[]
+Modules_ModuleNotFound,Microsoft.PowerShell.Commands.ImportModuleCommand
+Modules_NoModulesRemoved,Microsoft.PowerShell.Commands.RemoveModuleCommand

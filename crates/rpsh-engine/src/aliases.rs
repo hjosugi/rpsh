@@ -16,6 +16,8 @@ pub(super) struct Alias<'a> {
     pub definition: &'a str,
     pub options: Options,
     pub module: Option<&'static BuiltinModule>,
+    /// The script module that exported the alias.
+    pub owner: Option<&'a str>,
     pub description: &'a str,
 }
 
@@ -48,13 +50,25 @@ impl Options {
 
 impl Alias<'_> {
     pub fn value(self) -> Value {
-        alias_info(
+        let mut value = alias_info(
             self.name,
             Some(self.definition),
             self.options,
             self.module,
             self.description,
-        )
+        );
+        if let Some(owner) = self.owner
+            && let Value::Object(entries) = &mut value
+        {
+            for (key, slot) in std::rc::Rc::make_mut(entries) {
+                match key.as_str() {
+                    "Source" | "ModuleName" => *slot = Value::String(owner.into()),
+                    "Version" => *slot = version_value("0.0".into()),
+                    _ => {}
+                }
+            }
+        }
+        value
     }
 }
 
@@ -62,6 +76,24 @@ impl Alias<'_> {
 /// importing it. Its Definition is null until the module loads.
 pub(super) fn available_export(name: &str, module: &'static BuiltinModule) -> Value {
     alias_info(name, None, Options::None, Some(module), "")
+}
+
+/// The command object a module lists for an alias it exports.
+pub(super) fn module_export(name: &str, definition: &str, module: &str, version: Value) -> Value {
+    let definition = Some(definition).filter(|definition| !definition.is_empty());
+    let info = alias_info(name, definition, Options::None, None, "");
+    let Value::Object(entries) = info else {
+        return info;
+    };
+    let entries = entries.iter().map(|(key, value)| {
+        let value = match key.as_str() {
+            "Source" | "ModuleName" => Value::String(module.into()),
+            "Version" => version.clone(),
+            _ => value.clone(),
+        };
+        (key.clone(), value)
+    });
+    Value::object(entries.collect())
 }
 
 fn alias_info(
@@ -115,6 +147,7 @@ struct StoredAlias {
     name: String,
     definition: String,
     module: Option<&'static BuiltinModule>,
+    owner: Option<std::rc::Rc<str>>,
     description: String,
 }
 
@@ -125,6 +158,7 @@ impl StoredAlias {
             definition: &self.definition,
             options: Options::None,
             module: self.module,
+            owner: self.owner.as_deref(),
             description: &self.description,
         }
     }
@@ -275,9 +309,47 @@ impl Aliases {
                 name,
                 definition,
                 module: None,
+                owner: None,
                 description,
             })
             .as_alias()
+    }
+
+    /// The aliases a module defines in its own script scope.
+    pub fn module_definitions(&self) -> Vec<(String, String)> {
+        self.scopes.first().map_or_else(Vec::new, |scope| {
+            let mut all: Vec<_> = scope
+                .0
+                .values()
+                .flatten()
+                // Aliases that came with a built-in module are not the module's own.
+                .filter(|alias| alias.module.is_none())
+                .map(|alias| (alias.name.clone(), alias.definition.clone()))
+                .collect();
+            all.sort_by_cached_key(|(name, _)| name.to_ascii_lowercase());
+            all
+        })
+    }
+
+    /// Define a script module's export in the global or the module script scope.
+    pub fn export(&mut self, in_module: bool, name: &str, definition: &str, owner: &str) {
+        self.revision += 1;
+        let revision = self.revision;
+        let scope = match self.scopes.first_mut() {
+            Some(scope) if in_module => scope,
+            _ => &mut self.global,
+        };
+        scope.0.insert(
+            name.to_ascii_lowercase(),
+            Some(StoredAlias {
+                revision,
+                name: name.to_owned(),
+                definition: definition.to_owned(),
+                module: None,
+                owner: Some(owner.into()),
+                description: String::new(),
+            }),
+        );
     }
 
     pub fn import(&mut self, module: &'static BuiltinModule) {
@@ -291,6 +363,7 @@ impl Aliases {
                     name: name.to_owned(),
                     definition: definition.to_owned(),
                     module: Some(module),
+                    owner: None,
                     description: String::new(),
                 }),
             );
@@ -321,6 +394,7 @@ fn default_alias<'a>((name, definition, options): (&'a str, &'a str, Options)) -
         definition,
         options,
         module: None,
+        owner: None,
         description: "",
     }
 }

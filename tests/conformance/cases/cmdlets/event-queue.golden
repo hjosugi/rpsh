@@ -1,0 +1,14 @@
+rpsh-golden-v2
+exit=0
+1 alpha me [1,two] note 2
+0 True True True System.Management.Automation.PSEventArgs
+ids=1,2,3
+alpha=1,3 two=beta wild=2 none=0
+INVALID_SOURCE_IDENTIFIER,Microsoft.PowerShell.Commands.GetEventCommand | Event with source identifier 'nope' does not exist. | InvalidArgument: (:) [Get-Event], ArgumentException
+INVALID_SOURCE_IDENTIFIER,Microsoft.PowerShell.Commands.GetEventCommand | Event with identifier '99' does not exist. | InvalidArgument: (:) [Get-Event], ArgumentException
+INVALID_SOURCE_IDENTIFIER,Microsoft.PowerShell.Commands.RemoveEventCommand | Event with source identifier 'nope' does not exist. | InvalidArgument: (:) [Remove-Event], ArgumentException
+INVALID_EVENT_IDENTIFIER,Microsoft.PowerShell.Commands.RemoveEventCommand | Event with identifier '99' does not exist. | InvalidArgument: (:) [Remove-Event], ArgumentException
+1 []
+left=beta
+left=0
+4 left=0

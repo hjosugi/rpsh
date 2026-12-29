@@ -1,0 +1,43 @@
+rpsh-golden-v2
+exit=0
+1 ping NotStarted False
+before NotStarted
+after Running True queued=0
+run=1 source=ping sender=S args=1,2 data=hello subscription=1 none=True
+run=2 source=ping sender= args= data= subscription=1 none=True
+--
+run=1 source=ping sender=S args=1,2 data=hello subscription=1 none=True
+run=2 source=ping sender= args= data= subscription=1 none=True
+--
+--
+Stopped False subscribers=ping queued=pong
+pong 3
+expression log
+loop log+tick
+block log+tick+tick
+pipeline log+tick+tick+tick
+inside log+tick+tick+tick
+outside log+tick+tick+tick
+log+tick+tick+tick+tick
+
+SubscriptionId   : 3
+SourceObject     : 
+EventName        : 
+SourceIdentifier : tick
+Action           : System.Management.Automation.PSEventJob
+HandlerDelegate  : 
+SupportEvent     : False
+ForwardEvent     : False
+
+--
+4 PowerShell.Exiting NotStarted
+--
+Stopped False
+tick
+INVALID_SOURCE_IDENTIFIER,Microsoft.PowerShell.Commands.UnregisterEventCommand | Event subscription with identifier 'nope' does not exist.
+INVALID_SUBSCRIPTION_IDENTIFIER,Microsoft.PowerShell.Commands.UnregisterEventCommand | Event subscription with identifier '99' does not exist.
+INVALID_SOURCE_IDENTIFIER,Microsoft.PowerShell.Commands.GetEventSubscriberCommand | Event subscription with source identifier 'nope' does not exist.
+INVALID_SOURCE_IDENTIFIER,Microsoft.PowerShell.Commands.GetEventSubscriberCommand | Event subscription with identifier '99' does not exist.
+ACTION_MANDATORY_FOR_LOCAL,Microsoft.PowerShell.Commands.RegisterEngineEventCommand | Action must be specified for non-forwarded events. | InvalidArgument: (:) [Register-EngineEvent], ArgumentException
+ping,pong,tick,PowerShell.Exiting
+Stopped 1

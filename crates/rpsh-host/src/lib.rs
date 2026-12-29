@@ -49,6 +49,11 @@ const ARGUMENT_FILE_DOES_NOT_EXIST: &str =
 /// process exit code.
 pub fn run(args: &[String]) -> i32 {
     rpsh_engine::startup::host_arguments();
+    if let [only] = args
+        && only == rpsh_engine::JOB_HOST_SWITCH
+    {
+        return run_job();
+    }
     let (invocation, non_interactive) = match cli::parse_with_mode(args) {
         Ok(invocation) => invocation,
         Err(CliError::NotImplemented(feature)) => return not_implemented(feature),
@@ -91,6 +96,20 @@ fn not_implemented(feature: &str) -> i32 {
     EXIT_NOT_IMPLEMENTED
 }
 
+/// The child process of `Start-Job`: the request is on standard input.
+fn run_job() -> i32 {
+    let request = match io::read_to_string(io::stdin()) {
+        Ok(request) => request,
+        Err(_) => return not_implemented("an unreadable job request"),
+    };
+    let mut out = io::stdout().lock();
+    let mut engine = Engine::for_console_with_mode(true);
+    match engine.run_job(&request, &mut out) {
+        Ok(()) => 0,
+        Err(error) => not_implemented(&error.to_string()),
+    }
+}
+
 fn run_file(path: &Path, args: &[String], non_interactive: bool) -> i32 {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
@@ -124,7 +143,7 @@ fn run_source_with(
         engine.run_command_text(source, &mut out)
     };
     let flushed = out.flush();
-    match (result, flushed) {
+    let code = match (result, flushed) {
         (Ok(code), Ok(())) => code,
         (Err(EngineError::Io(error)), _) | (Ok(_), Err(error)) => {
             eprintln!("rpsh: cannot write output: {error}");
@@ -138,5 +157,13 @@ fn run_source_with(
             eprintln!("{NOT_IMPLEMENTED_MARKER}{error}");
             EXIT_NOT_IMPLEMENTED
         }
+    };
+    // PowerShell.Exiting follows the script and any error it ended with.
+    if code != EXIT_NOT_IMPLEMENTED {
+        if let Err(error) = engine.finish(&mut out).and_then(|()| Ok(out.flush()?)) {
+            eprintln!("{NOT_IMPLEMENTED_MARKER}{error}");
+            return EXIT_NOT_IMPLEMENTED;
+        }
     }
+    code
 }

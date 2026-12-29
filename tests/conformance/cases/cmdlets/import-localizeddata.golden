@@ -1,0 +1,22 @@
+rpsh-golden-v2
+exit=0
+en-US
+fr
+base
+en only
+Object[]
+one,two
+en-US
+en-US
+[]
+beside the script
+kept
+ImportLocalizedData,Microsoft.PowerShell.Commands.ImportLocalizedData
+ObjectNotFound
+Cannot find the PowerShell data file 'missing.psd1' in directory 'ROOT/data/en-US', or in any parent culture directories.
+Cannot find the PowerShell data file 'missing.psd1' in directory 'ROOT/data/fr-CA', or in any parent culture directories.
+InvalidOperation,Microsoft.PowerShell.Commands.ImportLocalizedData
+The argument for the FileName parameter should not contain a path.
+ImportLocalizedData,Microsoft.PowerShell.Commands.ImportLocalizedData
+ImportLocalizedData,Microsoft.PowerShell.Commands.ImportLocalizedData
+The BindingVariable name 'global:' is invalid.
