@@ -11,6 +11,7 @@
 //! requires that this stays true as state is added, by building each table
 //! on first use.
 
+mod alias_files;
 mod aliases;
 mod array_list;
 mod closure;
@@ -3103,7 +3104,7 @@ impl Engine {
                             }
                             .into());
                         }
-                        let alias = self.aliases.set(name.to_owned(), definition);
+                        let alias = self.aliases.set(name.to_owned(), definition, String::new());
                         return Ok(Some(vec![alias.value()]));
                     }
                     if !name.is_empty()
@@ -5831,6 +5832,8 @@ impl Engine {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 Ok(Some(self.aliases.query(positional, &named)?))
             }
+            "export-alias" => self.export_alias(arguments).map(Some),
+            "import-alias" => self.import_alias(arguments).map(Some),
             "set-alias" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let name = named
@@ -5864,7 +5867,10 @@ impl Engine {
                         }
                         .into());
                     }
-                    self.aliases.set(name, value);
+                    let description = function_drive::option(&named, &["Description"])
+                        .map(ToString::to_string)
+                        .unwrap_or_default();
+                    self.aliases.set(name, value, description);
                 }
                 Ok(Some(Vec::new()))
             }
@@ -5887,12 +5893,10 @@ impl Engine {
                     .into());
                 };
                 if named.iter().any(|(name, _)| {
-                    name.eq_ignore_ascii_case("description")
-                        || name.eq_ignore_ascii_case("option")
-                        || name.eq_ignore_ascii_case("scope")
+                    name.eq_ignore_ascii_case("option") || name.eq_ignore_ascii_case("scope")
                 }) {
                     return Err(RuntimeError::NotImplemented {
-                        feature: "New-Alias description, options and scope",
+                        feature: "New-Alias options and scope",
                     }
                     .into());
                 }
@@ -5905,7 +5909,10 @@ impl Engine {
                     }
                     .into());
                 }
-                let alias = self.aliases.set(name, value).value();
+                let description = function_drive::option(&named, &["Description"])
+                    .map(ToString::to_string)
+                    .unwrap_or_default();
+                let alias = self.aliases.set(name, value, description).value();
                 let pass_thru = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("passthru") && ops::is_true(value)
                 });
@@ -5922,7 +5929,10 @@ impl Engine {
                         .map(ToString::to_string)
                         .collect::<Vec<_>>()
                 } else {
-                    positional.iter().map(ToString::to_string).collect()
+                    flatten_values(positional)
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect()
                 };
                 if names.is_empty() {
                     return Err(RuntimeError::NotImplemented {
@@ -9086,6 +9096,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "Export-Alias",
     "ForEach-Object",
     "Get-Alias",
     "Get-ChildItem",
@@ -9109,6 +9120,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Uptime",
     "Get-Variable",
     "Get-Verb",
+    "Import-Alias",
     "Import-Module",
     "Invoke-Expression",
     "Join-Path",

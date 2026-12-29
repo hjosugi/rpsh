@@ -19,6 +19,7 @@ cmdlets/csv-quoting
 cmdlets/default-formatting
 cmdlets/dot-source
 cmdlets/dot-source-fixture
+cmdlets/export-import-alias
 cmdlets/file-hash
 cmdlets/files
 cmdlets/format-list-table
@@ -26,8 +27,8 @@ cmdlets/format-mixed-stream
 cmdlets/format-table
 cmdlets/get-date
 cmdlets/get-help
-cmdlets/get-securerandom
 cmdlets/get-process
+cmdlets/get-securerandom
 cmdlets/get-unique
 cmdlets/get-uptime
 cmdlets/get-verb

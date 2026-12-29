@@ -1181,15 +1181,15 @@ Enable-RunspaceDebug	Runspace	System.Management.Automation.Runspaces.Runspace[]	
 Enable-RunspaceDebug	RunspaceId	System.Int32[]	RunspaceIdParameterSet		linux-x64	todo
 Enable-RunspaceDebug	RunspaceInstanceId	System.Guid[]	RunspaceInstanceIdParameterSet		linux-x64	todo
 Enable-RunspaceDebug	RunspaceName	System.String[]	RunspaceNameParameterSet		linux-x64	todo
-Export-Alias	Append	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Export-Alias	As	Microsoft.PowerShell.Commands.ExportAliasFormat	*		linux-x64	todo
-Export-Alias	Description	System.String	*		linux-x64	todo
-Export-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Export-Alias	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	todo
-Export-Alias	Name	System.String[]	*		linux-x64	todo
-Export-Alias	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	todo
-Export-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Export-Alias	Path	System.String	ByPath		linux-x64	todo
+Export-Alias	Append	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Export-Alias	As	Microsoft.PowerShell.Commands.ExportAliasFormat	*		linux-x64	partial
+Export-Alias	Description	System.String	*		linux-x64	partial
+Export-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Export-Alias	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	partial
+Export-Alias	Name	System.String[]	*		linux-x64	partial
+Export-Alias	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	partial
+Export-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Export-Alias	Path	System.String	ByPath		linux-x64	partial
 Export-Alias	Scope	System.String	*		linux-x64	todo
 Export-Clixml	Depth	System.Int32	*		linux-x64	todo
 Export-Clixml	Encoding	System.Text.Encoding	*		linux-x64	todo
@@ -1366,10 +1366,10 @@ Group-Object	Culture	System.String	*		linux-x64	done
 Group-Object	InputObject	System.Management.Automation.PSObject	*		linux-x64	done
 Group-Object	NoElement	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Group-Object	Property	System.Object[]	*		linux-x64	done
-Import-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Import-Alias	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	todo
-Import-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Import-Alias	Path	System.String	ByPath		linux-x64	todo
+Import-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Import-Alias	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	partial
+Import-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Import-Alias	Path	System.String	ByPath		linux-x64	partial
 Import-Alias	Scope	System.String	*		linux-x64	todo
 Import-Clixml	First	System.UInt64	*		linux-x64	todo
 Import-Clixml	IncludeTotalCount	System.Management.Automation.SwitchParameter	*		linux-x64	todo

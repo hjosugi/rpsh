@@ -1,7 +1,7 @@
 //! Text and byte content for filesystem, variable and environment paths.
 use super::{
-    Engine, EngineError, RuntimeError, Value, automatic_variable, convert_int32, environment,
-    expand_glob, expand_home, ops, strip_scope,
+    Engine, EngineError, RuntimeError, Value, automatic_variable, convert_int32, encoding,
+    environment, expand_glob, expand_home, ops, strip_scope,
 };
 impl Engine {
     pub(super) fn read_plain_content(
@@ -65,23 +65,22 @@ impl Engine {
             let path = expand_home(path);
             if path.contains(['*', '?']) {
                 for matched in expand_glob(&path) {
-                    let Ok(content) = std::fs::read_to_string(&matched) else {
+                    let Ok(bytes) = std::fs::read(&matched) else {
                         continue;
                     };
                     if !text.is_empty() && !text.ends_with('\n') {
                         text.push('\n');
                     }
-                    text.push_str(&content);
+                    text.push_str(&encoding::decode_with_bom(&bytes));
                 }
             } else {
-                let content =
-                    std::fs::read_to_string(&path).map_err(|_| RuntimeError::NotImplemented {
-                        feature: "Get-Content of a missing file",
-                    })?;
+                let bytes = std::fs::read(&path).map_err(|_| RuntimeError::NotImplemented {
+                    feature: "Get-Content of a missing file",
+                })?;
                 if !text.is_empty() && !text.ends_with('\n') {
                     text.push('\n');
                 }
-                text.push_str(&content);
+                text.push_str(&encoding::decode_with_bom(&bytes));
             }
         }
         if named

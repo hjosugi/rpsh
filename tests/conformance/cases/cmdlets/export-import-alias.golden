@@ -1,0 +1,35 @@
+rpsh-golden-v2
+exit=0
+two, "quoted"
+"zz-one","Get-Date","","None"
+"zz-two","Get-Verb","two, "quoted"","None"
+set-alias -Name:"zz-one" -Value:"Get-Date" -Description:"" -Option:"None"
+set-alias -Name:"zz-two" -Value:"Get-Verb" -Description:"two, "quoted"" -Option:"None"
+System.Management.Automation.AliasInfo
+zz-one
+# Alias File
+"zz-one","Get-Date","","None"
+# Alias File
+#
+# appended
+"gal","Get-Alias","","ReadOnly"
+4
+AliasNotFound,Microsoft.PowerShell.Commands.ExportAliasCommand
+Cannot find alias because alias 'rpsh-missing' does not exist.
+NoClobber,Microsoft.PowerShell.Commands.ExportAliasCommand
+FileOpenFailure,Microsoft.PowerShell.Commands.ExportAliasCommand
+zz-one -> Get-Date
+zz-two -> Get-Verb
+two, quoted
+2
+AliasAlreadyExists,Microsoft.PowerShell.Commands.ImportAliasCommand
+The alias is not allowed, because an alias with the name 'zz-two' already exists.
+zz-one
+zz-two
+[qa | Get-Date |xy]
+[qb|Get-Date|d,e]
+PathNotFound,Microsoft.PowerShell.Commands.ImportAliasCommand
+ImportAliasFileFormatError,Microsoft.PowerShell.Commands.ImportAliasCommand
+False
+qe
+ImportAliasOptionsError,Microsoft.PowerShell.Commands.ImportAliasCommand

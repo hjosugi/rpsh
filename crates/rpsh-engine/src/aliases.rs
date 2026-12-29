@@ -16,6 +16,7 @@ pub(super) struct Alias<'a> {
     pub definition: &'a str,
     pub options: Options,
     pub module: Option<&'static BuiltinModule>,
+    pub description: &'a str,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -47,14 +48,20 @@ impl Options {
 
 impl Alias<'_> {
     pub fn value(self) -> Value {
-        alias_info(self.name, Some(self.definition), self.options, self.module)
+        alias_info(
+            self.name,
+            Some(self.definition),
+            self.options,
+            self.module,
+            self.description,
+        )
     }
 }
 
 /// Get-Command's wildcard search can describe a manifest export before
 /// importing it. Its Definition is null until the module loads.
 pub(super) fn available_export(name: &str, module: &'static BuiltinModule) -> Value {
-    alias_info(name, None, Options::None, Some(module))
+    alias_info(name, None, Options::None, Some(module), "")
 }
 
 fn alias_info(
@@ -62,6 +69,7 @@ fn alias_info(
     definition: Option<&str>,
     options: Options,
     module: Option<&BuiltinModule>,
+    description: &str,
 ) -> Value {
     let module_name = module.map_or("", |module| module.name);
     Value::object(vec![
@@ -86,6 +94,7 @@ fn alias_info(
         ),
         ("Options".into(), Value::String(options.label().into())),
         ("ModuleName".into(), Value::String(module_name.into())),
+        ("Description".into(), Value::String(description.into())),
     ])
 }
 
@@ -106,6 +115,7 @@ struct StoredAlias {
     name: String,
     definition: String,
     module: Option<&'static BuiltinModule>,
+    description: String,
 }
 
 impl StoredAlias {
@@ -115,6 +125,7 @@ impl StoredAlias {
             definition: &self.definition,
             options: Options::None,
             module: self.module,
+            description: &self.description,
         }
     }
 }
@@ -254,7 +265,7 @@ impl Aliases {
         Ok(outputs)
     }
 
-    pub fn set(&mut self, name: String, definition: String) -> Alias<'_> {
+    pub fn set(&mut self, name: String, definition: String, description: String) -> Alias<'_> {
         self.revision += 1;
         let revision = self.revision;
         let change = self.local().entry(name.to_ascii_lowercase()).or_default();
@@ -264,6 +275,7 @@ impl Aliases {
                 name,
                 definition,
                 module: None,
+                description,
             })
             .as_alias()
     }
@@ -279,6 +291,7 @@ impl Aliases {
                     name: name.to_owned(),
                     definition: definition.to_owned(),
                     module: Some(module),
+                    description: String::new(),
                 }),
             );
         }
@@ -308,6 +321,7 @@ fn default_alias<'a>((name, definition, options): (&'a str, &'a str, Options)) -
         definition,
         options,
         module: None,
+        description: "",
     }
 }
 

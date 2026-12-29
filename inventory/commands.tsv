@@ -156,7 +156,7 @@ Microsoft.PowerShell.Utility	Disable-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Disable-RunspaceDebug	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Enable-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Enable-RunspaceDebug	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Export-Alias	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Export-Alias	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Export-Clixml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Export-Csv	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Export-FormatData	Cmdlet	linux-x64	todo
@@ -191,7 +191,7 @@ Microsoft.PowerShell.Utility	Get-Uptime	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Variable	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Verb	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Group-Object	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Import-Alias	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Import-Alias	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Import-Clixml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Import-Csv	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Import-LocalizedData	Cmdlet	linux-x64	todo
