@@ -373,21 +373,54 @@ fn random_result(
     named: &[(String, Value)],
     input: &[Value],
 ) -> Result<Vec<Value>, EngineError> {
-    if let Some((_, maximum)) = named
-        .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case("maximum"))
-    {
-        let maximum = convert_int32(maximum)?;
-        let minimum = named
-            .iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case("minimum"))
-            .map_or(Ok(0), |(_, value)| convert_int32(value))?;
-        let value = if minimum == 0 {
-            generator.next_max(maximum)
-        } else {
-            generator.next_range(minimum, maximum)
+    let object = function_drive::option(named, &["inputobject"]);
+    // A single positional value is the maximum; a collection is the input.
+    let by_position = positional
+        .first()
+        .filter(|value| value.sequence().is_none() && object.is_none() && input.is_empty());
+    let maximum = function_drive::option(named, &["maximum"]).or(by_position);
+    let minimum = function_drive::option(named, &["minimum"]);
+    if maximum.is_some() || minimum.is_some() {
+        if object.is_some() || !input.is_empty() {
+            return Err(RuntimeError::NotImplemented {
+                feature: "Get-Random with a range and input",
+            }
+            .into());
+        }
+        let count = function_drive::option(named, &["count"])
+            .map_or(Ok(1), convert_int32)?
+            .max(0);
+        let empty_range = RuntimeError::NotImplemented {
+            feature: "Get-Random with an empty range",
         };
-        return Ok(vec![Value::Int32(value)]);
+        let fraction = [minimum, maximum]
+            .into_iter()
+            .flatten()
+            .any(|bound| matches!(bound.base_value(), Value::Double(_)));
+        if fraction {
+            let minimum = minimum.map_or(Ok(0.0), convert_double)?;
+            let maximum = maximum.map_or(Ok(f64::from(i32::MAX)), convert_double)?;
+            if minimum.partial_cmp(&maximum) != Some(std::cmp::Ordering::Less) {
+                return Err(empty_range.into());
+            }
+            return Ok((0..count)
+                .map(|_| Value::Double(minimum + generator.next_double() * (maximum - minimum)))
+                .collect());
+        }
+        let minimum = minimum.map_or(Ok(0), convert_int32)?;
+        let maximum = maximum.map_or(Ok(i32::MAX), convert_int32)?;
+        if minimum >= maximum {
+            return Err(empty_range.into());
+        }
+        return Ok((0..count)
+            .map(|_| {
+                Value::Int32(if minimum == 0 {
+                    generator.next_max(maximum)
+                } else {
+                    generator.next_range(minimum, maximum)
+                })
+            })
+            .collect());
     }
     let input = named
         .iter()
@@ -5955,17 +5988,29 @@ impl Engine {
                     }
                     .into());
                 }
-                let date = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("date"))
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
-                let (year, month, day, hour, minute, second) = match date {
-                    Some(date) => {
-                        parse_datetime_text(&date).ok_or(RuntimeError::NotImplemented {
-                            feature: "this Get-Date input",
-                        })?
+                let date = function_drive::option(&named, &["date"])
+                    .or_else(|| positional.first())
+                    .cloned();
+                // `$date | Get-Date` formats the date it is given.
+                let date = match (date, pipeline) {
+                    (date, None) => date,
+                    (None, Some([one])) => Some(one.clone()),
+                    _ => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Get-Date with this pipeline input",
+                        }
+                        .into());
                     }
+                };
+                let (year, month, day, hour, minute, second) = match date {
+                    Some(date) => datetime_fields(&date)
+                        .map(|[year, month, day, hour, minute, second]| {
+                            (year, month, day, hour, minute, second)
+                        })
+                        .or_else(|| parse_datetime_text(&date.to_string()))
+                        .ok_or(RuntimeError::NotImplemented {
+                            feature: "this Get-Date input",
+                        })?,
                     None => current_datetime_fields(),
                 };
                 let (year, month, day, hour, minute, second) =

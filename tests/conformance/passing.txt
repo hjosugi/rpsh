@@ -92,6 +92,7 @@ cmdlets/path-ops
 cmdlets/pipeline-basics
 cmdlets/providers
 cmdlets/proxy-command
+cmdlets/random-ranges
 cmdlets/read-host
 cmdlets/read-host-noninteractive
 cmdlets/remove-glob
