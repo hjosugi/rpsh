@@ -287,7 +287,9 @@ impl fmt::Display for Value {
                     return fmt::Display::fmt(ty, f);
                 }
                 f.write_str("@{")?;
-                for (index, (name, value)) in entries.iter().enumerate() {
+                // Names that start with two underscores are the engine's own.
+                let shown = entries.iter().filter(|(name, _)| !name.starts_with("__"));
+                for (index, (name, value)) in shown.enumerate() {
                     if index > 0 {
                         f.write_str("; ")?;
                     }

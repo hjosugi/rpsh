@@ -1106,7 +1106,7 @@ Compare-Object	PassThru	System.Management.Automation.SwitchParameter	*		linux-x6
 Compare-Object	Property	System.Object[]	*		linux-x64	partial
 Compare-Object	ReferenceObject	System.Management.Automation.PSObject[]	*		linux-x64	done
 Compare-Object	SyncWindow	System.Int32	*		linux-x64	done
-ConvertFrom-CliXml	InputObject	System.String	*		linux-x64	todo
+ConvertFrom-CliXml	InputObject	System.String	*		linux-x64	partial
 ConvertFrom-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 ConvertFrom-Csv	Header	System.String[]	*		linux-x64	todo
 ConvertFrom-Csv	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	todo
@@ -1122,8 +1122,8 @@ ConvertFrom-Markdown	LiteralPath	System.String[]	LiteralParamSet	PSPath,LP	linux
 ConvertFrom-Markdown	Path	System.String[]	PathParamSet		linux-x64	todo
 ConvertFrom-StringData	Delimiter	System.Char	*		linux-x64	done
 ConvertFrom-StringData	StringData	System.String	*		linux-x64	done
-ConvertTo-CliXml	Depth	System.Int32	*		linux-x64	todo
-ConvertTo-CliXml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
+ConvertTo-CliXml	Depth	System.Int32	*		linux-x64	partial
+ConvertTo-CliXml	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
 ConvertTo-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 ConvertTo-Csv	IncludeTypeInformation	System.Management.Automation.SwitchParameter	*	ITI	linux-x64	done
 ConvertTo-Csv	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
@@ -1191,13 +1191,13 @@ Export-Alias	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrit
 Export-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Export-Alias	Path	System.String	ByPath		linux-x64	partial
 Export-Alias	Scope	System.String	*		linux-x64	todo
-Export-Clixml	Depth	System.Int32	*		linux-x64	todo
-Export-Clixml	Encoding	System.Text.Encoding	*		linux-x64	todo
-Export-Clixml	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Export-Clixml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Export-Clixml	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	todo
-Export-Clixml	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	todo
-Export-Clixml	Path	System.String	ByPath		linux-x64	todo
+Export-Clixml	Depth	System.Int32	*		linux-x64	partial
+Export-Clixml	Encoding	System.Text.Encoding	*		linux-x64	partial
+Export-Clixml	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Export-Clixml	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+Export-Clixml	LiteralPath	System.String	ByLiteralPath	PSPath,LP	linux-x64	partial
+Export-Clixml	NoClobber	System.Management.Automation.SwitchParameter	*	NoOverwrite	linux-x64	partial
+Export-Clixml	Path	System.String	ByPath		linux-x64	partial
 Export-Csv	Append	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Export-Csv	Delimiter	System.Char	Delimiter		linux-x64	todo
 Export-Csv	Encoding	System.Text.Encoding	*		linux-x64	todo
@@ -1373,8 +1373,8 @@ Import-Alias	Path	System.String	ByPath		linux-x64	partial
 Import-Alias	Scope	System.String	*		linux-x64	todo
 Import-Clixml	First	System.UInt64	*		linux-x64	todo
 Import-Clixml	IncludeTotalCount	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Import-Clixml	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	todo
-Import-Clixml	Path	System.String[]	ByPath		linux-x64	todo
+Import-Clixml	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	partial
+Import-Clixml	Path	System.String[]	ByPath		linux-x64	partial
 Import-Clixml	Skip	System.UInt64	*		linux-x64	todo
 Import-Csv	Delimiter	System.Char	DelimiterLiteralPath,DelimiterPath		linux-x64	todo
 Import-Csv	Encoding	System.Text.Encoding	*		linux-x64	todo

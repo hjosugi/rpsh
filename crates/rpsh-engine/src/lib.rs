@@ -15,6 +15,7 @@ mod alias_files;
 mod aliases;
 mod array_list;
 mod child_process;
+mod clixml;
 mod closure;
 mod cmdlet;
 mod cmdlet_params;
@@ -68,6 +69,7 @@ mod string_search;
 mod switch_process;
 mod variables;
 mod wildcards;
+mod xml_reader;
 
 use aliases::Aliases;
 use command_arguments::{CallArgument, PreparedArguments};
@@ -2922,6 +2924,10 @@ impl Engine {
                 .test_connection(arguments, input, pipeline.is_some())
                 .map(Some),
             "format-hex" => self.format_hex(arguments, pipeline).map(Some),
+            "convertto-clixml" => self.convert_to_clixml(arguments, pipeline).map(Some),
+            "convertfrom-clixml" => self.convert_from_clixml(arguments, pipeline).map(Some),
+            "export-clixml" => self.export_clixml(arguments, pipeline).map(Some),
+            "import-clixml" => self.import_clixml(arguments, pipeline).map(Some),
             "format-wide" => self.format_wide(arguments, pipeline).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -7428,6 +7434,7 @@ impl Engine {
             let text = entries
                 .iter()
                 .find(|(key, _)| key == "__Text")
+                .filter(|_| !clixml::has_to_string(entries))
                 .and_then(|(_, value)| match value {
                     Value::String(text) => Some(text.clone()),
                     _ => None,
@@ -9255,6 +9262,10 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Rename-ItemProperty",
     "Convert-Path",
     "Format-Hex",
+    "ConvertTo-CliXml",
+    "ConvertFrom-CliXml",
+    "Export-Clixml",
+    "Import-Clixml",
     "Format-Wide",
     "Export-Alias",
     "ForEach-Object",
