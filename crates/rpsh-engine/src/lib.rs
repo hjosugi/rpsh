@@ -6068,6 +6068,8 @@ impl Engine {
                 for item in &items {
                     let key = if on_type {
                         item.type_name().to_owned()
+                    } else if is_custom_object(item) && !as_string {
+                        String::new()
                     } else if case_insensitive {
                         item.to_string().to_lowercase()
                     } else {
@@ -6918,58 +6920,66 @@ impl Engine {
                     }
                     items = projected;
                 }
-                if unique {
-                    let mut seen: Vec<String> = Vec::new();
-                    items.retain(|item| {
-                        let key = item.to_string();
-                        let duplicate = if case_insensitive {
-                            seen.iter().any(|seen| seen.eq_ignore_ascii_case(&key))
-                        } else {
-                            seen.contains(&key)
-                        };
-                        if duplicate {
-                            false
-                        } else {
-                            seen.push(key);
-                            true
+                let count = |wanted: &str| -> Result<Option<usize>, EngineError> {
+                    function_drive::option(&named, &[wanted])
+                        .map(|value| {
+                            usize::try_from(convert_int32(value)?).map_err(|_| {
+                                RuntimeError::NotImplemented {
+                                    feature: "a negative Select-Object count",
+                                }
+                                .into()
+                            })
+                        })
+                        .transpose()
+                };
+                let (skip, first, last) = (count("skip")?, count("first")?, count("last")?);
+                let given = |wanted: &str| function_drive::option(&named, &[wanted]).is_some();
+                if (first.is_some() || last.is_some())
+                    && (given("skiplast") || given("index") || given("skipindex"))
+                    || given("index") && (skip.is_some() || given("skipindex"))
+                {
+                    // pwsh cannot resolve a parameter set for these.
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Select-Object with these parameters together",
+                    }
+                    .into());
+                }
+                match (skip, first, last) {
+                    // With `-Last` alone, `-Skip` counts from the end.
+                    (Some(skip), None, Some(last)) => {
+                        items.truncate(items.len().saturating_sub(skip));
+                        items = items.split_off(items.len().saturating_sub(last));
+                    }
+                    (skip, first, last) => {
+                        items = items.split_off(skip.unwrap_or(0).min(items.len()));
+                        match (first, last) {
+                            (Some(first), Some(last)) => {
+                                let mut rest = items.split_off(first.min(items.len()));
+                                rest = rest.split_off(rest.len().saturating_sub(last));
+                                items.append(&mut rest);
+                            }
+                            (Some(first), None) => items.truncate(first),
+                            (None, Some(last)) => {
+                                items = items.split_off(items.len().saturating_sub(last));
+                            }
+                            (None, None) => {}
                         }
-                    });
-                }
-                if let Some((_, skip)) = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("skip"))
-                {
-                    let skip = convert_int32(skip)?.max(0) as usize;
-                    items = items.into_iter().skip(skip).collect();
-                }
-                if let Some((_, first)) = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("first"))
-                {
-                    let first = convert_int32(first)?.max(0) as usize;
-                    items.truncate(first);
-                }
-                if let Some((_, last)) = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("last"))
-                {
-                    let last = convert_int32(last)?.max(0) as usize;
-                    if items.len() > last {
-                        items = items.split_off(items.len() - last);
                     }
                 }
                 if let Some((_, index)) = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("index"))
                 {
-                    let indices = flatten_value(index.clone());
-                    items = indices
+                    let mut indices: Vec<usize> = flatten_value(index.clone())
                         .iter()
                         .filter_map(|value| convert_int32(value).ok())
-                        .filter_map(|index| {
-                            let index = usize::try_from(index).ok()?;
-                            items.get(index).cloned()
-                        })
+                        .filter_map(|index| usize::try_from(index).ok())
+                        .collect();
+                    indices.sort_unstable();
+                    indices.dedup();
+                    items = indices
+                        .into_iter()
+                        .filter_map(|index| items.get(index).cloned())
                         .collect();
                 }
                 if let Some((_, skip_index)) = named
@@ -6998,6 +7008,28 @@ impl Engine {
                     } else {
                         items.truncate(items.len() - skip_last);
                     }
+                }
+                // `-Unique` looks at what the counts above let through.
+                if unique {
+                    let projected = property.is_some() || expand.is_some() || !exclude.is_empty();
+                    let mut seen: Vec<String> = Vec::new();
+                    items.retain(|item| {
+                        // Without a property, pwsh takes custom objects to be
+                        // equal to one another.
+                        let key = if !projected && is_custom_object(item) {
+                            String::new()
+                        } else if case_insensitive {
+                            item.to_string().to_lowercase()
+                        } else {
+                            item.to_string()
+                        };
+                        if seen.contains(&key) {
+                            false
+                        } else {
+                            seen.push(key);
+                            true
+                        }
+                    });
                 }
                 Ok(Some(items))
             }
@@ -8777,6 +8809,13 @@ impl Engine {
             .collect();
         Ok((rows, Some(Value::array(names))))
     }
+}
+
+/// An object made by `[pscustomobject]` or `Select-Object`, with no .NET type.
+fn is_custom_object(value: &Value) -> bool {
+    matches!(value, Value::Object(_))
+        && hidden_type(value)
+            .is_none_or(|name| name == "System.Management.Automation.PSCustomObject")
 }
 
 /// The switches of `Format-Table` and `Format-List`, which take no value.

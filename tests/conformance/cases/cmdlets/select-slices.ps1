@@ -1,0 +1,23 @@
+# rpsh-conformance: level=c1
+# How -First, -Last, -Skip, -Index and -Unique combine.
+"$(1..5 | Select-Object -First 2 -Last 2)"
+"$(1..5 | Select-Object -Skip 1 -Last 2)"
+"$(1..5 | Select-Object -Last 2 -Skip 1)"
+"$(1..5 | Select-Object -Skip 1 -First 2)"
+"$(1..6 | Select-Object -First 2 -Last 2 -Skip 3)"
+"$(1..5 | Select-Object -Skip 9 -Last 2)"
+"$(1..5 | Select-Object -First 3 -Last 4)"
+"$('a','b','c' | Select-Object -Index 2,0)"
+"$(1..5 | Select-Object -Index 4,4,0,9)"
+"$(1..5 | Select-Object -SkipIndex 0,2)"
+"$(1..5 | Select-Object -Skip 1 -SkipLast 1)"
+$o = [pscustomobject]@{a=1}, [pscustomobject]@{a=2}, [pscustomobject]@{a=1}
+"$(($o | Select-Object a -Unique).a)"
+"$(($o | Select-Object -Unique).a)"
+"$($o | Select-Object -ExpandProperty a -Unique)"
+"$(($o | Get-Unique).a)"
+"$('a','A','b' | Select-Object -Unique)"
+"$('a','A','b' | Select-Object -Unique -CaseInsensitive)"
+"$(1,1,2,3 | Select-Object -Unique -First 2)"
+"$(1,1,2,3,3 | Select-Object -Unique -Last 2)"
+"$(1,1,2,3 | Select-Object -Unique -Skip 1)"
