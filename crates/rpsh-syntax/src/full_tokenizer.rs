@@ -423,13 +423,14 @@ impl Tokenizer<'_> {
                     token.span.end as usize == start
                         && match token.kind {
                             FullTokenKind::Variable => token.in_command_arguments,
-                            FullTokenKind::Identifier
-                            | FullTokenKind::RBracket
-                            | FullTokenKind::RParen => {
+                            FullTokenKind::Identifier | FullTokenKind::RBracket => {
                                 self.mode == Mode::Command
                                     && self.command_seen
                                     && !self.statement_start
                             }
+                            // `)` leaves `command_seen` set only when its
+                            // group was a command argument.
+                            FullTokenKind::RParen => self.command_seen && !self.statement_start,
                             _ => false,
                         }
                 }));
@@ -484,10 +485,14 @@ impl Tokenizer<'_> {
                 }
             }
             FullTokenKind::RParen => {
-                // A postfix member or index still belongs to the expression.
-                self.command_seen = self.command_after_paren.pop().unwrap_or(false)
-                    && !matches!(self.bytes.get(self.pos), Some(b'.' | b'[' | b'?'));
-                self.mode = if self.command_seen {
+                // A postfix member or index still belongs to the expression,
+                // and the command's parameters resume after it.
+                self.command_seen = self.command_after_paren.pop().unwrap_or(false);
+                let postfix = matches!(self.bytes.get(self.pos), Some(b'.' | b'[' | b'?'));
+                if self.command_seen && self.bytes.get(self.pos) == Some(&b'.') {
+                    self.command_member = true;
+                }
+                self.mode = if self.command_seen && !postfix {
                     Mode::Command
                 } else {
                     Mode::Expression
