@@ -269,6 +269,13 @@ impl fmt::Display for Value {
                 {
                     return fmt::Display::fmt(text, f);
                 }
+                if let (Some((_, Value::String(ty))), Some((_, Value::Int64(ticks)))) = (
+                    entries.iter().find(|(key, _)| key == "__TypeName"),
+                    entries.iter().find(|(key, _)| key == "Ticks"),
+                ) && ty.as_ascii() == Some("System.TimeSpan")
+                {
+                    return f.write_str(&format_timespan(*ticks));
+                }
                 // FileSystemInfo.ToString is the full path.
                 if entries.iter().any(|(key, value)| {
                     key == "__TypeName"
@@ -349,6 +356,26 @@ fn fmt_member(value: &Value, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         }
         _ => fmt::Display::fmt(value, f),
     }
+}
+
+/// `TimeSpan.ToString()`, as `[-][d.]hh:mm:ss[.fffffff]`.
+pub fn format_timespan(ticks: i64) -> String {
+    const SECOND: u64 = 10_000_000;
+    let absolute = ticks.unsigned_abs();
+    let seconds = absolute / SECOND;
+    let (days, hours) = (seconds / 86_400, seconds / 3_600 % 24);
+    let (minutes, seconds) = (seconds / 60 % 60, seconds % 60);
+    let fraction = absolute % SECOND;
+    let sign = if ticks < 0 { "-" } else { "" };
+    let mut text = if days > 0 {
+        format!("{sign}{days}.{hours:02}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{sign}{hours:02}:{minutes:02}:{seconds:02}")
+    };
+    if fraction > 0 {
+        text.push_str(&format!(".{fraction:07}"));
+    }
+    text
 }
 
 /// CLR Double.ToString() uses the shortest round-trip digits and scientific

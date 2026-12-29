@@ -119,6 +119,7 @@ use variables::Variables;
 
 use rpsh_commands::{BuiltinModule, MODULES};
 use rpsh_format::{CommandTableItem, command_table};
+use rpsh_runtime::format_timespan;
 use rpsh_runtime::{Object, PsString, RuntimeError, Value, ops};
 use rpsh_syntax::{
     AssignmentValue, BinaryOp, ChainOperator, CommandArgument, Expr, ExprKind, InvocationOperator,
@@ -4137,7 +4138,30 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "add-member" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
+                let (mut positional, mut named) = self.evaluate_arguments(arguments)?;
+                // `NoteProperty name value`, or the name and value alone.
+                if !positional.is_empty() {
+                    let taken = |wanted: &[&str]| function_drive::option(&named, wanted).is_some();
+                    let typed = !taken(&["membertype"])
+                        && positional.len() == 3
+                        && !taken(&["name", "notepropertyname"]);
+                    let expected = if typed { 3 } else { 2 };
+                    if positional.len() != expected
+                        || taken(&["name", "notepropertyname", "value", "notepropertyvalue"])
+                    {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "Add-Member with these positional arguments",
+                        }
+                        .into());
+                    }
+                    let mut words = positional.drain(..);
+                    if typed && let Some(kind) = words.next() {
+                        named.push(("membertype".to_owned(), kind));
+                    }
+                    for (name, value) in ["name", "value"].into_iter().zip(words) {
+                        named.push((name.to_owned(), value));
+                    }
+                }
                 let member_type = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("membertype"))
@@ -5447,7 +5471,7 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "get-member" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
+                let (positional, named) = self.evaluate_arguments(arguments)?;
                 let items: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
@@ -5455,9 +5479,27 @@ impl Engine {
                 let Some(item) = items.first() else {
                     return Ok(Some(Vec::new()));
                 };
-                let Value::Object(entries) = item else {
-                    return Ok(Some(Vec::new()));
+                // The members of a .NET type are not known here.
+                let custom = |item: &Value| match item {
+                    Value::Object(entries) => !entries.entries().iter().any(|(key, value)| {
+                        key == "__TypeName"
+                            && value.to_string().starts_with("System.")
+                            && value.to_string() != "System.Management.Automation.PSCustomObject"
+                    }),
+                    _ => false,
                 };
+                let Value::Object(entries) = item else {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Get-Member of this value",
+                    }
+                    .into());
+                };
+                if !items.iter().all(custom) || positional.len() > 1 {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Get-Member of this value",
+                    }
+                    .into());
+                }
                 let entries = entries.entries();
                 if named
                     .iter()
@@ -5500,19 +5542,24 @@ impl Engine {
                     && (all_types
                         || member_filter.iter().any(|wanted| {
                             wanted.eq_ignore_ascii_case("noteproperty")
-                                || wanted.eq_ignore_ascii_case("property")
                                 || wanted.eq_ignore_ascii_case("properties")
                         }));
-                let name_filter = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("name"))
-                    .map(|(_, value)| value.to_string());
+                let name_filter: Vec<String> = function_drive::option(&named, &["name"])
+                    .or_else(|| positional.first())
+                    .map_or_else(Vec::new, |value| {
+                        flatten_value(value.clone())
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect()
+                    });
                 let type_name = hidden_type(item)
                     .unwrap_or_else(|| "System.Management.Automation.PSCustomObject".to_owned());
                 let mut outputs = Vec::new();
                 let mut push = |name: &str, member_type: &str, definition: String| {
-                    if let Some(filter) = &name_filter
-                        && !ops::wildcard_match(name, filter, false)
+                    if !name_filter.is_empty()
+                        && !name_filter
+                            .iter()
+                            .any(|filter| ops::wildcard_match(name, filter, false))
                     {
                         return;
                     }
@@ -6216,15 +6263,20 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "new-timespan" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
-                let start = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("start"))
-                    .map(|(_, value)| value.clone());
-                let end = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("end"))
-                    .map(|(_, value)| value.clone());
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                if positional.len() > 2 {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "New-TimeSpan with more positional arguments",
+                    }
+                    .into());
+                }
+                let mut positional = positional.into_iter();
+                let start = function_drive::option(&named, &["start"])
+                    .cloned()
+                    .or_else(|| positional.next());
+                let end = function_drive::option(&named, &["end"])
+                    .cloned()
+                    .or_else(|| positional.next());
                 if start.is_some() || end.is_some() {
                     let fields = |value: &Value| -> Option<[i32; 6]> {
                         datetime_fields(value).or_else(|| {
@@ -11102,29 +11154,6 @@ fn timespan_value(ticks: i64) -> Value {
             Value::String("System.TimeSpan".into()),
         ),
     ])
-}
-
-fn format_timespan(ticks: i64) -> String {
-    let negative = ticks < 0;
-    let absolute = ticks.unsigned_abs();
-    let days = absolute / TICKS_PER_DAY as u64;
-    let rest = absolute % TICKS_PER_DAY as u64;
-    let hours = rest / TICKS_PER_HOUR as u64;
-    let rest = rest % TICKS_PER_HOUR as u64;
-    let minutes = rest / TICKS_PER_MINUTE as u64;
-    let rest = rest % TICKS_PER_MINUTE as u64;
-    let seconds = rest / TICKS_PER_SECOND as u64;
-    let fraction = rest % TICKS_PER_SECOND as u64;
-    let sign = if negative { "-" } else { "" };
-    let mut text = if days > 0 {
-        format!("{sign}{days}.{hours:02}:{minutes:02}:{seconds:02}")
-    } else {
-        format!("{sign}{hours:02}:{minutes:02}:{seconds:02}")
-    };
-    if fraction > 0 {
-        text.push_str(&format!(".{fraction:07}"));
-    }
-    text
 }
 
 // macOS has no /proc: the boot time comes from sysctl, and unsafe code is

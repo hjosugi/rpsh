@@ -1,0 +1,22 @@
+rpsh-golden-v2
+exit=0
+24
+-24
+00:01:30
+2.00:00:00.0050000
+-01:00:00
+00:00:00
+00:01:00
+
+Days              : 0
+Hours             : 1
+Minutes           : 1
+Seconds           : 1
+Milliseconds      : 0
+Ticks             : 36610000000
+TotalDays         : 0.0423726851851852
+TotalHours        : 1.01694444444444
+TotalMinutes      : 61.0166666666667
+TotalSeconds      : 3661
+TotalMilliseconds : 3661000
+
