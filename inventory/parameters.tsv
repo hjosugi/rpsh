@@ -1037,8 +1037,8 @@ Get-Credential	Credential	System.Management.Automation.PSCredential	CredentialSe
 Get-Credential	Message	System.String	MessageSet		linux-x64	todo
 Get-Credential	Title	System.String	MessageSet		linux-x64	todo
 Get-Credential	UserName	System.String	MessageSet		linux-x64	todo
-Get-ExecutionPolicy	List	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	todo
+Get-ExecutionPolicy	List	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Get-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	partial
 Get-PfxCertificate	FilePath	System.String[]	ByPath		linux-x64	todo
 Get-PfxCertificate	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	todo
 Get-PfxCertificate	NoPromptForPassword	System.Management.Automation.SwitchParameter	*		linux-x64	todo
@@ -1048,9 +1048,9 @@ Protect-CmsMessage	LiteralPath	System.String	ByLiteralPath		linux-x64	todo
 Protect-CmsMessage	OutFile	System.String	*		linux-x64	todo
 Protect-CmsMessage	Path	System.String	ByPath		linux-x64	todo
 Protect-CmsMessage	To	System.Management.Automation.CmsMessageRecipient[]	*		linux-x64	todo
-Set-ExecutionPolicy	ExecutionPolicy	Microsoft.PowerShell.ExecutionPolicy	*		linux-x64	todo
-Set-ExecutionPolicy	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Set-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	todo
+Set-ExecutionPolicy	ExecutionPolicy	Microsoft.PowerShell.ExecutionPolicy	*		linux-x64	partial
+Set-ExecutionPolicy	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Set-ExecutionPolicy	Scope	Microsoft.PowerShell.ExecutionPolicyScope	*		linux-x64	partial
 Unprotect-CmsMessage	Content	System.String	ByContent		linux-x64	todo
 Unprotect-CmsMessage	EventLogRecord	System.Management.Automation.PSObject	ByWinEvent		linux-x64	todo
 Unprotect-CmsMessage	IncludeContext	System.Management.Automation.SwitchParameter	*		linux-x64	todo

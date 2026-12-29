@@ -21,6 +21,7 @@ cmdlets/default-formatting
 cmdlets/dictionary-display
 cmdlets/dot-source
 cmdlets/dot-source-fixture
+cmdlets/execution-policy
 cmdlets/export-import-alias
 cmdlets/file-hash
 cmdlets/files

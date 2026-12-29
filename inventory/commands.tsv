@@ -131,10 +131,10 @@ Microsoft.PowerShell.Security	ConvertFrom-SecureString	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Security	ConvertTo-SecureString	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Security	Get-CmsMessage	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Security	Get-Credential	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Security	Get-ExecutionPolicy	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Security	Get-ExecutionPolicy	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Security	Get-PfxCertificate	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Security	Protect-CmsMessage	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Security	Set-ExecutionPolicy	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Security	Set-ExecutionPolicy	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Security	Unprotect-CmsMessage	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.ThreadJob	Start-ThreadJob	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Add-Member	Cmdlet	linux-x64	todo

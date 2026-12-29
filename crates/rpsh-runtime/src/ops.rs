@@ -442,6 +442,59 @@ pub fn compare(
     )?))
 }
 
+/// An enum value that lists its type's members in `__EnumNames` compares by
+/// number, and a string operand names a member: `$policy -eq 'bypass'`.
+fn compare_enum(
+    entries: &[(String, Value)],
+    right: &Value,
+    op: Comparison,
+) -> Option<Result<bool, RuntimeError>> {
+    fn field<'a>(entries: &'a [(String, Value)], name: &str) -> Option<&'a Value> {
+        entries
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value)
+    }
+    let Value::Object(names) = field(entries, "__EnumNames")? else {
+        return None;
+    };
+    let Value::Int32(number) = field(entries, "__EnumValue")? else {
+        return None;
+    };
+    let unsupported = "comparing an enum value with this operand";
+    let other = match right {
+        Value::Null | Value::AutomationNull => None,
+        Value::Int32(other) => Some(*other),
+        Value::String(text) => {
+            let text = text.to_string_lossy();
+            names
+                .iter()
+                .find(|(name, _)| name.eq_ignore_ascii_case(&text))
+                .and_then(|(_, value)| match value {
+                    Value::Int32(value) => Some(*value),
+                    _ => None,
+                })
+                .or_else(|| text.trim().parse().ok())
+        }
+        Value::Object(other) if field(other, "__TypeName") == field(entries, "__TypeName") => {
+            match field(other, "__EnumValue") {
+                Some(Value::Int32(other)) => Some(*other),
+                _ => return Some(refuse(unsupported)),
+            }
+        }
+        _ => return Some(refuse(unsupported)),
+    };
+    Some(match (op, other) {
+        (Comparison::Eq, other) => Ok(other == Some(*number)),
+        (Comparison::Ne, other) => Ok(other != Some(*number)),
+        (Comparison::Ge, Some(other)) => Ok(*number >= other),
+        (Comparison::Gt, Some(other)) => Ok(*number > other),
+        (Comparison::Lt, Some(other)) => Ok(*number < other),
+        (Comparison::Le, Some(other)) => Ok(*number <= other),
+        _ => refuse(unsupported),
+    })
+}
+
 fn compare_scalar(
     left: &Value,
     right: &Value,
@@ -462,6 +515,11 @@ fn compare_scalar(
         return Ok(same == matches!(op, Comparison::Eq));
     }
     let (left, right) = (left.base_value(), right.base_value());
+    if let Value::Object(entries) = left
+        && let Some(result) = compare_enum(entries, right, op)
+    {
+        return result;
+    }
     if let (Some(left), Some(right)) = (typed_text(left), typed_text(right)) {
         return compare_scalar(
             &Value::String(left.into()),

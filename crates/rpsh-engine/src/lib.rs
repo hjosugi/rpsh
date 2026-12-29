@@ -27,6 +27,7 @@ mod encoding;
 mod enum_table;
 mod environment;
 mod errors;
+mod execution_policy;
 mod expression;
 mod fs_paths;
 mod function_drive;
@@ -2899,6 +2900,12 @@ impl Engine {
                 .map(Some),
             "stop-process" => self
                 .control_process(Control::Stop, arguments, input, pipeline.is_some())
+                .map(Some),
+            "get-executionpolicy" => self
+                .get_execution_policy(arguments, pipeline.is_some())
+                .map(Some),
+            "set-executionpolicy" => self
+                .set_execution_policy(arguments, pipeline.is_some())
                 .map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -8202,8 +8209,17 @@ fn get_type(value: &Value) -> Value {
     Value::Type(value.type_name().to_owned().into())
 }
 
+/// An enum value that knows its type's names.
+fn is_named_enum(value: &Value) -> bool {
+    matches!(value.base_value(), Value::Object(entries) if entries.iter().any(|(key, _)| key == "__EnumNames"))
+}
+
 fn is_numeric_value(value: &Value) -> bool {
     let value = value.base_value();
+    // Enum columns align right like the numbers behind them.
+    if is_named_enum(value) {
+        return true;
+    }
     matches!(
         value,
         Value::Int32(_)
@@ -8650,6 +8666,17 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     );
     let mut text = String::from("\n");
     if !hide_headers {
+        // The headers of policy enum columns sit on the right, like their values.
+        let head = |index: usize, text: String, slot: usize| {
+            let right = matches!(input.first(), Some(Value::Object(entries)) if entries.iter().any(
+                |(key, value)| key.eq_ignore_ascii_case(&columns[index]) && is_named_enum(value)
+            ));
+            if right {
+                format!("{text:>slot$}")
+            } else {
+                format!("{text:<slot$}")
+            }
+        };
         text.push_str(
             layout
                 .iter()
@@ -8659,7 +8686,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                     } else {
                         columns[index].clone()
                     };
-                    format!("{cell:<slot$}")
+                    head(index, cell, slot)
                 })
                 .collect::<Vec<_>>()
                 .join(" ")
@@ -8671,7 +8698,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                 .iter()
                 .map(|&(index, slot, _)| {
                     let length = columns[index].chars().count().min(slot);
-                    format!("{:<slot$}", "-".repeat(length))
+                    head(index, "-".repeat(length), slot)
                 })
                 .collect::<Vec<_>>()
                 .join(" ")
@@ -8926,6 +8953,17 @@ fn format_host_stream(objects: &[Value]) -> String {
                 .unwrap_or(0)
         })
         .collect();
+    // The headers of policy enum columns sit on the right, like their values.
+    let head = |column: &String, header: String, width: usize| {
+        let right = matches!(first, Value::Object(entries) if entries.iter().any(
+            |(key, value)| key.eq_ignore_ascii_case(column) && is_named_enum(value)
+        ));
+        if right {
+            format!("{header:>width$}")
+        } else {
+            format!("{header:<width$}")
+        }
+    };
     let mut text = String::from("\n");
     // The last column is never padded.
     let line = |cells: Vec<String>| format!("{}\n", cells.join(" ").trim_end());
@@ -8933,14 +8971,14 @@ fn format_host_stream(objects: &[Value]) -> String {
         columns
             .iter()
             .zip(&widths)
-            .map(|(column, width)| format!("{column:<width$}"))
+            .map(|(column, width)| head(column, column.clone(), *width))
             .collect(),
     ));
     text.push_str(&line(
         columns
             .iter()
             .zip(&widths)
-            .map(|(column, width)| format!("{:<width$}", "-".repeat(column.chars().count())))
+            .map(|(column, width)| head(column, "-".repeat(column.chars().count()), *width))
             .collect(),
     ));
     for row in &rows {
@@ -9178,6 +9216,8 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "Get-ExecutionPolicy",
+    "Set-ExecutionPolicy",
     "Start-Process",
     "Wait-Process",
     "Stop-Process",
@@ -12072,7 +12112,7 @@ fn object_method(
             globalization::CULTURE_TYPE | globalization::FORM_TYPE | globalization::COMPARISON_TYPE
             | preferences::TYPE | preferences::ARGUMENT_TYPE | "System.Management.Automation.ErrorRecord" | "System.Management.Automation.ErrorCategoryInfo"
             | "System.Management.Automation.ErrorCategory" | "System.Management.Automation.ScopedItemOptions"
-            | "System.Guid" | "System.Management.Automation.VerbInfo"
+            | "System.Guid" | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
         ))));
         if text_type && let Some((_, text)) = entries.iter().find(|(key, _)| key == "__Text") {
             return Ok(text.clone());
