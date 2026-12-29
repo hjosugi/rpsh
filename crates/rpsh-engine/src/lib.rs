@@ -22,6 +22,7 @@ mod cmdlet_params;
 mod command_arguments;
 mod content;
 mod convert_path;
+mod convert_to_xml;
 mod data_file;
 mod dictionary_view;
 mod encoding;
@@ -2925,6 +2926,7 @@ impl Engine {
                 .test_connection(arguments, input, pipeline.is_some())
                 .map(Some),
             "format-hex" => self.format_hex(arguments, pipeline).map(Some),
+            "convertto-xml" => self.convert_to_xml(arguments, pipeline).map(Some),
             "format-custom" => self.format_custom(arguments, pipeline).map(Some),
             "convertto-clixml" => self.convert_to_clixml(arguments, pipeline).map(Some),
             "convertfrom-clixml" => self.convert_from_clixml(arguments, pipeline).map(Some),
@@ -9273,6 +9275,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Rename-ItemProperty",
     "Convert-Path",
     "Format-Hex",
+    "ConvertTo-Xml",
     "Format-Custom",
     "ConvertTo-CliXml",
     "ConvertFrom-CliXml",
