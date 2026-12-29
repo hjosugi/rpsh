@@ -1,0 +1,35 @@
+rpsh-golden-v2
+exit=0
+1:env:
+2:PATH
+ParsePathFormatError,Microsoft.PowerShell.Commands.SplitPathCommand
+4:
+6:a/b,d
+7:b,d
+8:.gz a.tar [.bashrc][]
+9:b
+10:./a.txt ./d/b.txt
+12:False
+14:False
+15:/d/b.txt
+16:False False
+17:PathNotFound,Microsoft.PowerShell.Commands.ResolvePathCommand
+18:./d
+19:True False
+20:b.txt
+21:a/b/c
+22:/x/y
+[a/b] parent=[a] leaf=[b] q=[ERR] nq=[a/b] e=[] b=[b]
+[a/b/] parent=[a] leaf=[b] q=[ERR] nq=[a/b/] e=[] b=[b]
+[a/b//] parent=[a] leaf=[b] q=[ERR] nq=[a/b//] e=[] b=[b]
+[/a] parent=[] leaf=[a] q=[ERR] nq=[/a] e=[] b=[a]
+[a] parent=[] leaf=[a] q=[ERR] nq=[a] e=[] b=[a]
+[a//b] parent=[a/] leaf=[b] q=[ERR] nq=[a//b] e=[] b=[b]
+[a\b] parent=[a] leaf=[b] q=[ERR] nq=[a\b] e=[] b=[b]
+[x\y\z] parent=[x/y] leaf=[z] q=[ERR] nq=[x\y\z] e=[] b=[z]
+[env:PATH] parent=[] leaf=[PATH] q=[env:] nq=[PATH] e=[] b=[PATH]
+[env:] parent=[] leaf=[] q=[env:] nq=[env:] e=[] b=[]
+[./a] parent=[.] leaf=[a] q=[ERR] nq=[./a] e=[] b=[a]
+[../a] parent=[..] leaf=[a] q=[ERR] nq=[../a] e=[] b=[a]
+[~/x] parent=[~] leaf=[x] q=[ERR] nq=[~/x] e=[] b=[x]
+[/a/b/c] parent=[/a/b] leaf=[c] q=[ERR] nq=[/a/b/c] e=[] b=[c]

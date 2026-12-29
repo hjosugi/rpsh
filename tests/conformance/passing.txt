@@ -109,6 +109,7 @@ cmdlets/session-files
 cmdlets/set-psdebug
 cmdlets/set-strictmode
 cmdlets/sort-options
+cmdlets/split-path-forms
 cmdlets/start-process
 cmdlets/stop-process
 cmdlets/strict-mode-checks

@@ -87,6 +87,7 @@ mod script_module;
 mod select_string;
 mod session_files;
 mod sorting;
+mod split_path;
 pub mod startup;
 mod streams;
 mod strict_mode;
@@ -2864,43 +2865,7 @@ impl Engine {
                 }
                 .into())
             }
-            "resolve-path" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let path = named
-                    .iter()
-                    .find(|(name, _)| {
-                        name.eq_ignore_ascii_case("path")
-                            || name.eq_ignore_ascii_case("literalpath")
-                    })
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
-                let Some(path) = path else {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Resolve-Path without a path",
-                    }
-                    .into());
-                };
-                if path.contains(['*', '?']) {
-                    let mut matches: Vec<Value> = expand_glob(&path)
-                        .into_iter()
-                        .map(|path| {
-                            let path = std::fs::canonicalize(&path)
-                                .map_or(path, |path| path.to_string_lossy().into_owned());
-                            Value::object(vec![("Path".to_owned(), Value::String(path.into()))])
-                        })
-                        .collect();
-                    matches.sort_by_key(ToString::to_string);
-                    return Ok(Some(matches));
-                }
-                let Ok(resolved) = std::fs::canonicalize(&path) else {
-                    self.report_missing_path("Resolve-Path", &path)?;
-                    return Ok(Some(Vec::new()));
-                };
-                Ok(Some(vec![Value::object(vec![(
-                    "Path".to_owned(),
-                    Value::String(resolved.to_string_lossy().to_string().into()),
-                )])]))
-            }
+            "resolve-path" => self.resolve_path(arguments, pipeline).map(Some),
             "set-item" => {
                 let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
@@ -4762,74 +4727,7 @@ impl Engine {
             "join-path" => self
                 .join_path(arguments, input, pipeline.is_some())
                 .map(Some),
-            "split-path" => {
-                let (positional, named) = self.evaluate_arguments_matching(arguments, |name| {
-                    match name.to_ascii_lowercase().as_str() {
-                        "leaf" | "leafbase" | "parent" | "qualifier" | "noqualifier"
-                        | "extension" | "isabsolute" | "resolve" => ArgumentBinding::Switch,
-                        _ => ArgumentBinding::Named,
-                    }
-                })?;
-                let path = named
-                    .iter()
-                    .find(|(name, _)| {
-                        name.eq_ignore_ascii_case("path")
-                            || name.eq_ignore_ascii_case("literalpath")
-                    })
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
-                let Some(path) = path else {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "Split-Path without a path",
-                    }
-                    .into());
-                };
-                if named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("noqualifier") && ops::is_true(value)
-                }) {
-                    return Ok(Some(vec![Value::String(path.into())]));
-                }
-                let path = std::path::Path::new(&path);
-                if named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("isabsolute") && ops::is_true(value)
-                }) {
-                    return Ok(Some(vec![Value::Bool(path.is_absolute())]));
-                }
-                if named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("extension") && ops::is_true(value)
-                }) {
-                    let extension = path
-                        .extension()
-                        .map(|value| format!(".{}", value.to_string_lossy()))
-                        .unwrap_or_default();
-                    return Ok(Some(vec![Value::String(extension.into())]));
-                }
-                if named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("leafbase") && ops::is_true(value)
-                }) {
-                    let base = path
-                        .file_stem()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_default();
-                    return Ok(Some(vec![Value::String(base.into())]));
-                }
-                if named
-                    .iter()
-                    .any(|(name, value)| name.eq_ignore_ascii_case("leaf") && ops::is_true(value))
-                {
-                    let leaf = path
-                        .file_name()
-                        .map(|name| name.to_string_lossy().into_owned())
-                        .unwrap_or_default();
-                    Ok(Some(vec![Value::String(leaf.into())]))
-                } else {
-                    let parent = path
-                        .parent()
-                        .map(|parent| parent.to_string_lossy().into_owned())
-                        .unwrap_or_default();
-                    Ok(Some(vec![Value::String(parent.into())]))
-                }
-            }
+            "split-path" => self.split_path(arguments, pipeline).map(Some),
             "set-content" => {
                 let (positional, mut named) =
                     self.evaluate_arguments_matching(arguments, function_drive::binding)?;
