@@ -333,6 +333,13 @@ impl Tokenizer<'_> {
             self.pos += 2;
         }
         self.push(FullTokenKind::Redirection, start, self.pos);
+        // What follows names a file, so `.hidden` is a word and not an
+        // operator.
+        if !self.bytes[start..self.pos].contains(&b'&') {
+            self.mode = Mode::Command;
+            self.command_seen = true;
+            self.statement_start = false;
+        }
         true
     }
 

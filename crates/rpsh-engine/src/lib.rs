@@ -44,6 +44,7 @@ mod function_drive;
 mod functions;
 mod get_command;
 mod globalization;
+mod group_info;
 mod help;
 mod history;
 mod input;
@@ -1986,9 +1987,15 @@ impl Engine {
                                 outputs.push(value);
                             }
                         }
-                    } else {
+                    } else if let Ok(value) = member(item, &member_name) {
                         self.check_strict_input_member(item, &member_name)?;
-                        outputs.push(member(item, &member_name)?);
+                        outputs.push(value);
+                    } else {
+                        // Not a property, so it names a method.
+                        let value = invoke_member(item, &member_name, &args)?;
+                        if !matches!(value, Value::AutomationNull) {
+                            outputs.push(value);
+                        }
                     }
                 }
                 Ok(Some(outputs))
@@ -2336,18 +2343,15 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
                     .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
-                let properties: Vec<String> = named
+                let properties: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("property"))
                     .map(|(_, value)| flatten_value(value.clone()))
                     .or_else(|| positional.first().map(|value| flatten_value(value.clone())))
-                    .map(|values| values.iter().map(ToString::to_string).collect())
                     .unwrap_or_default();
-                let property = properties.first().cloned();
-                if properties
-                    .iter()
-                    .any(|property| property.contains(['*', '?']))
-                {
+                if properties.iter().any(|property| {
+                    matches!(property, Value::String(name) if name.to_string_lossy().contains(['*', '?']))
+                }) {
                     return Err(RuntimeError::NotImplemented {
                         feature: "Group-Object with wildcard properties",
                     }
@@ -2366,14 +2370,27 @@ impl Engine {
                         case_sensitive,
                     )
                 };
-                if properties.len() > 1 {
+                if !properties.is_empty() {
                     type MultiGroup = (Vec<Vec<u8>>, Vec<Value>, Vec<Value>);
                     let mut groups: Vec<MultiGroup> = Vec::new();
                     for item in &items {
-                        let components: Vec<Value> = properties
-                            .iter()
-                            .map(|property| member(item, property).unwrap_or(Value::Null))
-                            .collect();
+                        let mut components = Vec::with_capacity(properties.len());
+                        for property in &properties {
+                            components.push(match property {
+                                Value::ScriptBlock(block) => {
+                                    calculated_property_value(self, block, item)?
+                                }
+                                Value::String(name) => {
+                                    member(item, &name.to_string_lossy()).unwrap_or(Value::Null)
+                                }
+                                _ => {
+                                    return Err(RuntimeError::NotImplemented {
+                                        feature: "this Group-Object property",
+                                    }
+                                    .into());
+                                }
+                            });
+                        }
                         let key: Vec<Vec<u8>> = components
                             .iter()
                             .map(&group_key)
@@ -2417,28 +2434,16 @@ impl Engine {
                                 .map(ToString::to_string)
                                 .collect::<Vec<_>>()
                                 .join(", ");
-                            let mut entries = vec![
-                                ("Values".to_owned(), Value::array(components)),
-                                ("Count".to_owned(), Value::Int32(group.len() as i32)),
-                            ];
-                            if !no_element {
-                                entries.push(("Group".to_owned(), Value::array(group)));
-                            }
-                            entries.push(("Name".to_owned(), Value::String(name.into())));
-                            Value::object(entries)
+                            let count = group.len();
+                            let group = (!no_element).then_some(group);
+                            group_info::object(name, count, group, components)
                         })
                         .collect();
                     return Ok(Some(outputs));
                 }
                 let mut groups: Vec<(Vec<u8>, String, Vec<Value>)> = Vec::new();
                 for item in &items {
-                    let (key, name) = match &property {
-                        Some(property) => {
-                            let value = member(item, property).unwrap_or(Value::Null);
-                            (group_key(&value)?, value.to_string())
-                        }
-                        None => (group_key(item)?, item.to_string()),
-                    };
+                    let (key, name) = (group_key(item)?, item.to_string());
                     if let Some((_, _, members)) =
                         groups.iter_mut().find(|(group, _, _)| group == &key)
                     {
@@ -2462,14 +2467,10 @@ impl Engine {
                 let outputs = groups
                     .into_iter()
                     .map(|(_, name, group)| {
-                        let mut entries = vec![
-                            ("Name".to_owned(), Value::String(name.into())),
-                            ("Count".to_owned(), Value::Int32(group.len() as i32)),
-                        ];
-                        if !no_element {
-                            entries.push(("Group".to_owned(), Value::array(group)));
-                        }
-                        Value::object(entries)
+                        let count = group.len();
+                        let values = vec![group.first().cloned().unwrap_or(Value::Null)];
+                        let group = (!no_element).then_some(group);
+                        group_info::object(name, count, group, values)
                     })
                     .collect();
                 Ok(Some(outputs))
@@ -2807,6 +2808,18 @@ impl Engine {
                 }
                 let literal = function_drive::option(&named, &["LiteralPath"]).is_some();
                 for path in paths {
+                    if let Some((drive, name)) = path.split_once(':')
+                        && drive.eq_ignore_ascii_case("env")
+                        && !name.contains(['*', '?', '['])
+                        && environment::get(&self.variables, name).is_some()
+                        && named.iter().all(|(key, _)| {
+                            key.eq_ignore_ascii_case("path")
+                                || key.eq_ignore_ascii_case("literalpath")
+                        })
+                    {
+                        environment::set(&mut self.variables, name, &Value::Null);
+                        continue;
+                    }
                     let Some(name) = function_drive::name(&path) else {
                         return Err(RuntimeError::NotImplemented {
                             feature: "Clear-Item for this provider",
@@ -4669,20 +4682,27 @@ impl Engine {
             "new-psrolecapabilityfile" => self.new_session_file(true, arguments).map(Some),
             "new-pssessionconfigurationfile" => self.new_session_file(false, arguments).map(Some),
             "invoke-expression" => {
-                let (positional, _) = self.evaluate_arguments(arguments)?;
-                let Some(source) = positional.first() else {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let mut sources = string_parameter(&positional, &named, &["Command"]);
+                if sources.is_empty() {
+                    sources = input.iter().map(ToString::to_string).collect();
+                }
+                if sources.is_empty() {
                     return Err(RuntimeError::NotImplemented {
                         feature: "Invoke-Expression without a script",
                     }
                     .into());
-                };
-                let script = parse(&source.to_string())?;
-                let saved = self.capture.take();
-                self.capture = Some(Vec::new());
-                let flow = self.exec_block(&script.statements, &mut capture_sink());
-                let outputs = self.capture.take().unwrap_or_default();
-                self.capture = saved;
-                flow?;
+                }
+                let mut outputs = Vec::new();
+                for source in sources {
+                    let script = parse(&source)?;
+                    let saved = self.capture.take();
+                    self.capture = Some(Vec::new());
+                    let flow = self.exec_block(&script.statements, &mut capture_sink());
+                    outputs.extend(self.capture.take().unwrap_or_default());
+                    self.capture = saved;
+                    flow?;
+                }
                 Ok(Some(outputs))
             }
             "get-variable" => {
@@ -5399,13 +5419,15 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "format-table" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
+                let (positional, named) =
+                    self.evaluate_arguments_matching(arguments, format_switches)?;
                 let property = expand_property_value(
                     input,
                     named
                         .iter()
                         .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                        .map(|(_, value)| value.clone()),
+                        .map(|(_, value)| value.clone())
+                        .or_else(|| positional.first().cloned()),
                 );
                 let hide_headers = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("hidetableheaders") && ops::is_true(value)
@@ -5423,13 +5445,15 @@ impl Engine {
                 )))
             }
             "format-list" => {
-                let (_, named) = self.evaluate_arguments(arguments)?;
+                let (positional, named) =
+                    self.evaluate_arguments_matching(arguments, format_switches)?;
                 let property = expand_property_value(
                     input,
                     named
                         .iter()
                         .find(|(name, _)| name.eq_ignore_ascii_case("property"))
-                        .map(|(_, value)| value.clone()),
+                        .map(|(_, value)| value.clone())
+                        .or_else(|| positional.first().cloned()),
                 );
                 script_module::check_default_view(input, property.is_none())?;
                 Ok(Some(mark_format(input, "List", property, false, false)))
@@ -6011,11 +6035,18 @@ impl Engine {
             "get-psdrive" => {
                 Stage::Providers.enter();
                 let (positional, named) = self.evaluate_arguments(arguments)?;
-                let wanted = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("name"))
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
+                let wanted = string_parameter(&positional, &named, &["Name", "LiteralName"]);
+                let providers = string_parameter(&[], &named, &["PSProvider"]);
+                if named.iter().any(|(name, _)| {
+                    !["name", "literalname", "psprovider"]
+                        .iter()
+                        .any(|known| name.eq_ignore_ascii_case(known))
+                }) {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "this Get-PSDrive parameter",
+                    }
+                    .into());
+                }
                 let drives = [
                     ("/", "FileSystem", "FileSystem"),
                     ("Alias", "Alias", "Alias"),
@@ -6026,9 +6057,13 @@ impl Engine {
                 ];
                 let mut outputs = Vec::new();
                 for (name, root, provider) in drives {
-                    if let Some(wanted) = &wanted
-                        && !ops::wildcard_match(name, wanted, false)
-                    {
+                    let matches = |patterns: &[String], text: &str| {
+                        patterns.is_empty()
+                            || patterns
+                                .iter()
+                                .any(|pattern| ops::wildcard_match(text, pattern, false))
+                    };
+                    if !matches(&wanted, name) || !matches(&providers, provider) {
                         continue;
                     }
                     outputs.push(Value::object(vec![
@@ -6054,9 +6089,17 @@ impl Engine {
                     ("Function", "Function"),
                     ("Variable", "Variable"),
                 ];
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let wanted = string_parameter(&positional, &named, &["PSProvider"]);
                 Ok(Some(
                     providers
                         .into_iter()
+                        .filter(|(name, _)| {
+                            wanted.is_empty()
+                                || wanted
+                                    .iter()
+                                    .any(|pattern| ops::wildcard_match(name, pattern, false))
+                        })
                         .map(|(name, drive)| {
                             Value::object(vec![
                                 ("Name".to_owned(), Value::String(name.into())),
@@ -6478,16 +6521,26 @@ impl Engine {
                 let compress = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("compress") && ops::is_true(value)
                 });
-                let values = if input.is_empty() {
-                    positional
-                } else {
+                let values = if input.len() > 1 {
+                    vec![Value::array(input.to_vec())]
+                } else if !input.is_empty() {
                     input.to_vec()
+                } else if let Some((_, value)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                {
+                    vec![value.clone()]
+                } else {
+                    positional
                 };
                 let as_array = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("asarray") && ops::is_true(value)
                 });
                 if as_array {
-                    let array = Value::array(values);
+                    let array = match values.as_slice() {
+                        [value] if value.sequence().is_some() => value.clone(),
+                        _ => Value::array(values),
+                    };
                     let text = if compress {
                         json_stringify(&array)?
                     } else {
@@ -8442,6 +8495,16 @@ fn calculated_property_value(
     })
 }
 
+/// The switches of `Format-Table` and `Format-List`, which take no value.
+fn format_switches(name: &str) -> ArgumentBinding {
+    match name.to_ascii_lowercase().as_str() {
+        "autosize" | "hidetableheaders" | "wrap" | "force" | "repeatheader" => {
+            ArgumentBinding::Switch
+        }
+        _ => ArgumentBinding::Named,
+    }
+}
+
 fn format_table_properties(value: &Value) -> Vec<String> {
     let Value::Object(entries) = value else {
         return Vec::new();
@@ -8615,6 +8678,9 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         return text;
     }
     if let Some(text) = dictionary_view::view(input, width) {
+        return text;
+    }
+    if let Some(text) = group_info::table(input, width) {
         return text;
     }
     if let Some(text) = history::table(input, width) {
@@ -8791,7 +8857,8 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         };
         let cells: Vec<String> = layout
             .iter()
-            .map(|&(index, slot, cut)| {
+            .enumerate()
+            .map(|(position, &(index, slot, cut))| {
                 let mut cell = dictionary_view::one_line(&fields[index]);
                 if cut {
                     cell = truncated(&cell, slot);
@@ -8810,12 +8877,15 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                     .unwrap_or(false);
                 if aligns_right {
                     format!("{cell:>slot$}")
+                } else if position + 1 == layout.len() {
+                    // Never padded, though its separator stays when empty.
+                    cell
                 } else {
                     format!("{cell:<slot$}")
                 }
             })
             .collect();
-        text.push_str(cells.join(" ").trim_end());
+        text.push_str(&cells.join(" "));
         text.push('\n');
     }
     text.push('\n');
@@ -8930,6 +9000,9 @@ fn format_host_stream(objects: &[Value]) -> String {
     if let Some(text) = dictionary_view::view(objects, 79) {
         return text;
     }
+    if let Some(text) = group_info::table(objects, 79) {
+        return text;
+    }
     if let Some(text) = history::table(objects, 79) {
         return text;
     }
@@ -9033,6 +9106,11 @@ fn format_host_stream(objects: &[Value]) -> String {
                 .unwrap_or(0)
         })
         .collect();
+    // A column of numbers, as the first row decides, pads its empty cells too.
+    let numbers: Vec<bool> = rows.iter().find_map(|row| row.as_ref().ok()).map_or_else(
+        || vec![false; columns.len()],
+        |row| row.iter().map(|(_, numeric)| *numeric).collect(),
+    );
     // The headers of policy enum columns sit on the right, like their values.
     let head = |column: &String, header: String, width: usize| {
         let right = matches!(first, Value::Object(entries) if entries.iter().any(
@@ -9075,8 +9153,11 @@ fn format_host_stream(objects: &[Value]) -> String {
             .enumerate()
             .map(|(index, (value, numeric))| {
                 let value = dictionary_view::one_line(value);
-                if *numeric {
+                if *numeric || (value.is_empty() && numbers[index]) {
                     format!("{:>width$}", value, width = widths[index])
+                } else if index + 1 == columns.len() {
+                    // The last column is never padded.
+                    value
                 } else {
                     format!("{:<width$}", value, width = widths[index])
                 }

@@ -28,6 +28,32 @@ pub fn command_table(
     )
 }
 
+/// The built-in GroupInfo view.
+pub fn group_table(items: &[CommandTableItem<3>], width: usize) -> String {
+    fixed_table(
+        items,
+        width,
+        ["Count", "Name", "Group"],
+        [5, 25, width],
+        [true, false, false],
+        false,
+        false,
+    )
+}
+
+/// The view of a group made without its elements.
+pub fn group_count_table(items: &[CommandTableItem<2>], width: usize) -> String {
+    fixed_table(
+        items,
+        width,
+        ["Count", "Name"],
+        [5, width],
+        [true, false],
+        false,
+        false,
+    )
+}
+
 /// The built-in PSModuleInfo view. ExportedCommands uses the columns left.
 pub fn module_table(items: &[CommandTableItem<5>], width: usize) -> String {
     fixed_table(

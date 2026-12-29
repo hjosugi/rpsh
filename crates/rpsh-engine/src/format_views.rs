@@ -8,7 +8,8 @@ use rpsh_runtime::{PsString, RuntimeError, ScriptBlock, Value};
 
 use super::{
     Engine, EngineError, ScriptException, calculated_property_value, errors, format_custom,
-    format_hex, format_value_group, format_wide, hidden_type, is_hidden, member, visible_entries,
+    format_hex, format_value_group, format_wide, group_info, hidden_type, is_hidden, member,
+    visible_entries,
 };
 
 const SESSION: &str = "__FormatSession";
@@ -184,7 +185,12 @@ pub(super) fn shape(value: &Value) -> Result<Shape, EngineError> {
                 return Ok(Shape::Custom);
             }
             Ok(match hidden_type(value).as_deref() {
-                None | Some("System.Management.Automation.PSCustomObject") => Shape::Custom,
+                None
+                | Some(
+                    "System.Management.Automation.PSCustomObject"
+                    | group_info::TYPE_NAME
+                    | group_info::NO_ELEMENT,
+                ) => Shape::Custom,
                 Some(
                     "System.Collections.Hashtable"
                     | "System.Collections.Specialized.OrderedDictionary",
