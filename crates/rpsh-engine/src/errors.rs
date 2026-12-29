@@ -560,6 +560,36 @@ impl Engine {
         self.emit_error(record, action != "silentlycontinue")
     }
 
+    /// `Get-Variable` of a name no variable has.
+    pub(super) fn report_missing_variable(&mut self, name: &str) -> Result<(), EngineError> {
+        // One PowerShell defines and rpsh does not is not missing.
+        let automatic = include_str!("../../../inventory/variables.tsv")
+            .lines()
+            .filter_map(|line| line.split('\t').next())
+            .any(|known| known.eq_ignore_ascii_case(name));
+        if automatic {
+            return Err(RuntimeError::NotImplemented {
+                feature: "this automatic variable",
+            }
+            .into());
+        }
+        let message = format!("Cannot find a variable with the name '{name}'.");
+        let exception = Value::object(vec![
+            (
+                "__TypeName".to_owned(),
+                Value::String("System.Management.Automation.ItemNotFoundException".into()),
+            ),
+            ("Message".to_owned(), Value::String(message.as_str().into())),
+        ]);
+        self.report_record(record_with_exception(
+            "VariableNotFound,Microsoft.PowerShell.Commands.GetVariableCommand",
+            &format!("ObjectNotFound: ({name}:String) [Get-Variable], ItemNotFoundException"),
+            exception,
+            &message,
+            Value::String(name.into()),
+        ))
+    }
+
     /// An error that ends only its statement is shown, and the next statement
     /// runs, unless something above waits for it: `try`, `trap`, a class
     /// method, `throw` or a `Stop` preference. Returns whether to go on.

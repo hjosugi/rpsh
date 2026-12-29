@@ -270,6 +270,8 @@ pub fn add(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
         let mut result = items.to_vec();
         match right.sequence() {
             Some(more) => result.extend(more.iter().cloned()),
+            // A command that wrote nothing adds nothing, unlike `$null`.
+            None if *right == Value::AutomationNull => {}
             None => result.push(right.clone()),
         }
         return Ok(Value::array(result));

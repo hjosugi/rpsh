@@ -527,13 +527,25 @@ impl Parser<'_> {
         )
     }
 
-    /// The right side of an assignment or of a hashtable entry.
+    /// What follows `=`, `return`, `throw` or `in`, or stands in a hashtable
+    /// entry: an expression, a statement such as `if`, or a pipeline.
     fn value_expression(&mut self) -> Result<Expr, ParseError> {
-        if !self.at_value_statement() {
-            return self.nested_expression();
-        }
         let start = self.peek().span;
-        let statement = self.statement()?;
+        let statement = if self.at_value_statement() {
+            self.statement()?
+        } else {
+            match self.assignment_value()? {
+                AssignmentValue::Expression(value) => return Ok(value),
+                AssignmentValue::Pipeline(commands) => Statement::Pipeline {
+                    commands,
+                    span: start.to(self.previous_span()),
+                },
+                AssignmentValue::Chain(chain) => Statement::PipelineChain {
+                    chain,
+                    span: start.to(self.previous_span()),
+                },
+            }
+        };
         let span = start.to(self.previous_span());
         self.expr(ExprKind::Group(vec![statement]), span)
     }
@@ -1674,7 +1686,7 @@ impl Parser<'_> {
         }
         self.pos += 1;
         self.skip_newlines();
-        let collection = self.nested_expression()?;
+        let collection = self.value_expression()?;
         self.skip_newlines();
         if self.peek().kind != TokenKind::RParen {
             return self.refuse(SYNTAX_ERRORS);
@@ -1821,7 +1833,7 @@ impl Parser<'_> {
         let value = if self.at_statement_end() {
             None
         } else {
-            Some(self.nested_expression()?)
+            Some(self.value_expression()?)
         };
         let span = value.as_ref().map_or(start, |expr| start.to(expr.span));
         Ok(Statement::Throw { value, span })
@@ -1836,7 +1848,7 @@ impl Parser<'_> {
                 span: start,
             });
         }
-        let value = self.nested_expression()?;
+        let value = self.value_expression()?;
         let span = start.to(value.span);
         Ok(Statement::Return {
             value: Some(value),

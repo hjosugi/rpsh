@@ -4927,23 +4927,22 @@ impl Engine {
                         let global = is_global_scope(name);
                         let value = self.variables.error_value(global);
                         if value_only {
-                            return value;
+                            return Some(value);
                         }
                         let options = if global || !self.variables.contains_key("Error") {
                             "Constant"
                         } else {
                             "None"
                         };
-                        return ps_variable::with_options(
+                        return Some(ps_variable::with_options(
                             "Error",
                             value,
                             options,
                             if options == "Constant" { 2 } else { 0 },
-                        );
+                        ));
                     }
-                    let value = lookup(name, &self.variables, !self.last_failed, &self.functions)
-                        .unwrap_or(Value::Null);
-                    if value_only {
+                    let value = lookup(name, &self.variables, !self.last_failed, &self.functions)?;
+                    Some(if value_only {
                         value
                     } else if let Some(canonical) = preferences::variable_name(key) {
                         preferences::variable_info(canonical, value)
@@ -4951,11 +4950,15 @@ impl Engine {
                         self.variables
                             .expose(name, key)
                             .unwrap_or_else(|| ps_variable::make(key, value, false))
-                    }
+                    })
                 };
+                let found: Vec<_> = names.iter().map(|name| get(name)).collect();
                 let mut outputs = Vec::with_capacity(names.len());
-                for name in names {
-                    outputs.push(get(&name));
+                for (name, found) in names.iter().zip(found) {
+                    match found {
+                        Some(variable) => outputs.push(variable),
+                        None => self.report_missing_variable(name)?,
+                    }
                 }
                 Ok(Some(outputs))
             }

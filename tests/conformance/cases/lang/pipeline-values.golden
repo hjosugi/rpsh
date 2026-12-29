@@ -1,0 +1,19 @@
+rpsh-golden-v2
+exit=0
+3 2 4 6
+5 0
+7 2
+2
+2 4 6
+a
+b
+h
+2
+2
+1
+7
+boom
+yes
+True VariableNotFound,Microsoft.PowerShell.Commands.GetVariableCommand
+ObjectNotFound: (nope:String) [Get-Variable], ItemNotFoundException
+Cannot find a variable with the name 'nope'.
