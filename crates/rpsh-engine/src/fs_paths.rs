@@ -181,6 +181,15 @@ pub(super) fn provider_path(command: (&str, &str), input: &str) -> Result<String
     Ok(normalize(&format!("{}/{rest}", base.trim_end_matches('/'))))
 }
 
+/// `path` as an absolute path, without `.` and `..`.
+pub(super) fn full_path(path: &str) -> String {
+    if path.starts_with('/') {
+        normalize(path)
+    } else {
+        absolute(path)
+    }
+}
+
 fn absolute(relative: &str) -> String {
     let base = std::env::current_dir()
         .map(|path| path.to_string_lossy().into_owned())

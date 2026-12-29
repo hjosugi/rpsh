@@ -1,0 +1,22 @@
+rpsh-golden-v2
+exit=0
+ROOT/a.txt
+ROOT/sub
+ROOT/a.txt
+ROOT/sub/b.txt
+ROOT/a.txt
+ROOT/sub/b.txt
+ROOT/a.txt
+ROOT/sub/b.txt
+ROOT/sub/b.txt
+ROOT/sub
+ROOT/sub
+Microsoft.PowerShell.Core\FileSystem::ROOT/sub/b.txt
+Microsoft.PowerShell.Core\FileSystem::ROOT/sub
+b.txt
+b.txt b .txt 3 True False
+ROOT
+sub sub True True True
+base=[] ext=[.hidden]
+ROOT/a.txt
+new.log new .log 0 ROOT/new.log

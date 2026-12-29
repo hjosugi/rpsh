@@ -35,6 +35,7 @@ mod format_custom;
 mod format_hex;
 mod format_views;
 mod format_wide;
+mod fs_item;
 mod fs_paths;
 mod function_drive;
 mod functions;
@@ -3316,7 +3317,10 @@ impl Engine {
                             .into(),
                         ),
                     ),
-                    ("FullName".to_owned(), Value::String(path.into())),
+                    (
+                        "FullName".to_owned(),
+                        Value::String(fs_paths::full_path(&path).into()),
+                    ),
                 ])]))
             }
             "remove-item" => {
@@ -3664,7 +3668,7 @@ impl Engine {
                 } else {
                     None
                 };
-                let mut entries: Vec<(String, bool, u64)> = Vec::new();
+                let mut entries: Vec<(String, bool, u64, String)> = Vec::new();
                 for path in &paths {
                     let path = expand_home(path);
                     if path.contains(['*', '?']) {
@@ -3672,16 +3676,18 @@ impl Engine {
                             let target = std::path::Path::new(&matched);
                             let is_dir = target.is_dir();
                             let length = target.metadata().map_or(0, |meta| meta.len());
-                            entries.push((matched, is_dir, length));
+                            let full = fs_paths::full_path(&matched);
+                            entries.push((matched, is_dir, length, full));
                         }
                     } else if std::path::Path::new(&path).is_file() {
                         let length = std::fs::metadata(&path).map_or(0, |meta| meta.len());
+                        let full = fs_paths::full_path(&path);
                         let name = if names_only {
                             path.rsplit('/').next().unwrap_or(&path).to_owned()
                         } else {
                             path
                         };
-                        entries.push((name, false, length));
+                        entries.push((name, false, length, full));
                     } else {
                         let include_hidden = force
                             || attributes
@@ -3692,9 +3698,9 @@ impl Engine {
                 }
                 if let Some(depth) = depth {
                     let depth = depth.max(0) as usize;
-                    entries.retain(|(name, _, _)| name.matches('/').count() <= depth);
+                    entries.retain(|(name, _, _, _)| name.matches('/').count() <= depth);
                 }
-                entries.retain(|(name, is_dir, _)| {
+                entries.retain(|(name, is_dir, _, _)| {
                     let leaf = name.rsplit('/').next().unwrap_or(name);
                     for (negated, attribute) in &attributes {
                         let metadata_path = metadata_base.as_ref().map_or_else(
@@ -3749,11 +3755,11 @@ impl Engine {
                         None => true,
                     }
                 });
-                entries.sort_by_key(|(name, is_dir, _)| (!*is_dir, name.to_lowercase()));
+                entries.sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
                 Ok(Some(
                     entries
                         .into_iter()
-                        .map(|(name, is_dir, length)| {
+                        .map(|(name, is_dir, length, full)| {
                             if names_only {
                                 let leaf = if wildcard_path {
                                     name.rsplit('/').next().unwrap_or(&name).to_owned()
@@ -3776,7 +3782,7 @@ impl Engine {
                                         ),
                                     ),
                                     ("Name".to_owned(), Value::String(leaf.clone().into())),
-                                    ("FullName".to_owned(), Value::String(name.clone().into())),
+                                    ("FullName".to_owned(), Value::String(full.into())),
                                     ("PSIsContainer".to_owned(), Value::Bool(is_dir)),
                                     (
                                         "Mode".to_owned(),
@@ -3816,26 +3822,12 @@ impl Engine {
                                     ));
                                 }
                                 if !is_dir {
-                                    let path = std::path::Path::new(&leaf);
-                                    entries.push((
-                                        "BaseName".to_owned(),
-                                        Value::String(
-                                            path.file_stem()
-                                                .map_or_else(String::new, |value| {
-                                                    value.to_string_lossy().into_owned()
-                                                })
-                                                .into(),
-                                        ),
-                                    ));
+                                    let (base, extension) = fs_item::split_name(&leaf);
+                                    entries
+                                        .push(("BaseName".to_owned(), Value::String(base.into())));
                                     entries.push((
                                         "Extension".to_owned(),
-                                        Value::String(
-                                            path.extension()
-                                                .map_or_else(String::new, |value| {
-                                                    format!(".{}", value.to_string_lossy())
-                                                })
-                                                .into(),
-                                        ),
+                                        Value::String(extension.into()),
                                     ));
                                 }
                                 Value::object(entries)
@@ -9174,7 +9166,11 @@ fn unix_mode_string(path: &std::path::Path) -> String {
 }
 
 fn item_value(text: &str) -> Value {
-    let target = std::path::Path::new(text);
+    let full = fs_paths::full_path(text);
+    let target = std::path::Path::new(&full);
+    let leaf = target
+        .file_name()
+        .map_or_else(|| full.clone(), |name| name.to_string_lossy().into_owned());
     let mut entries = vec![
         (
             "__TypeName".to_owned(),
@@ -9187,7 +9183,7 @@ fn item_value(text: &str) -> Value {
                 .into(),
             ),
         ),
-        ("FullName".to_owned(), Value::String(text.to_owned().into())),
+        ("FullName".to_owned(), Value::String(full.as_str().into())),
         ("PSIsContainer".to_owned(), Value::Bool(target.is_dir())),
         (
             "Mode".to_owned(),
@@ -9223,15 +9219,7 @@ fn item_value(text: &str) -> Value {
                     .unwrap_or(false),
             ),
         ),
-        (
-            "Name".to_owned(),
-            Value::String(
-                target
-                    .file_name()
-                    .map_or_else(String::new, |name| name.to_string_lossy().to_string())
-                    .into(),
-            ),
-        ),
+        ("Name".to_owned(), Value::String(leaf.as_str().into())),
     ];
     if let Ok(metadata) = std::fs::symlink_metadata(target)
         && metadata.file_type().is_symlink()
@@ -9254,24 +9242,9 @@ fn item_value(text: &str) -> Value {
             "Length".to_owned(),
             Value::Int64(target.metadata().map_or(0, |meta| meta.len()) as i64),
         ));
-        entries.push((
-            "BaseName".to_owned(),
-            Value::String(
-                target
-                    .file_stem()
-                    .map_or_else(String::new, |value| value.to_string_lossy().to_string())
-                    .into(),
-            ),
-        ));
-        entries.push((
-            "Extension".to_owned(),
-            Value::String(
-                target
-                    .extension()
-                    .map_or_else(String::new, |value| format!(".{}", value.to_string_lossy()))
-                    .into(),
-            ),
-        ));
+        let (base, extension) = fs_item::split_name(&leaf);
+        entries.push(("BaseName".to_owned(), Value::String(base.into())));
+        entries.push(("Extension".to_owned(), Value::String(extension.into())));
     }
     Value::object(entries)
 }
@@ -9281,7 +9254,7 @@ fn collect_children(
     recurse: bool,
     force: bool,
     prefix: &str,
-    entries: &mut Vec<(String, bool, u64)>,
+    entries: &mut Vec<(String, bool, u64, String)>,
 ) {
     if let Ok(read) = std::fs::read_dir(path) {
         for entry in read.flatten() {
@@ -9292,7 +9265,8 @@ fn collect_children(
                     continue;
                 }
                 let relative = format!("{prefix}{name}");
-                entries.push((relative.clone(), is_dir, length));
+                let full = fs_paths::full_path(&entry.path().to_string_lossy());
+                entries.push((relative.clone(), is_dir, length, full));
                 if recurse && is_dir {
                     collect_children(
                         &entry.path().to_string_lossy(),
@@ -12256,6 +12230,9 @@ fn object_method(
     if let Some(result) = child_process::method(entries, name, arguments) {
         return result;
     }
+    if let Some(text) = fs_item::method(entries, name, arguments) {
+        return Ok(text);
+    }
     if arguments.is_empty() && name.eq_ignore_ascii_case("ToString") {
         if entries.iter().any(|(key, _)| key == "__PSTypeNames") {
             return Ok(entries
@@ -12692,6 +12669,9 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
         }
         Value::Object(entries) => {
             if let Some(result) = child_process::member(value, entries, name) {
+                return result;
+            }
+            if let Some(result) = fs_item::member(entries, name) {
                 return result;
             }
             if name.eq_ignore_ascii_case("psobject") || name.eq_ignore_ascii_case("pscustomobject")

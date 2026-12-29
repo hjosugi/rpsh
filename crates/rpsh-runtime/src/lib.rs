@@ -266,6 +266,15 @@ impl fmt::Display for Value {
                 {
                     return fmt::Display::fmt(text, f);
                 }
+                // FileSystemInfo.ToString is the full path.
+                if entries.iter().any(|(key, value)| {
+                    key == "__TypeName"
+                        && matches!(value, Value::String(ty) if matches!(ty.as_ascii(), Some("System.IO.FileInfo" | "System.IO.DirectoryInfo")))
+                }) && let Some((_, Value::String(full))) =
+                    entries.iter().find(|(key, _)| key == "FullName")
+                {
+                    return write!(f, "{full}");
+                }
                 // Process.ToString names the class and the process.
                 if let Some((_, name)) = entries.iter().find(|(key, _)| key == "__ProcessName") {
                     return match name {

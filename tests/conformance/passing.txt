@@ -26,6 +26,7 @@ cmdlets/dot-source-fixture
 cmdlets/execution-policy
 cmdlets/export-import-alias
 cmdlets/file-hash
+cmdlets/file-item-members
 cmdlets/files
 cmdlets/format-custom
 cmdlets/format-hex
