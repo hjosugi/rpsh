@@ -1,0 +1,74 @@
+rpsh-golden-v2
+exit=0
+== empty
+0
+4096
+== add
+AddHistoryInvalidInput,Microsoft.PowerShell.Commands.AddHistoryCommand | InvalidData: (abc:PSObject) [Add-History], InvalidDataException | Cannot add history because the input object has a format that is not valid.
+AddHistoryInvalidInput,Microsoft.PowerShell.Commands.AddHistoryCommand | InvalidData: (5:PSObject) [Add-History], InvalidDataException | Cannot add history because the input object has a format that is not valid.
+AddHistoryInvalidInput,Microsoft.PowerShell.Commands.AddHistoryCommand | InvalidData: (@{CommandLine=x}:PSObject) [Add-History], InvalidDataException | Cannot add history because the input object has a format that is not valid.
+AddHistoryInvalidInput,Microsoft.PowerShell.Commands.AddHistoryCommand | InvalidData: (@{CommandLine=x; Ex…0-01-02 03:04:05.5}:PSObject) [Add-History], InvalidDataException | Cannot add history because the input object has a format that is not valid.
+AddHistoryInvalidInput,Microsoft.PowerShell.Commands.AddHistoryCommand | InvalidData: (@{CommandLine=x; Ex…0-01-02 03:04:05.5}:PSObject) [Add-History], InvalidDataException | Cannot add history because the input object has a format that is not valid.
+4 d Completed Microsoft.PowerShell.Commands.HistoryInfo
+1 a Completed 500 2020 00:00:00.5000000
+2 b Completed 500 2020 00:00:00.5000000
+3 c Failed 500 2020 00:00:00.5000000
+4 d Completed 500 2020 00:00:00.5000000
+5
+[1:a,2:b,3:c,4:d,5:a]
+== get
+3
+1
+2
+2
+4
+5
+2
+3
+1
+2
+0
+0
+5
+3
+1
+GetHistoryNoHistoryForId,Microsoft.PowerShell.Commands.GetHistoryCommand | ObjectNotFound: (99:Int64) [Get-History], ArgumentException | Cannot locate the history for Id 99.
+! ParameterArgumentValidationError,Microsoft.PowerShell.Commands.GetHistoryCommand | Cannot validate argument on parameter 'Id'. The 0 argument is less than the minimum allowed range of 1. Supply an argument that is greater than or equal to 1 and then try the command again.
+! ParameterArgumentValidationError,Microsoft.PowerShell.Commands.GetHistoryCommand | Cannot validate argument on parameter 'Count'. The -1 argument is less than the minimum allowed range of 0. Supply an argument that is greater than or equal to 0 and then try the command again.
+! GetHistoryNoCountWithMultipleIds,Microsoft.PowerShell.Commands.GetHistoryCommand | The count cannot be combined with multiple Ids.
+! NamedParameterNotFound,Microsoft.PowerShell.Commands.GetHistoryCommand | A parameter cannot be found that matches parameter name 'Nope'.
+== clear
+all 
+literal 1:b,2:a,3:ab,4:a,5:abc,6:z
+literal-newest 0:a,1:b,2:a,3:ab,5:abc,6:z
+literal-two 2:a,3:ab,4:a,5:abc,6:z
+literal-count 1:b,3:ab,4:a,5:abc,6:z
+literal-count-newest 0:a,1:b,3:ab,5:abc,6:z
+wildcard 1:b,6:z
+wildcard-count 0:a,1:b,2:a,3:ab,6:z
+question 0:a,1:b,2:a,4:a,5:abc,6:z
+bracket 1:b,3:ab,5:abc
+case 0:a,1:b,2:a,3:ab,4:a,6:z
+id 0:a,2:a,4:a,5:abc,6:z
+id-count 0:a,1:b,4:a,5:abc,6:z
+id-count-newest 0:a,1:b,2:a,5:abc,6:z
+id-newest 0:a,1:b,2:a,4:a,5:abc,6:z
+count 2:a,3:ab,4:a,5:abc,6:z
+count-newest 0:a,1:b,2:a,3:ab,4:a
+newest 
+! ParameterArgumentValidationError,Microsoft.PowerShell.Commands.ClearHistoryCommand | Cannot validate argument on parameter 'Count'. The 0 argument is less than the minimum allowed range of 1. Supply an argument that is greater than or equal to 1 and then try the command again.
+bad-count 0:a,1:b,2:a,3:ab,4:a,5:abc,6:z
+! ParameterArgumentValidationError,Microsoft.PowerShell.Commands.ClearHistoryCommand | Cannot validate argument on parameter 'Id'. The 0 argument is less than the minimum allowed range of 1. Supply an argument that is greater than or equal to 1 and then try the command again.
+bad-id 0:a,1:b,2:a,3:ab,4:a,5:abc,6:z
+! GetHistoryNoCountWithMultipleIds,Microsoft.PowerShell.Commands.ClearHistoryCommand | The count cannot be combined with multiple Ids.
+ids-count 0:a,1:b,2:a,3:ab,4:a,5:abc,6:z
+! NoCountWithMultipleCmdLine ,Microsoft.PowerShell.Commands.ClearHistoryCommand | The count cannot be combined with multiple CommandLine parameters.
+lines-count 0:a,1:b,2:a,3:ab,4:a,5:abc,6:z
+! AmbiguousParameterSet,Microsoft.PowerShell.Commands.ClearHistoryCommand | Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.
+both 0:a,1:b,2:a,3:ab,4:a,5:abc,6:z
+GetHistoryNoHistoryForId,Microsoft.PowerShell.Commands.ClearHistoryCommand | ObjectNotFound: (9999:Int64) [Clear-History], ArgumentException | Cannot locate the history for Id 9999.
+missing 0:a,1:b,2:a,3:ab,4:a,5:abc,6:z
+== capacity
+m2
+m3
+2

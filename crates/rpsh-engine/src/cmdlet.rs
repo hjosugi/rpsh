@@ -3,7 +3,7 @@ use super::{
     CallArgument, Engine, EngineError, PreparedArguments, ScriptException,
     errors::record_with_exception, hidden_type, input,
 };
-use rpsh_commands::framework::{BoundParameters, CommandRuntime, Registration};
+use rpsh_commands::framework::{BoundParameters, Cmdlet, CommandRuntime, Registration};
 use rpsh_commands::signature::{COMMON_PARAMETERS, Parameter, ParameterType, Signature};
 use rpsh_runtime::{ArrayList, PsString, RuntimeError, Value, ops};
 use rpsh_syntax::ArgumentSeparator;
@@ -463,7 +463,7 @@ impl CommandRuntime<EngineError> for Runtime<'_> {
 
 /// Validate both capture targets before changing either session variable.
 fn capture_target(
-    entry: &Entry,
+    signature: &Signature,
     bound: &BoundParameters,
     parameter: &str,
 ) -> Result<Option<(bool, String)>, EngineError> {
@@ -516,11 +516,11 @@ fn capture_target(
         let record = super::error_record(
             &format!(
                 "ParameterArgumentValidationError,{}",
-                entry.signature.implementation
+                signature.implementation
             ),
             &format!(
                 "InvalidData: (:) [{}], ParameterBindingValidationException",
-                entry.signature.name
+                signature.name
             ),
             "System.Management.Automation.ParameterBindingValidationException",
             &message,
@@ -571,16 +571,31 @@ impl Engine {
         args: &PreparedArguments<'_>,
         pipeline: Option<&[Value]>,
     ) -> Result<Vec<Value>, EngineError> {
-        let Invocation { mut bound, common } = bind(entry.signature, args)?;
-        let out_variable = capture_target(entry, &bound, "OutVariable")?;
-        let error_variable = capture_target(entry, &bound, "ErrorVariable")?;
-        let pipeline_param = entry
-            .signature
+        self.run_cmdlet(
+            entry.signature,
+            (entry.construct)().as_mut(),
+            args,
+            pipeline,
+        )
+    }
+
+    /// Binds and runs a cmdlet the caller constructed, for the ones that carry
+    /// session state the registration table cannot capture.
+    pub(super) fn run_cmdlet(
+        &mut self,
+        signature: &'static Signature,
+        cmdlet: &mut dyn Cmdlet<EngineError>,
+        args: &PreparedArguments<'_>,
+        pipeline: Option<&[Value]>,
+    ) -> Result<Vec<Value>, EngineError> {
+        let Invocation { mut bound, common } = bind(signature, args)?;
+        let out_variable = capture_target(signature, &bound, "OutVariable")?;
+        let error_variable = capture_target(signature, &bound, "ErrorVariable")?;
+        let pipeline_param = signature
             .parameters
             .iter()
             .find(|p| p.from_pipeline && bound.get(p.name).is_none());
-        let missing = entry
-            .signature
+        let missing = signature
             .parameters
             .iter()
             .filter(|p| {
@@ -592,14 +607,13 @@ impl Engine {
             .collect::<Vec<_>>();
         if !missing.is_empty() {
             return Err(binding_error(
-                entry.signature,
+                signature,
                 "MissingMandatoryParameter",
                 &["", &format!(" {}", missing.join(" "))],
             ));
         }
         let out_variable = self.capture_cmdlet_variable(out_variable)?;
         let error_variable = self.capture_cmdlet_variable(error_variable)?;
-        let mut cmdlet = (entry.construct)();
         let mut runtime = Runtime {
             engine: self,
             common: &common,
@@ -613,7 +627,7 @@ impl Engine {
                 Some(inputs) => {
                     for value in inputs {
                         if let Some(param) = pipeline_param {
-                            if let Some(record) = mandatory_error(entry.signature, param, value) {
+                            if let Some(record) = mandatory_error(signature, param, value) {
                                 runtime.write_error(record)?;
                                 continue;
                             }
@@ -621,7 +635,7 @@ impl Engine {
                             cmdlet.process(&bound, &mut runtime)?;
                         } else {
                             runtime.write_error(binding_record(
-                                entry.signature,
+                                signature,
                                 "InputObjectNotBound",
                                 &[],
                                 value.clone(),

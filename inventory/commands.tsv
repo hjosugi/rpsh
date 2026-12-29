@@ -11,8 +11,8 @@ module	name	kind	platform	status
 (session)	TabExpansion2	Function	linux-x64	todo
 Microsoft.PowerShell.Archive	Compress-Archive	Function	linux-x64	todo
 Microsoft.PowerShell.Archive	Expand-Archive	Function	linux-x64	todo
-Microsoft.PowerShell.Core	Add-History	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Core	Clear-History	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Add-History	Cmdlet	linux-x64	partial
+Microsoft.PowerShell.Core	Clear-History	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Debug-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Disable-ExperimentalFeature	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Enable-ExperimentalFeature	Cmdlet	linux-x64	todo
@@ -25,7 +25,7 @@ Microsoft.PowerShell.Core	ForEach-Object	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-ExperimentalFeature	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-Help	Cmdlet	linux-x64	partial
-Microsoft.PowerShell.Core	Get-History	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Get-History	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Get-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-Module	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-PSHostProcessInfo	Cmdlet	linux-x64	todo
@@ -33,7 +33,7 @@ Microsoft.PowerShell.Core	Get-PSSession	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-PSSubsystem	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Import-Module	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Invoke-Command	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Core	Invoke-History	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Invoke-History	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	New-Module	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	New-ModuleManifest	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	New-PSRoleCapabilityFile	Cmdlet	linux-x64	todo

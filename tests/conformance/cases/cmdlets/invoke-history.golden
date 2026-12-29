@@ -1,0 +1,32 @@
+rpsh-golden-v2
+exit=0
+! InvokeHistoryNoLastHistoryEntryFound,Microsoft.PowerShell.Commands.InvokeHistoryCommand | InvalidOperation: (:) [Invoke-History], InvalidOperationException | Cannot locate most recent history.
+40 + 2
+42
+40 + 2
+r=42
+"one"
+one
+"two $(1 + 1)"
+two 2
+"two $(1 + 1)"
+two 2
+40 + 2
+42
+"one"
+one
+"two $(1 + 1)"
+two 2
+! InvokeHistoryNoHistoryForCommandline,Microsoft.PowerShell.Commands.InvokeHistoryCommand | ObjectNotFound: (zzz:String) [Invoke-History], ArgumentException | Cannot locate the history for command line zzz.
+! InvokeHistoryNoHistoryForId,Microsoft.PowerShell.Commands.InvokeHistoryCommand | ObjectNotFound: (9:Int64) [Invoke-History], ArgumentException | Cannot locate the history for Id 9.
+! InvokeHistoryInvalidIdGetHistory,Microsoft.PowerShell.Commands.InvokeHistoryCommand | InvalidArgument: (-1:Int64) [Invoke-History], ArgumentOutOfRangeException | The identifier -1 is not a valid value for a History identifier. Specify a positive number, and then try again. (Parameter 'Id')
+! InvokeHistoryInvalidIdGetHistory,Microsoft.PowerShell.Commands.InvokeHistoryCommand | InvalidArgument: (0:Int64) [Invoke-History], ArgumentOutOfRangeException | The identifier 0 is not a valid value for a History identifier. Specify a positive number, and then try again. (Parameter 'Id')
+! InvokeHistoryMultipleCommandsError,Microsoft.PowerShell.Commands.InvokeHistoryCommand | InvalidArgument: (:) [Invoke-History], ArgumentException | Cannot process multiple history commands. You can only run a single command by using Invoke-History.
+$set = 7
+set=7
+1
+2
+1
+2
+throw "boom"
+! boom | OperationStopped: (boom:String) [], RuntimeException | boom

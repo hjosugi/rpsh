@@ -1,0 +1,18 @@
+rpsh-golden-v2
+exit=0
+
+  Id     Duration CommandLine
+  --     -------- -----------
+   1  1:02:03.456 Get-Thing -Name abc
+   2        0.000 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+   3 24:00:00.000 a…
+   4    12:00.250 minutes
+   5        7.000 seconds
+between
+
+
+Id    Duration CommandLine
+--    -------- -----------
+ 1 1:02:03.456 Get-Thing -Name abc
+ 4   12:00.250 minutes
+

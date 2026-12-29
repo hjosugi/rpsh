@@ -343,6 +343,10 @@ impl ScriptException {
             .any(|ty| kind.eq_ignore_ascii_case(ty))
     }
 
+    pub(super) fn is_explicit_throw(&self) -> bool {
+        self.explicit_throw
+    }
+
     fn label(&self) -> String {
         if self.explicit_throw {
             return "Exception".into();

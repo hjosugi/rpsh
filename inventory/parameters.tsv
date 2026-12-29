@@ -1,10 +1,10 @@
 command	parameter	type	parameter_sets	aliases	platform	status
-Add-History	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	todo
-Add-History	Passthru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Clear-History	CommandLine	System.String[]	CommandLineParameter		linux-x64	todo
-Clear-History	Count	System.Int32	*		linux-x64	todo
-Clear-History	Id	System.Int32[]	IDParameter		linux-x64	todo
-Clear-History	Newest	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Add-History	InputObject	System.Management.Automation.PSObject[]	*		linux-x64	partial
+Add-History	Passthru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Clear-History	CommandLine	System.String[]	CommandLineParameter		linux-x64	partial
+Clear-History	Count	System.Int32	*		linux-x64	partial
+Clear-History	Id	System.Int32[]	IDParameter		linux-x64	partial
+Clear-History	Newest	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Debug-Job	BreakAll	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Debug-Job	Id	System.Int32	JobIdParameterSet		linux-x64	todo
 Debug-Job	InstanceId	System.Guid	JobInstanceIdParameterSet		linux-x64	todo
@@ -93,8 +93,8 @@ Get-Help	Online	System.Management.Automation.SwitchParameter	Online		linux-x64	t
 Get-Help	Parameter	System.String[]	Parameters		linux-x64	partial
 Get-Help	Path	System.String	*		linux-x64	todo
 Get-Help	Role	System.String[]	*		linux-x64	partial
-Get-History	Count	System.Int32	*		linux-x64	todo
-Get-History	Id	System.Int64[]	*		linux-x64	todo
+Get-History	Count	System.Int32	*		linux-x64	partial
+Get-History	Id	System.Int64[]	*		linux-x64	partial
 Get-Job	After	System.DateTime	CommandParameterSet,InstanceIdParameterSet,NameParameterSet,SessionIdParameterSet,StateParameterSet		linux-x64	todo
 Get-Job	Before	System.DateTime	CommandParameterSet,InstanceIdParameterSet,NameParameterSet,SessionIdParameterSet,StateParameterSet		linux-x64	todo
 Get-Job	ChildJobState	System.Management.Automation.JobState	CommandParameterSet,InstanceIdParameterSet,NameParameterSet,SessionIdParameterSet,StateParameterSet		linux-x64	todo
@@ -205,7 +205,7 @@ Invoke-Command	UserName	System.String	FilePathSSHHost,SSHHost		linux-x64	todo
 Invoke-Command	UseSSL	System.Management.Automation.SwitchParameter	ComputerName,FilePathComputerName		linux-x64	todo
 Invoke-Command	VMId	System.Guid[]	FilePathVMId,VMId	VMGuid	linux-x64	todo
 Invoke-Command	VMName	System.String[]	FilePathVMName,VMName		linux-x64	todo
-Invoke-History	Id	System.String	*		linux-x64	todo
+Invoke-History	Id	System.String	*		linux-x64	partial
 New-Module	ArgumentList	System.Object[]	*	Args	linux-x64	todo
 New-Module	AsCustomObject	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 New-Module	Cmdlet	System.String[]	*		linux-x64	todo

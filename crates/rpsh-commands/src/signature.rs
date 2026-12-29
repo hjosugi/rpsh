@@ -12,6 +12,7 @@ pub enum ParameterType {
     PsObject,
     ActionPreference,
     Int32Array,
+    Int64Array,
     ProcessArray,
     Version,
 }
@@ -27,6 +28,7 @@ impl ParameterType {
             Self::PsObject => "System.Management.Automation.PSObject",
             Self::ActionPreference => "System.Management.Automation.ActionPreference",
             Self::Int32Array => "System.Int32[]",
+            Self::Int64Array => "System.Int64[]",
             Self::ProcessArray => "System.Diagnostics.Process[]",
             Self::Version => "System.Version",
         }
@@ -42,6 +44,7 @@ impl ParameterType {
             Self::PsObject => "psobject",
             Self::ActionPreference => "ActionPreference",
             Self::Int32Array => "int[]",
+            Self::Int64Array => "long[]",
             Self::ProcessArray => "Process[]",
             Self::Version => "version",
         }

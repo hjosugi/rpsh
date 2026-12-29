@@ -46,8 +46,11 @@ cmdlets/group-object-options
 cmdlets/help-topics
 cmdlets/help-topics-fr
 cmdlets/hidden
+cmdlets/history
+cmdlets/history-format
 cmdlets/import-powershelldatafile
 cmdlets/item-property-changes
+cmdlets/invoke-history
 cmdlets/item-props
 cmdlets/json
 cmdlets/json-pretty

@@ -22,6 +22,7 @@ pub fn command_table(
         width,
         HEADERS,
         [15, 50, 10, width],
+        [false; 4],
         auto_size,
         hide_headers,
     )
@@ -34,6 +35,7 @@ pub fn help_table(items: &[CommandTableItem], width: usize) -> String {
         width,
         ["Name", "Category", "Module", "Synopsis"],
         [33, 9, 25, width],
+        [false; 4],
         false,
         false,
     )
@@ -51,6 +53,25 @@ pub fn variable_table(
         width,
         ["Name", "Value"],
         [30, width],
+        [false; 2],
+        auto_size,
+        hide_headers,
+    )
+}
+
+/// The built-in HistoryInfo view right-aligns its Id and Duration columns.
+pub fn history_table(
+    items: &[CommandTableItem<3>],
+    width: usize,
+    auto_size: bool,
+    hide_headers: bool,
+) -> String {
+    fixed_table(
+        items,
+        width,
+        ["Id", "Duration", "CommandLine"],
+        [4, 12, width],
+        [true, true, false],
         auto_size,
         hide_headers,
     )
@@ -61,6 +82,7 @@ fn fixed_table<const N: usize>(
     width: usize,
     headers: [&str; N],
     mut widths: [usize; N],
+    right: [bool; N],
     auto_size: bool,
     hide_headers: bool,
 ) -> String {
@@ -103,6 +125,11 @@ fn fixed_table<const N: usize>(
                 if index > 0 {
                     header.push(' ');
                 }
+                if right[index] {
+                    header.extend(std::iter::repeat_n(' ', width - field.len()));
+                    header.push_str(field);
+                    continue;
+                }
                 header.push_str(field);
                 if index + 1 < widths.len() && widths[index + 1] > 0 {
                     header.extend(std::iter::repeat_n(' ', width - field.len()));
@@ -112,11 +139,13 @@ fn fixed_table<const N: usize>(
             out.push('\n');
         }
         let rules = std::array::from_fn(|i| "-".repeat(widths[i].min(headers[i].len())));
-        write_row(&mut out, &rules, &widths);
+        write_row(&mut out, &rules, &widths, &right);
     }
     for item in items {
         match item {
-            CommandTableItem::Command(fields) if width >= 5 => write_row(&mut out, fields, &widths),
+            CommandTableItem::Command(fields) if width >= 5 => {
+                write_row(&mut out, fields, &widths, &right);
+            }
             CommandTableItem::Command(_) => {}
             CommandTableItem::Text(text) => {
                 out.push_str(text);
@@ -128,7 +157,12 @@ fn fixed_table<const N: usize>(
     out
 }
 
-fn write_row<const N: usize>(out: &mut String, fields: &[String; N], widths: &[usize; N]) {
+fn write_row<const N: usize>(
+    out: &mut String,
+    fields: &[String; N],
+    widths: &[usize; N],
+    right: &[bool; N],
+) {
     for (index, (field, &width)) in fields.iter().zip(widths).enumerate() {
         if width == 0 {
             break;
@@ -138,7 +172,11 @@ fn write_row<const N: usize>(out: &mut String, fields: &[String; N], widths: &[u
         }
         let field = field.split(['\r', '\n']).next().unwrap_or_default();
         let mut used = cells(field);
-        if used <= width {
+        if right[index] && used <= width {
+            out.extend(std::iter::repeat_n(' ', width - used));
+            used = width;
+        }
+        if used <= width || cells(field) <= width {
             out.push_str(field);
         } else {
             used = 0;

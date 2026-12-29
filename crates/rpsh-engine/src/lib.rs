@@ -41,6 +41,7 @@ mod functions;
 mod get_command;
 mod globalization;
 mod help;
+mod history;
 mod input;
 mod invocation;
 mod invoke_context;
@@ -153,6 +154,7 @@ pub struct Engine {
     /// final blank line.
     host_text: bool,
     strict: strict_mode::State,
+    history: history::State,
 }
 
 #[derive(Debug)]
@@ -2960,6 +2962,10 @@ impl Engine {
             "import-clixml" => self.import_clixml(arguments, pipeline).map(Some),
             "format-wide" => self.format_wide(arguments, pipeline).map(Some),
             "set-strictmode" => self.set_strict_mode(arguments, input).map(Some),
+            "get-history" | "add-history" | "clear-history" => {
+                self.history_cmdlet(&lower, arguments, pipeline).map(Some)
+            }
+            "invoke-history" => self.invoke_history(arguments, pipeline).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -7353,6 +7359,7 @@ impl Engine {
         let list = matches!(first, Value::Object(entries) if visible_entries(entries).len() > 4)
             && !is_command_info(first)
             && !ps_variable::is_instance(first)
+            && !history::is_instance(first)
             && !help::format::supported(first)
             && !format_views::supported(first)
             && datetime_fields(first).is_none()
@@ -7438,11 +7445,15 @@ impl Engine {
         {
             self.flush_host(out)?;
         }
+        if history::ends_table(&self.host_objects, &value) {
+            self.flush_host(out)?;
+        }
         if self.host_objects.first().is_some_and(|first| {
             joins_table(first, &value)
                 || uses_command_table(first)
                 || help::topics::short(first)
                 || ps_variable::is_instance(first)
+                || history::joins_table(first)
         }) {
             self.host_objects.extend(flatten_value(value));
             return Ok(());
@@ -7453,7 +7464,10 @@ impl Engine {
                 self.write_host(out, format_args!("{prefix}{value}\n"))?;
                 return Ok(());
             }
-            if help::topics::short(&value) || ps_variable::is_instance(&value) {
+            if help::topics::short(&value)
+                || ps_variable::is_instance(&value)
+                || history::joins_table(&value)
+            {
                 self.host_objects.push(value);
                 return Ok(());
             }
@@ -7488,7 +7502,8 @@ impl Engine {
                     Value::String(text) => Some(text.clone()),
                     _ => None,
                 });
-            if let Some(text) = text {
+            // A formatted HistoryInfo is not its string form.
+            if let Some(text) = text.filter(|_| !history::is_instance(&value)) {
                 self.flush_host(out)?;
                 self.write_host(out, format_args!("{text}\n"))?;
                 return Ok(());
@@ -8622,6 +8637,9 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     if let Some(text) = dictionary_view::view(input, width) {
         return text;
     }
+    if let Some(text) = history::table(input, width) {
+        return text;
+    }
     if uses_command_table(first) {
         return format_command_table(first, input, width);
     }
@@ -8930,6 +8948,9 @@ fn format_host_stream(objects: &[Value]) -> String {
         return text;
     }
     if let Some(text) = dictionary_view::view(objects, 79) {
+        return text;
+    }
+    if let Some(text) = history::table(objects, 79) {
         return text;
     }
     if uses_command_table(first) {
@@ -9333,6 +9354,10 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Set-ItemProperty",
     "Set-Item",
     "Set-StrictMode",
+    "Get-History",
+    "Add-History",
+    "Clear-History",
+    "Invoke-History",
     "Get-Content",
     "Get-Culture",
     "Get-Item",
@@ -10203,6 +10228,7 @@ fn automatic_variable(name: &str) -> Option<Value> {
         "PSEdition",
         "PID",
         "HOME",
+        "MaximumHistoryCount",
     ];
     let name = SPELLINGS
         .iter()
@@ -10222,6 +10248,7 @@ fn automatic_variable(name: &str) -> Option<Value> {
         )])),
         "ErrorView" => Some(Value::String("ConciseView".into())),
         "OutputEncoding" => Some(encoding::UTF8.value()),
+        "MaximumHistoryCount" => Some(Value::Int32(4096)),
         "PSApplicationOutputEncoding" => Some(Value::Null),
         "Host" => Some(Value::object(vec![
             ("Name".to_owned(), Value::String("ConsoleHost".into())),
