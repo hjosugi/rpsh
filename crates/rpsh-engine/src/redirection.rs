@@ -4,11 +4,11 @@ use std::process::Stdio;
 use std::rc::Rc;
 
 use rpsh_runtime::{RuntimeError, Value};
-use rpsh_syntax::{Redirection, Stream};
+use rpsh_syntax::{ExprKind, Redirection, Stream};
 
 use super::{
     CallTarget, Engine, EngineError, StageCommand, error_record, expand_glob, format_out_string,
-    hidden_type,
+    hidden_type, streams::Route,
 };
 
 /// Native stdout goes directly to the file. PowerShell values use Out-File's
@@ -123,8 +123,10 @@ impl Engine {
             }
             _ => None,
         };
+        // Write-Host writes to the information stream.
+        let host_stream = stream.is_some_and(|stream| stream != Stream::Error);
         let mut file = None;
-        let mut merged = None;
+        let mut route = None;
         for redirect in redirections {
             match redirect {
                 Redirection::File {
@@ -134,26 +136,42 @@ impl Engine {
                 } => {
                     file = Some((path, *append));
                 }
-                Redirection::MergeOutput { from } if Some(*from) == stream => {
-                    merged = Some(*from);
+                Redirection::MergeOutput { from }
+                    if stream.is_some_and(|stream| *from == stream || *from == Stream::All) =>
+                {
+                    route = Some(Route::Merge);
+                }
+                Redirection::File { from, path, .. }
+                    if host_stream
+                        && (Some(*from) == stream || *from == Stream::All)
+                        && matches!(&path.kind, ExprKind::Variable(name) if name.eq_ignore_ascii_case("null")) =>
+                {
+                    route = Some(Route::Discard);
                 }
                 _ => return Err(unsupported_stream().into()),
             }
         }
-        if stream.is_some() && merged.is_none() {
+        if stream.is_some() && route.is_none() {
             return Err(unsupported_stream().into());
         }
         let output = match file {
             Some((path, append)) => Some(OutputTarget::open(self.eval_expression(path)?, append)?),
             None => None,
         };
-        let values = self.run_object_stage(command, input, has_upstream, output.as_ref())?;
-        let records = match merged {
-            Some(stream) => values
+        // A host stream cmdlet makes its own records.
+        if host_stream {
+            self.stream_route = route;
+        }
+        let values = self.run_object_stage(command, input, has_upstream, output.as_ref());
+        self.stream_route = None;
+        let values = values?;
+        let records = if stream == Some(Stream::Error) && route == Some(Route::Merge) {
+            values
                 .into_iter()
-                .map(|value| stream_record(stream, value))
-                .collect(),
-            None => values,
+                .map(|value| stream_record(Stream::Error, value))
+                .collect()
+        } else {
+            values
         };
         match output {
             Some(target) => {
@@ -168,6 +186,7 @@ impl Engine {
 fn cmdlet_stream(lowercase: &str) -> Option<Stream> {
     match lowercase {
         "write-error" => Some(Stream::Error),
+        "write-host" => Some(Stream::Information),
         "write-warning" => Some(Stream::Warning),
         "write-verbose" => Some(Stream::Verbose),
         "write-debug" => Some(Stream::Debug),
@@ -176,7 +195,7 @@ fn cmdlet_stream(lowercase: &str) -> Option<Stream> {
     }
 }
 
-fn stream_record(stream: Stream, value: Value) -> Value {
+pub(super) fn stream_record(stream: Stream, value: Value) -> Value {
     let kind = match stream {
         Stream::Warning => "WarningRecord",
         Stream::Verbose => "VerboseRecord",

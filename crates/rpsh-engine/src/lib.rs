@@ -77,6 +77,7 @@ mod script_module;
 mod session_files;
 mod sorting;
 pub mod startup;
+mod streams;
 mod strict_mode;
 mod string_compare;
 mod string_search;
@@ -144,7 +145,12 @@ pub struct Engine {
     /// Objects written to the host, formatted as one table at the end.
     host_objects: Vec<Value>,
     /// ShouldProcess notices belong to the host, independently of success output.
+    /// Host text waiting to be written, line ends included.
     host_notices: Vec<String>,
+    /// The blank line that opens the waiting table has been written.
+    table_opened: bool,
+    /// How the current command's stream is redirected.
+    stream_route: Option<streams::Route>,
     /// Out-Default opens an implicit list once per format stream, even
     /// when individual strings appear between its objects.
     host_list_started: bool,
@@ -1823,17 +1829,7 @@ impl Engine {
         let outer_errors = std::mem::take(&mut self.cmdlet_has_errors);
         let result = self.run_builtin(name, arguments, pipeline);
         let had_errors = std::mem::replace(&mut self.cmdlet_has_errors, outer_errors);
-        let mut outputs = result?;
-        // In a job these messages would reach the caller as output values.
-        if self.job_host
-            && ["host", "warning", "information", "verbose", "debug"]
-                .iter()
-                .any(|stream| name.eq_ignore_ascii_case(&format!("Write-{stream}")))
-            && let Some(messages) = outputs.as_mut().filter(|values| !values.is_empty())
-        {
-            messages.clear();
-            self.job_messages = true;
-        }
+        let outputs = result?;
         if outputs.is_some() {
             self.last_failed = had_errors || name.eq_ignore_ascii_case("Write-Error");
         }
@@ -1867,6 +1863,9 @@ impl Engine {
         if let Some(entry) = rpsh_commands::framework::Registration::lookup(&lower) {
             return self.run_registered(entry, arguments, pipeline).map(Some);
         }
+        if let Some(writer) = streams::Writer::named(&lower) {
+            return self.write_stream(writer, arguments, pipeline).map(Some);
+        }
         let input = pipeline.unwrap_or_default();
         match lower.as_str() {
             #[cfg(unix)]
@@ -1875,50 +1874,23 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "get-process" => Ok(Some(self.get_process(arguments, input)?)),
-            "write-verbose" | "write-debug" => {
+            "write-error" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
-                let is_verbose = name.eq_ignore_ascii_case("write-verbose");
-                let preference = if is_verbose {
-                    "VerbosePreference"
-                } else {
-                    "DebugPreference"
-                };
-                let enabled = named.iter().any(|(name, value)| {
-                    (name.eq_ignore_ascii_case("verbose") || name.eq_ignore_ascii_case("debug"))
-                        && ops::is_true(value)
-                }) || self
-                    .variables
-                    .get(preference)
-                    .is_some_and(|value| value.to_string().eq_ignore_ascii_case("continue"));
-                if !enabled {
+                let action = named
+                    .iter()
+                    .find(|(key, _)| {
+                        key.eq_ignore_ascii_case("ErrorAction") || key.eq_ignore_ascii_case("ea")
+                    })
+                    .map(|(_, value)| value)
+                    .cloned()
+                    .or_else(|| self.variables.get("ErrorActionPreference"));
+                if action.is_some_and(|value| {
+                    matches!(
+                        value.to_string().to_ascii_lowercase().as_str(),
+                        "silentlycontinue" | "ignore"
+                    )
+                }) {
                     return Ok(Some(Vec::new()));
-                }
-                let mut outputs = Vec::new();
-                for value in positional {
-                    outputs.extend(flatten_value(value));
-                }
-                Ok(Some(outputs))
-            }
-            "write-warning" | "write-information" | "write-error" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                if lower == "write-error" {
-                    let action = named
-                        .iter()
-                        .find(|(key, _)| {
-                            key.eq_ignore_ascii_case("ErrorAction")
-                                || key.eq_ignore_ascii_case("ea")
-                        })
-                        .map(|(_, value)| value)
-                        .cloned()
-                        .or_else(|| self.variables.get("ErrorActionPreference"));
-                    if action.is_some_and(|value| {
-                        matches!(
-                            value.to_string().to_ascii_lowercase().as_str(),
-                            "silentlycontinue" | "ignore"
-                        )
-                    }) {
-                        return Ok(Some(Vec::new()));
-                    }
                 }
                 let no_enumerate = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("noenumerate") && ops::is_true(value)
@@ -1938,26 +1910,23 @@ impl Engine {
                         outputs.extend(flatten_value(value));
                     }
                 }
-                if lower == "write-error" {
-                    // The error stream does not feed the pipeline: each value
-                    // becomes a record that the plain-output path displays.
-                    return Ok(Some(
-                        outputs
-                            .into_iter()
-                            .map(|value| {
-                                let text = value.to_string();
-                                error_record(
-                                    "Microsoft.PowerShell.Commands.WriteErrorException",
-                                    "NotSpecified: (:) [Write-Error], WriteErrorException",
-                                    "Microsoft.PowerShell.Commands.WriteErrorException",
-                                    &text,
-                                    &text,
-                                )
-                            })
-                            .collect(),
-                    ));
-                }
-                Ok(Some(outputs))
+                // The error stream does not feed the pipeline: each value
+                // becomes a record that the plain-output path displays.
+                Ok(Some(
+                    outputs
+                        .into_iter()
+                        .map(|value| {
+                            let text = value.to_string();
+                            error_record(
+                                "Microsoft.PowerShell.Commands.WriteErrorException",
+                                "NotSpecified: (:) [Write-Error], WriteErrorException",
+                                "Microsoft.PowerShell.Commands.WriteErrorException",
+                                &text,
+                                &text,
+                            )
+                        })
+                        .collect(),
+                ))
             }
             "foreach-object" => {
                 let block_for = |wanted: &str| {
@@ -4346,10 +4315,12 @@ impl Engine {
                         "CommandBaseStrings/ShouldProcessMessage",
                         &[&action, &path],
                     );
-                    self.host_notices.push(rpsh_messages::format(
-                        "CommandBaseStrings/ShouldProcessWhatIfMessage",
-                        &[&message],
-                    ));
+                    self.host_notices.push(
+                        rpsh_messages::format(
+                            "CommandBaseStrings/ShouldProcessWhatIfMessage",
+                            &[&message],
+                        ) + "\n",
+                    );
                     return Ok(Some(Vec::new()));
                 }
                 if no_clobber && !append && Path::new(&path).is_file() {
@@ -4610,20 +4581,6 @@ impl Engine {
                         .unwrap_or_default();
                     Ok(Some(vec![Value::String(parent.into())]))
                 }
-            }
-            "write-host" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let separator = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("separator"))
-                    .map_or_else(|| " ".to_owned(), |(_, value)| value.to_string());
-                let mut parts = Vec::new();
-                for value in positional {
-                    for item in flatten_value(value) {
-                        parts.push(item.to_string());
-                    }
-                }
-                Ok(Some(vec![Value::String(parts.join(&separator).into())]))
             }
             "set-content" => {
                 let (positional, mut named) =
@@ -7282,9 +7239,23 @@ impl Engine {
     }
 
     fn flush_host(&mut self, out: &mut dyn Write) -> Result<(), EngineError> {
+        // Text written while a custom object's table waits comes before it.
+        if streams::delayed_view(self.host_objects.first()) {
+            self.flush_notices(out)?;
+        }
         self.flush_host_objects(out)?;
+        self.flush_notices(out)
+    }
+
+    fn flush_notices(&mut self, out: &mut dyn Write) -> Result<(), EngineError> {
+        if !self.host_notices.is_empty()
+            && streams::delayed_view(self.host_objects.first())
+            && !std::mem::replace(&mut self.table_opened, true)
+        {
+            self.write_host(out, format_args!("\n"))?;
+        }
         for notice in std::mem::take(&mut self.host_notices) {
-            self.write_host(out, format_args!("{notice}\n"))?;
+            self.write_host(out, format_args!("{notice}"))?;
         }
         Ok(())
     }
@@ -7306,7 +7277,8 @@ impl Engine {
         let continuation = list && self.host_list_started;
         self.host_list_started = list;
         self.host_objects.clear();
-        let text = if continuation {
+        let opened = std::mem::take(&mut self.table_opened);
+        let text = if continuation || opened {
             text.strip_prefix('\n').unwrap_or(&text)
         } else {
             &text
@@ -7365,7 +7337,11 @@ impl Engine {
             };
         }
         if !self.host_notices.is_empty() {
-            self.flush_host(out)?;
+            if streams::delayed_view(self.host_objects.first()) {
+                self.flush_notices(out)?;
+            } else {
+                self.flush_host(out)?;
+            }
         }
         if let Some(prefix) = native::error_prefix(&value) {
             self.flush_host(out)?;

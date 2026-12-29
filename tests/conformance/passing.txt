@@ -100,6 +100,7 @@ cmdlets/write-input
 cmdlets/write-output
 cmdlets/write-output-binding
 cmdlets/write-progress
+cmdlets/write-streams
 contract/collection-order
 contract/console
 contract/culture

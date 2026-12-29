@@ -486,6 +486,7 @@ impl Engine {
         // A table the caller has open stays open around the action.
         let caller_objects = std::mem::take(&mut self.host_objects);
         let caller_notices = std::mem::take(&mut self.host_notices);
+        let caller_opened = std::mem::take(&mut self.table_opened);
         let flow = self.in_script_environment(&ScriptEnvironment::Module(module), |engine| {
             engine.bind_parameters(&[], &args, &[])?;
             let sender = property(&pending.event, "Sender");
@@ -509,6 +510,7 @@ impl Engine {
         self.last_failed = caller_failed;
         self.host_objects = caller_objects;
         self.host_notices = caller_notices;
+        self.table_opened = caller_opened;
         match flow {
             Ok(super::Flow::Normal) => {}
             Ok(super::Flow::Return(value)) => output.extend(value),
@@ -529,7 +531,7 @@ impl Engine {
             {
                 self.host_objects.push(Value::String(shown.into()));
             } else {
-                self.host_notices.push(shown);
+                self.host_notices.push(shown + "\n");
             }
         }
         if pending.last {

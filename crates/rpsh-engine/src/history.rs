@@ -848,7 +848,8 @@ impl Engine {
         }
         let script = parse(&entry.command_line.to_string_lossy())?;
         // The host shows the command before running it.
-        self.host_notices.push(entry.command_line.to_string_lossy());
+        self.host_notices
+            .push(entry.command_line.to_string_lossy() + "\n");
         self.history.invoking.push(entry.id);
         let saved = self.capture.replace(Vec::new());
         let flow = self.exec_block(&script.statements, &mut super::capture_sink());

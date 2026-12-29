@@ -1,0 +1,50 @@
+rpsh-golden-v2
+exit=0
+hi
+[]
+WARNING: w
+[]
+[]
+[]
+VERBOSE: v
+[]
+DEBUG: d
+[]
+in
+[out]
+WARNING: from-f
+[1]
+counted
+0
+a
+a
+b
+abz
+WARNING: p
+VERBOSE: q
+a-b-c
+1-2-3
+1 2 3
+[a, 1]
+@{a=1; b=x}
+colored
+
+WARNING: m
+WARNING: 
+VERBOSE: shown
+info
+again
+WarningRecord w
+InformationRecord h h
+[i]
+[]
+[w]
+[]
+got h
+
+before-the-table
+a
+-
+1
+2
+

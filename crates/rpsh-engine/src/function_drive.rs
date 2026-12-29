@@ -302,10 +302,9 @@ impl Engine {
             "CommandBaseStrings/ShouldProcessMessage",
             &[action, &target],
         );
-        self.host_notices.push(rpsh_messages::format(
-            "CommandBaseStrings/ShouldProcessWhatIfMessage",
-            &[&text],
-        ));
+        self.host_notices.push(
+            rpsh_messages::format("CommandBaseStrings/ShouldProcessWhatIfMessage", &[&text]) + "\n",
+        );
         Ok(false)
     }
 
