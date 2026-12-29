@@ -529,9 +529,9 @@ Clear-ItemProperty	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	t
 Clear-ItemProperty	Name	System.String	*		linux-x64	todo
 Clear-ItemProperty	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Clear-ItemProperty	Path	System.String[]	Path		linux-x64	todo
-Convert-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Convert-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Convert-Path	Path	System.String[]	Path		linux-x64	todo
+Convert-Path	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Convert-Path	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Convert-Path	Path	System.String[]	Path		linux-x64	partial
 Copy-Item	Container	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Copy-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Copy-Item	Destination	System.String	*		linux-x64	todo

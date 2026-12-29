@@ -65,7 +65,7 @@ Microsoft.PowerShell.Management	Add-Content	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Clear-Content	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Clear-Item	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Clear-ItemProperty	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Management	Convert-Path	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Management	Convert-Path	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Management	Copy-Item	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Copy-ItemProperty	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Management	Debug-Process	Cmdlet	linux-x64	todo

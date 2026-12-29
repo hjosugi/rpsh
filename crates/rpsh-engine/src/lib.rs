@@ -16,8 +16,10 @@ mod aliases;
 mod array_list;
 mod closure;
 mod cmdlet;
+mod cmdlet_params;
 mod command_arguments;
 mod content;
+mod convert_path;
 mod data_file;
 mod dictionary_view;
 mod encoding;
@@ -25,6 +27,7 @@ mod enum_table;
 mod environment;
 mod errors;
 mod expression;
+mod fs_paths;
 mod function_drive;
 mod functions;
 mod get_command;
@@ -2864,6 +2867,9 @@ impl Engine {
             "get-itempropertyvalue" => self.get_item_property_value(arguments).map(Some),
             "import-powershelldatafile" => self.import_powershell_data_file(arguments).map(Some),
             "write-progress" => self.write_progress(arguments).map(Some),
+            "convert-path" => self
+                .convert_path(arguments, input, pipeline.is_some())
+                .map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9142,6 +9148,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "Convert-Path",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",

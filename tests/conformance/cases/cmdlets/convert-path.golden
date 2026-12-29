@@ -1,0 +1,79 @@
+rpsh-golden-v2
+exit=0
+-- relative forms
+ROOT/a.txt
+ROOT/sub/
+ROOT/sub/
+ROOT/sub
+ROOT
+ROOT/
+ROOT/sub
+ROOT/sub/b.txt
+ROOT/sub/b.txt
+ROOT/a.txt
+-- roots
+/
+/usr
+/
+/tmp/
+True
+-- qualified
+ROOT/a.txt
+ROOT
+-- wildcards
+ROOT/other
+ROOT/sub
+ROOT/a.txt
+ROOT/br[1].txt
+-- force
+ROOT/.dot
+ROOT/other
+ROOT/sub
+ROOT/.hidden
+ROOT/a.txt
+ROOT/br[1].txt
+-- hidden needs Force
+0
+-- directory parts
+ROOT/other/b.txt
+ROOT/sub/b.txt
+ROOT/sub
+ROOT/sub/in
+0
+0
+-- brackets
+ROOT/br[1].txt
+0
+ROOT/br[1].txt
+-- arrays and pipeline
+ROOT/a.txt
+ROOT/sub
+ROOT/sub
+ROOT/a.txt
+ROOT/sub
+ROOT/br[1].txt
+String
+Object[]
+ROOT/a.txt
+ROOT/a.txt
+-- errors
+PathNotFound,Microsoft.PowerShell.Commands.ConvertPathCommand
+System.Management.Automation.ItemNotFoundException
+Cannot find path 'ROOT/gone' because it does not exist.
+ROOT/gone
+ROOT/a.txt
+ROOT/sub
+ROOT/gone
+DriveNotFound,Microsoft.PowerShell.Commands.ConvertPathCommand
+ObjectNotFound: (Nope:String) [Convert-Path], DriveNotFoundException
+Cannot find drive. A drive with the name 'Nope' does not exist.
+ProviderNotFound,Microsoft.PowerShell.Commands.ConvertPathCommand
+Cannot find a provider with the name 'Nope'.
+PathNotFound,Microsoft.PowerShell.Commands.ConvertPathCommand
+ParameterArgumentValidationErrorEmptyStringNotAllowed,Microsoft.PowerShell.Commands.ConvertPathCommand
+Cannot bind argument to parameter 'Path' because it is an empty string.
+ParameterArgumentValidationErrorNullNotAllowed,Microsoft.PowerShell.Commands.ConvertPathCommand
+Cannot bind argument to parameter 'Path' because it is null.
+ParameterArgumentValidationErrorEmptyArrayNotAllowed,Microsoft.PowerShell.Commands.ConvertPathCommand
+Cannot bind argument to parameter 'Path' because it is an empty array.
+ParameterArgumentValidationErrorEmptyStringNotAllowed,Microsoft.PowerShell.Commands.ConvertPathCommand
