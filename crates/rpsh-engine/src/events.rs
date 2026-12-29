@@ -14,6 +14,7 @@ use rpsh_runtime::{
     ArrayList, RuntimeError, ScriptBlock, ScriptEnvironment, ScriptModule, Value, ops,
 };
 
+use super::jobs;
 use super::script_module::{Exports, Meta, description};
 use super::{
     ArgumentBinding, Engine, EngineError, FunctionDef, PreparedArguments, ScriptException, errors,
@@ -25,18 +26,19 @@ const SUBSCRIBER: &str = "System.Management.Automation.PSEventSubscriber";
 const JOB: &str = "System.Management.Automation.PSEventJob";
 const EXITING: &str = "PowerShell.Exiting";
 /// Holds a job's state, so every copy of the job object sees it change.
-const STATE: &str = "__JobState";
+pub(super) const STATE: &str = "__JobState";
 
 #[derive(Debug, Default)]
 pub(super) struct Events {
     runspace: Option<String>,
     raised: i32,
     subscribed: i32,
-    job_count: i32,
+    pub(super) job_count: i32,
     /// Events no subscriber's action took.
     queue: Vec<Value>,
     subscribers: Vec<Subscriber>,
-    jobs: Vec<Job>,
+    pub(super) jobs: Vec<Job>,
+    pub(super) background: Vec<jobs::Background>,
     pending: VecDeque<Pending>,
     running: bool,
 }
@@ -62,14 +64,14 @@ struct Subscriber {
 }
 
 #[derive(Debug, Clone)]
-struct Job {
-    id: i32,
-    name: String,
+pub(super) struct Job {
+    pub(super) id: i32,
+    pub(super) name: String,
     module: ScriptModule,
     action: ScriptBlock,
     state: ArrayList,
-    output: Vec<Value>,
-    object: Value,
+    pub(super) output: Vec<Value>,
+    pub(super) object: Value,
 }
 
 #[derive(Debug, Clone)]
@@ -106,14 +108,19 @@ fn set_state(state: &ArrayList, value: &str) {
 }
 
 /// `State` and `HasMoreData` of a job object, read live.
-pub(super) fn job_property(entries: &[(String, Value)], name: &str) -> Option<Value> {
-    let (_, Value::ArrayList(state)) = entries.iter().find(|(key, _)| key == STATE)? else {
-        return None;
+pub(super) fn job_property(
+    entries: &[(String, Value)],
+    name: &str,
+) -> Option<Result<Value, RuntimeError>> {
+    let state = match entries.iter().find(|(key, _)| key == STATE)? {
+        (_, Value::ArrayList(state)) => state,
+        (_, Value::Int64(key)) => return jobs::property(*key, name),
+        _ => return None,
     };
     if name.eq_ignore_ascii_case("State") {
-        Some(text(&job_state(state)))
+        Some(Ok(text(&job_state(state))))
     } else if name.eq_ignore_ascii_case("HasMoreData") {
-        Some(Value::Bool(job_state(state) == "Running"))
+        Some(Ok(Value::Bool(job_state(state) == "Running")))
     } else {
         None
     }
@@ -125,6 +132,9 @@ pub(super) fn view_type(value: &Value) -> Option<&'static str> {
         return None;
     }
     let name = super::hidden_type(value)?;
+    if name.as_str() == jobs::TYPE {
+        return Some(JOB);
+    }
     [EVENT, SUBSCRIBER, JOB]
         .into_iter()
         .find(|known| *known == name.as_str())
@@ -133,10 +143,12 @@ pub(super) fn view_type(value: &Value) -> Option<&'static str> {
 /// Give a job object the state it has now, in place of the live lookup.
 /// Formatting happens later than output, and reads the stored entries.
 pub(super) fn freeze_job(entries: &mut Vec<(String, Value)>) {
-    let Some(state) = job_property(entries, "State") else {
+    let Some(Ok(state)) = job_property(entries, "State") else {
         return;
     };
-    let more = job_property(entries, "HasMoreData").unwrap_or(Value::Null);
+    let more = job_property(entries, "HasMoreData")
+        .and_then(Result::ok)
+        .unwrap_or(Value::Null);
     entries.retain_mut(|(key, stored)| {
         match key.as_str() {
             "State" => *stored = state.clone(),
@@ -240,6 +252,11 @@ fn list_rows(value: &Value) -> Option<Vec<(&'static str, String)>> {
 
 /// Refuse an object whose default view would not come out as pwsh's.
 pub(super) fn check_view(value: &Value) -> Result<(), EngineError> {
+    if let Value::Object(entries) = value
+        && let Some(Err(error)) = job_property(entries, "State")
+    {
+        return Err(error.into());
+    }
     if matches!(view_type(value), Some(EVENT | SUBSCRIBER)) && list_rows(value).is_none() {
         return Err(refuse("the default view of this event"));
     }
@@ -310,28 +327,28 @@ fn event_error(command: &str, id: &str, message: &str) -> EngineError {
 }
 
 /// The arguments of one of these commands, matched to its parameters.
-struct Bound {
-    values: Vec<(String, Value)>,
-    named: Vec<(String, Value)>,
+pub(super) struct Bound {
+    pub(super) values: Vec<(String, Value)>,
+    pub(super) named: Vec<(String, Value)>,
 }
 
 impl Bound {
-    fn get(&self, name: &str) -> Option<&Value> {
+    pub(super) fn get(&self, name: &str) -> Option<&Value> {
         self.values
             .iter()
             .find(|(key, _)| key == name)
             .map(|(_, value)| value)
     }
 
-    fn switch(&self, name: &str) -> bool {
+    pub(super) fn switch(&self, name: &str) -> bool {
         self.get(name).is_some_and(ops::is_true)
     }
 
-    fn text(&self, name: &str) -> Option<String> {
+    pub(super) fn text(&self, name: &str) -> Option<String> {
         self.get(name).map(ToString::to_string)
     }
 
-    fn number(&self, name: &str) -> Result<Option<i32>, EngineError> {
+    pub(super) fn number(&self, name: &str) -> Result<Option<i32>, EngineError> {
         self.get(name)
             .map(|value| super::convert_int32(value).map_err(Into::into))
             .transpose()
@@ -341,7 +358,7 @@ impl Bound {
 impl Engine {
     /// Match arguments to `parameters`; the first `positional` of them can also
     /// be given by position, and `switches` take no value.
-    fn bind_event_command(
+    pub(super) fn bind_event_command(
         &mut self,
         arguments: &PreparedArguments<'_>,
         parameters: &[&str],
@@ -916,76 +933,5 @@ impl Engine {
             .subscribers
             .retain(|subscriber| !selected.contains(&subscriber.id));
         Ok(Vec::new())
-    }
-
-    /// The jobs named by id, name or job object. Event jobs are the only jobs.
-    fn job_index(&self, value: &Value) -> Result<usize, EngineError> {
-        let jobs = &self.events.jobs;
-        let found = match value {
-            Value::Int32(id) => jobs.iter().position(|job| job.id == *id),
-            Value::String(name) => {
-                let name = name.to_string_lossy();
-                jobs.iter()
-                    .position(|job| job.name.eq_ignore_ascii_case(&name))
-            }
-            value if view_type(value) == Some(JOB) => {
-                let id = property(value, "Id");
-                jobs.iter().position(|job| Value::Int32(job.id) == id)
-            }
-            _ => None,
-        };
-        found.ok_or_else(|| refuse("a job that does not exist or is not an event job"))
-    }
-
-    pub(super) fn get_job(
-        &mut self,
-        arguments: &PreparedArguments<'_>,
-    ) -> Result<Vec<Value>, EngineError> {
-        let bound = self.bind_event_command(arguments, &["id", "name"], 1, &[])?;
-        if bound.values.is_empty() {
-            return Ok(self
-                .events
-                .jobs
-                .iter()
-                .map(|job| job.object.clone())
-                .collect());
-        }
-        let mut found = Vec::new();
-        for (_, value) in &bound.values {
-            for one in flatten_value(value.clone()) {
-                let index = self.job_index(&one)?;
-                found.push(self.events.jobs[index].object.clone());
-            }
-        }
-        Ok(found)
-    }
-
-    pub(super) fn receive_job(
-        &mut self,
-        arguments: &PreparedArguments<'_>,
-        pipeline: Option<&[Value]>,
-    ) -> Result<Vec<Value>, EngineError> {
-        let bound = self.bind_event_command(arguments, &["job", "id", "name"], 1, &["keep"])?;
-        let mut wanted: Vec<Value> = pipeline.map_or_else(Vec::new, <[Value]>::to_vec);
-        for (key, value) in &bound.values {
-            if key != "keep" {
-                wanted.extend(flatten_value(value.clone()));
-            }
-        }
-        if wanted.is_empty() {
-            return Err(refuse("Receive-Job without a job"));
-        }
-        let keep = bound.switch("keep");
-        let mut output = Vec::new();
-        for value in wanted {
-            let index = self.job_index(&value)?;
-            let job = &mut self.events.jobs[index];
-            if keep {
-                output.extend(job.output.iter().cloned());
-            } else {
-                output.append(&mut job.output);
-            }
-        }
-        Ok(output)
     }
 }

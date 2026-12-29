@@ -1,0 +1,46 @@
+rpsh-golden-v2
+exit=0
+1 Job1 BackgroundJob [localhost]
+[ param($number, $word) $number * 2; "$word!"; 1.5; $true; , @(1, 'a'); $null; [long] 5 ]
+1 Completed True
+7
+System.Int32: 42
+System.String: x!
+System.Double: 1.5
+System.Boolean: True
+System.Collections.ArrayList: 1 a
+null
+System.Int64: 5
+7 False
+again []
+3 named
+n
+1 Job1 Completed
+3 named Completed
+left 0
+True inherited 2 b
+inherited True 0
+Running True []
+JobObjectNotFinishedCannotBeRemoved,Microsoft.PowerShell.Commands.RemoveJobCommand | The command cannot remove the job with the job ID 7 because the job is not finished. To remove the job, first stop the job, or use the Force parameter. (Parameter 'Job') | InvalidOperation: (System.Management.A…ation.PSRemotingJob:PSRemotingJob) [Remove-Job], ArgumentException
+waited [] Running
+stopped [] Stopped False
+Stopped
+left 0
+Failed False
+Completed False
+left 0
+Job15,Job17
+Job17,Job15
+b
+a
+JobWithSpecifiedSessionNotFound,Microsoft.PowerShell.Commands.ReceiveJobCommand | The command cannot find a job with the job ID 999. Verify the value of the Id parameter and then try the command again. | ObjectNotFound: (999:Int32) [Receive-Job], PSArgumentException | 999
+JobWithSpecifiedNameNotFound,Microsoft.PowerShell.Commands.WaitJobCommand | The command cannot find the job because the job name nope was not found. Verify the value of the Name parameter, and then try the command again. | ObjectNotFound: (nope:String) [Wait-Job], PSArgumentException | nope
+JobWithSpecifiedSessionNotFound,Microsoft.PowerShell.Commands.StopJobCommand | The command cannot find a job with the job ID 999. Verify the value of the Id parameter and then try the command again. | ObjectNotFound: (999:Int32) [Stop-Job], PSArgumentException | 999
+JobWithSpecifiedNameNotFound,Microsoft.PowerShell.Commands.RemoveJobCommand | The command cannot find the job because the job name nope was not found. Verify the value of the Name parameter, and then try the command again. | ObjectNotFound: (nope:String) [Remove-Job], PSArgumentException | nope
+JobWithSpecifiedSessionNotFound,Microsoft.PowerShell.Commands.GetJobCommand | The command cannot find a job with the job ID 999. Verify the value of the Id parameter and then try the command again. | ObjectNotFound: (999:Int32) [Get-Job], PSArgumentException | 999
+after False
+
+Id     Name            PSJobTypeName   State         HasMoreData     Location
+--     ----            -------------   -----         -----------     --------  
+19     Job19           BackgroundJob   Completed     True            localhost 
+

@@ -24,6 +24,8 @@ mod enum_table;
 mod environment;
 mod errors;
 mod events;
+mod jobs;
+pub use jobs::HOST_SWITCH as JOB_HOST_SWITCH;
 mod expression;
 mod function_drive;
 mod functions;
@@ -135,6 +137,10 @@ pub struct Engine {
     /// Every script module of the session with what it exports.
     created_modules: Vec<(rpsh_runtime::ScriptModule, script_module::Exports)>,
     events: events::Events,
+    /// Set while running a background job: output records go to the parent.
+    job_host: bool,
+    /// The job wrote a message its parent cannot show.
+    job_messages: bool,
     /// Locations saved by Push-Location.
     locations: Vec<std::path::PathBuf>,
     /// True when a typed host value was written, so the format stream gets a
@@ -1701,6 +1707,7 @@ impl Engine {
                 }
                 let destination = if commands.is_empty()
                     && self.capture.is_none()
+                    && !self.job_host
                     && let Some(out) = host.take()
                 {
                     self.flush_host(out)?;
@@ -1773,7 +1780,17 @@ impl Engine {
         let outer_errors = std::mem::take(&mut self.cmdlet_has_errors);
         let result = self.run_builtin(name, arguments, pipeline);
         let had_errors = std::mem::replace(&mut self.cmdlet_has_errors, outer_errors);
-        let outputs = result?;
+        let mut outputs = result?;
+        // In a job these messages would reach the caller as output values.
+        if self.job_host
+            && ["host", "warning", "information", "verbose", "debug"]
+                .iter()
+                .any(|stream| name.eq_ignore_ascii_case(&format!("Write-{stream}")))
+            && let Some(messages) = outputs.as_mut().filter(|values| !values.is_empty())
+        {
+            messages.clear();
+            self.job_messages = true;
+        }
         if outputs.is_some() {
             self.last_failed = had_errors || name.eq_ignore_ascii_case("Write-Error");
         }
@@ -4608,6 +4625,10 @@ impl Engine {
             "get-eventsubscriber" => self.get_event_subscriber(arguments).map(Some),
             "unregister-event" => self.unregister_event(arguments, pipeline).map(Some),
             "get-job" => self.get_job(arguments).map(Some),
+            "start-job" => self.start_job(arguments, pipeline).map(Some),
+            "wait-job" => self.wait_job(arguments, pipeline).map(Some),
+            "stop-job" => self.stop_job(arguments, pipeline).map(Some),
+            "remove-job" => self.remove_job(arguments, pipeline).map(Some),
             "receive-job" => self.receive_job(arguments, pipeline).map(Some),
             "new-modulemanifest" => self.new_module_manifest(arguments).map(Some),
             "test-modulemanifest" => self.test_module_manifest(arguments, pipeline).map(Some),
@@ -7215,6 +7236,8 @@ impl Engine {
                 capture.push(value);
             }
             Ok(())
+        } else if self.job_host && native::error_prefix(&value).is_none() {
+            self.send_job_value(&value, out)
         } else {
             self.write_value(value, out)
         }
@@ -7240,6 +7263,14 @@ impl Engine {
                 value => capture.push(value),
             }
             return Ok(());
+        }
+        if self.job_host && native::error_prefix(&value).is_none() {
+            return match value {
+                Value::Array(items) | Value::StringArray(items) => items
+                    .iter()
+                    .try_for_each(|item| self.send_job_value(item, out)),
+                value => self.send_job_value(&value, out),
+            };
         }
         if !self.host_notices.is_empty() {
             self.flush_host(out)?;
@@ -7689,6 +7720,7 @@ fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
             Ok(format!("[{}]", parts.join(",")))
         }
         Value::Object(entries) => {
+            refuse_job_json(entries)?;
             let mut parts = Vec::with_capacity(entries.len());
             for (name, value) in entries.iter() {
                 if is_hidden(name) {
@@ -7707,6 +7739,9 @@ fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
 fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, RuntimeError> {
     if let Some(text) = extended_string(value) {
         return Ok(json_quote(&text.to_string_lossy()));
+    }
+    if let Value::Object(entries) = value {
+        refuse_job_json(entries)?;
     }
     let pad = " ".repeat(indent);
     let inner = " ".repeat(indent + 2);
@@ -7737,6 +7772,16 @@ fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, Runtime
         }
         _ => json_stringify(value),
     }
+}
+
+/// A job's state is read live and is only part of the object.
+fn refuse_job_json(entries: &[(String, Value)]) -> Result<(), RuntimeError> {
+    if entries.iter().any(|(name, _)| name == events::STATE) {
+        return Err(RuntimeError::NotImplemented {
+            feature: "ConvertTo-Json of a job",
+        });
+    }
+    Ok(())
 }
 
 fn json_quote(text: &str) -> String {
@@ -9095,6 +9140,10 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Unregister-Event",
     "Get-Job",
     "Receive-Job",
+    "Start-Job",
+    "Wait-Job",
+    "Stop-Job",
+    "Remove-Job",
     "Test-ModuleManifest",
     "New-PSRoleCapabilityFile",
     "New-PSSessionConfigurationFile",
@@ -12384,7 +12433,7 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
     if let Value::Object(entries) = value
         && let Some(result) = events::job_property(entries, name)
     {
-        return Ok(result);
+        return result;
     }
 
     if let Some(result) = globalization::culture_property(value, name) {

@@ -352,7 +352,7 @@ Out-Default	Transcript	System.Management.Automation.SwitchParameter	*		linux-x64
 Out-Host	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Out-Host	Paging	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Out-Null	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-Receive-Job	AutoRemoveJob	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Receive-Job	AutoRemoveJob	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Receive-Job	ComputerName	System.String[]	ComputerName	Cn	linux-x64	todo
 Receive-Job	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Receive-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	partial
@@ -363,7 +363,7 @@ Receive-Job	Location	System.String[]	Location		linux-x64	todo
 Receive-Job	Name	System.String[]	NameParameterSet		linux-x64	partial
 Receive-Job	NoRecurse	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Receive-Job	Session	System.Management.Automation.Runspaces.PSSession[]	Session		linux-x64	todo
-Receive-Job	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Receive-Job	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Receive-Job	WriteEvents	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Receive-Job	WriteJobInResults	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Register-ArgumentCompleter	CommandName	System.String[]	NativeCommandSet,PowerShellSet		linux-x64	todo
@@ -373,11 +373,11 @@ Register-ArgumentCompleter	ParameterName	System.String	PowerShellSet		linux-x64	
 Register-ArgumentCompleter	ScriptBlock	System.Management.Automation.ScriptBlock	*		linux-x64	todo
 Remove-Job	Command	System.String[]	CommandParameterSet		linux-x64	todo
 Remove-Job	Filter	System.Collections.Hashtable	FilterParameterSet		linux-x64	todo
-Remove-Job	Force	System.Management.Automation.SwitchParameter	FilterParameterSet,InstanceIdParameterSet,JobParameterSet,NameParameterSet,SessionIdParameterSet	F	linux-x64	todo
-Remove-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	todo
+Remove-Job	Force	System.Management.Automation.SwitchParameter	FilterParameterSet,InstanceIdParameterSet,JobParameterSet,NameParameterSet,SessionIdParameterSet	F	linux-x64	partial
+Remove-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	partial
 Remove-Job	InstanceId	System.Guid[]	InstanceIdParameterSet		linux-x64	todo
-Remove-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	todo
-Remove-Job	Name	System.String[]	NameParameterSet		linux-x64	todo
+Remove-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	partial
+Remove-Job	Name	System.String[]	NameParameterSet		linux-x64	partial
 Remove-Job	State	System.Management.Automation.JobState	StateParameterSet		linux-x64	todo
 Remove-Module	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Remove-Module	FullyQualifiedName	Microsoft.PowerShell.Commands.ModuleSpecification[]	FullyQualifiedName		linux-x64	todo
@@ -406,7 +406,7 @@ Set-PSDebug	Strict	System.Management.Automation.SwitchParameter	on		linux-x64	to
 Set-PSDebug	Trace	System.Int32	on		linux-x64	todo
 Set-StrictMode	Off	System.Management.Automation.SwitchParameter	Off		linux-x64	todo
 Set-StrictMode	Version	System.Version	Version	v	linux-x64	todo
-Start-Job	ArgumentList	System.Object[]	ComputerName,FilePathComputerName,LiteralFilePathComputerName	Args	linux-x64	todo
+Start-Job	ArgumentList	System.Object[]	ComputerName,FilePathComputerName,LiteralFilePathComputerName	Args	linux-x64	partial
 Start-Job	Authentication	System.Management.Automation.Runspaces.AuthenticationMechanism	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
 Start-Job	ConnectingTimeout	System.Int32	SSHHost		linux-x64	todo
 Start-Job	Credential	System.Management.Automation.PSCredential	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
@@ -416,19 +416,19 @@ Start-Job	FilePath	System.String	FilePathComputerName		linux-x64	todo
 Start-Job	InitializationScript	System.Management.Automation.ScriptBlock	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
 Start-Job	InputObject	System.Management.Automation.PSObject	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
 Start-Job	LiteralPath	System.String	LiteralFilePathComputerName	PSPath,LP	linux-x64	todo
-Start-Job	Name	System.String	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
+Start-Job	Name	System.String	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	partial
 Start-Job	Options	System.Collections.Hashtable	SSHHost		linux-x64	todo
 Start-Job	PSVersion	System.Version	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
 Start-Job	RunAs32	System.Management.Automation.SwitchParameter	ComputerName,FilePathComputerName,LiteralFilePathComputerName		linux-x64	todo
-Start-Job	ScriptBlock	System.Management.Automation.ScriptBlock	ComputerName	Command	linux-x64	todo
+Start-Job	ScriptBlock	System.Management.Automation.ScriptBlock	ComputerName	Command	linux-x64	partial
 Start-Job	Type	System.String	DefinitionName		linux-x64	todo
 Start-Job	WorkingDirectory	System.String	*		linux-x64	todo
 Stop-Job	Filter	System.Collections.Hashtable	FilterParameterSet		linux-x64	todo
-Stop-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	todo
+Stop-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	partial
 Stop-Job	InstanceId	System.Guid[]	InstanceIdParameterSet		linux-x64	todo
-Stop-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	todo
-Stop-Job	Name	System.String[]	NameParameterSet		linux-x64	todo
-Stop-Job	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Stop-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	partial
+Stop-Job	Name	System.String[]	NameParameterSet		linux-x64	partial
+Stop-Job	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Stop-Job	State	System.Management.Automation.JobState	StateParameterSet		linux-x64	todo
 Switch-Process	WithCommand	System.String[]	*		linux-x64	done
 Test-ModuleManifest	Path	System.String	*		linux-x64	partial
@@ -442,15 +442,15 @@ Update-Help	Scope	Microsoft.PowerShell.Commands.UpdateHelpScope	*		linux-x64	tod
 Update-Help	SourcePath	System.String[]	Path	Path	linux-x64	todo
 Update-Help	UICulture	System.Globalization.CultureInfo[]	*		linux-x64	todo
 Update-Help	UseDefaultCredentials	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Wait-Job	Any	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Wait-Job	Any	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Wait-Job	Filter	System.Collections.Hashtable	FilterParameterSet		linux-x64	todo
 Wait-Job	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Wait-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	todo
+Wait-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	partial
 Wait-Job	InstanceId	System.Guid[]	InstanceIdParameterSet		linux-x64	todo
-Wait-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	todo
-Wait-Job	Name	System.String[]	NameParameterSet		linux-x64	todo
+Wait-Job	Job	System.Management.Automation.Job[]	JobParameterSet		linux-x64	partial
+Wait-Job	Name	System.String[]	NameParameterSet		linux-x64	partial
 Wait-Job	State	System.Management.Automation.JobState	StateParameterSet		linux-x64	todo
-Wait-Job	Timeout	System.Int32	*	TimeoutSec	linux-x64	todo
+Wait-Job	Timeout	System.Int32	*	TimeoutSec	linux-x64	partial
 Where-Object	CContains	System.Management.Automation.SwitchParameter	CaseSensitiveContainsSet		linux-x64	todo
 Where-Object	CEQ	System.Management.Automation.SwitchParameter	CaseSensitiveEqualSet		linux-x64	todo
 Where-Object	CGE	System.Management.Automation.SwitchParameter	CaseSensitiveGreaterOrEqualSet		linux-x64	todo

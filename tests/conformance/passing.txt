@@ -1,6 +1,7 @@
 # Conformance cases rpsh passes. Maintained by `cargo harness conform check --bless`.
 cmdlets/add-member
 cmdlets/alias-management
+cmdlets/background-jobs
 cmdlets/child-item
 cmdlets/clear-content
 cmdlets/command-discovery
