@@ -157,9 +157,10 @@ pub(super) fn dictionary_view(value: &Value, name: &str) -> Option<Value> {
     let Value::Object(props) = value else {
         return None;
     };
+    let props = props.entries();
     let (_, kind) = props.iter().find(|(k, _)| k == "__MetadataValueType")?;
     let set = kind.to_string() == SET_METADATA;
-    let entries = dictionary_entries(props);
+    let entries = dictionary_entries(&props);
     if name.eq_ignore_ascii_case("Count") {
         return Some(Value::Int32(entries.count() as i32));
     }
@@ -323,6 +324,7 @@ pub(super) fn command_parameters(info: &Value) -> Option<Value> {
     let Value::Object(props) = info else {
         return None;
     };
+    let props = props.entries();
     let (_, Value::ArrayList(cache)) =
         props.iter().find(|(k, _)| k == "__CommandParameterCache")?
     else {
@@ -402,7 +404,9 @@ fn metadata(ty: &str, signature: Option<&Signature>, common: bool, qualified: bo
 
 fn copy(value: &Value) -> Value {
     match value {
-        Value::Object(fields) => {
+        // The bound stops a script that made metadata hold itself.
+        Value::Object(fields) => rpsh_runtime::nested(64, || {
+            let fields = fields.entries();
             let command = hidden_type(value).as_deref() == Some(COMMAND_METADATA);
             let fields = fields
                 .iter()
@@ -417,7 +421,8 @@ fn copy(value: &Value) -> Value {
                 })
                 .collect();
             Value::object(fields)
-        }
+        })
+        .unwrap_or_else(|| value.clone()),
         // Each copy owns its alias and attribute collections. Attribute instances are shared.
         Value::Collection(c) => Value::collection(c.ty, c.items.items().to_vec()),
         other => other.clone(),

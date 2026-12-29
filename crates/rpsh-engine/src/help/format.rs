@@ -2,18 +2,19 @@
 //! formatting field wraps independently, including existing spaces and newlines.
 use super::{EXTENDED, Value};
 
-pub(super) fn field<'a>(o: &'a Value, key: &str) -> Option<&'a Value> {
-    let Value::Object(fields) = o else {
+pub(super) fn field(o: &Value, key: &str) -> Option<Value> {
+    let Value::Object(object) = o else {
         return None;
     };
-    fields
+    object
+        .entries()
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case(key))
-        .map(|(_, v)| v)
+        .map(|(_, value)| value.clone())
 }
 
 pub(super) fn text(o: &Value, name: &str) -> String {
-    field(o, name).map(ToString::to_string).unwrap_or_default()
+    field(o, name).map(|v| v.to_string()).unwrap_or_default()
 }
 
 pub(super) fn root(o: &Value) -> bool {
@@ -21,6 +22,7 @@ pub(super) fn root(o: &Value) -> bool {
 }
 fn parameter(o: &Value) -> bool {
     field(o, "__PSTypeNames")
+        .as_ref()
         .and_then(Value::sequence)
         .is_some_and(|v| {
             v.first()
@@ -80,12 +82,15 @@ impl Output {
             self.field(4, "");
             self.field(0, "SYNTAX");
             if let Some(items) = field(h, "Syntax")
-                .and_then(|s| field(s, "syntaxItem"))
+                .and_then(|s| field(&s, "syntaxItem"))
+                .as_ref()
                 .and_then(Value::sequence)
             {
                 for item in items.iter() {
                     let mut syntax = text(item, "name");
-                    if let Some(params) = field(item, "parameter").and_then(Value::sequence) {
+                    if let Some(params) =
+                        field(item, "parameter").as_ref().and_then(Value::sequence)
+                    {
                         for p in params.iter() {
                             syntax.push(' ');
                             syntax.push_str(&syntax_parameter(p));
@@ -101,7 +106,8 @@ impl Output {
             self.field(4, "");
             self.field(0, "PARAMETERS");
             if let Some(params) = field(h, "parameters")
-                .and_then(|s| field(s, "parameter"))
+                .and_then(|s| field(&s, "parameter"))
+                .as_ref()
                 .and_then(Value::sequence)
             {
                 for p in params.iter() {
@@ -136,9 +142,9 @@ impl Output {
 
 fn type_text(h: &Value, collection: &str, item: &str) -> String {
     field(h, collection)
-        .and_then(|x| field(x, item))
-        .and_then(|x| field(x, "type"))
-        .map(|x| text(x, "name"))
+        .and_then(|x| field(&x, item))
+        .and_then(|x| field(&x, "type"))
+        .map(|x| text(&x, "name"))
         .unwrap_or_default()
 }
 
@@ -149,7 +155,8 @@ fn syntax_parameter(p: &Value) -> String {
         name = format!("[{name}]");
     }
     if let Some(group) = field(p, "parameterValueGroup")
-        .and_then(|g| field(g, "parameterValue"))
+        .and_then(|g| field(&g, "parameterValue"))
+        .as_ref()
         .and_then(Value::sequence)
     {
         let group: Vec<_> = group.iter().map(ToString::to_string).collect();

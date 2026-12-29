@@ -122,6 +122,7 @@ pub(super) fn typed_options(value: &Value) -> Option<i32> {
     let Value::Object(entries) = value else {
         return None;
     };
+    let entries = entries.entries();
     if hidden_type(value).as_deref() != Some(OPTIONS_TYPE) {
         return None;
     }

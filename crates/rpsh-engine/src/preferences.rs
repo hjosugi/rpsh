@@ -97,17 +97,16 @@ pub(super) fn variable_info(name: &str, value: Value) -> Value {
         name
     };
     let mut variable = super::ps_variable::make(name, value, false);
-    let Value::Object(fields) = &mut variable else {
+    let Value::Object(object) = &mut variable else {
         unreachable!()
     };
-    if let Some((_, slot)) = std::rc::Rc::make_mut(fields)
-        .iter_mut()
-        .find(|(k, _)| k == "Description")
-    {
-        *slot = Value::String(
-            rpsh_messages::text(&format!("RunspaceInit/{description}Description")).into(),
-        );
-    }
+    object.update(|fields| {
+        if let Some((_, slot)) = fields.iter_mut().find(|(k, _)| k == "Description") {
+            *slot = Value::String(
+                rpsh_messages::text(&format!("RunspaceInit/{description}Description")).into(),
+            );
+        }
+    });
     variable
 }
 

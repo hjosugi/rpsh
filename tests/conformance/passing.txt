@@ -188,6 +188,7 @@ lang/numeric-bareword
 lang/numeric-literals
 lang/numeric-promotion
 lang/object-list
+lang/object-references
 lang/operators
 lang/parameter-binding
 lang/parenthesized-argument

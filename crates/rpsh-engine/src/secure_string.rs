@@ -62,6 +62,7 @@ fn secret(value: &Value) -> Option<Vec<u16>> {
     let Value::Object(entries) = value.base_value() else {
         return None;
     };
+    let entries = entries.entries();
     let (_, Value::Int64(index)) = entries.iter().find(|(key, _)| key == "__Secret")? else {
         return None;
     };

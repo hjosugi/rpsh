@@ -116,6 +116,7 @@ fn object_name(value: &Value) -> String {
     let Value::Object(entries) = value.base_value() else {
         return String::new();
     };
+    let entries = entries.entries();
     entries
         .iter()
         .find(|(key, _)| key == "__ProcessName")

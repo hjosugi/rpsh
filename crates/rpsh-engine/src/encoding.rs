@@ -170,7 +170,8 @@ impl Encoding {
         let Value::Object(entries) = value else {
             return None;
         };
-        Self::from_entries(entries)
+        let entries = entries.entries();
+        Self::from_entries(&entries)
     }
 
     pub(super) fn from_entries(entries: &[(String, Value)]) -> Option<Self> {

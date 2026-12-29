@@ -1,0 +1,34 @@
+rpsh-golden-v2
+exit=0
+2 3 3 True
+4
+4
+2
+5
+11
+22
+2
+1
+3
+7
+1 9
+10
+5 100 50 False
+2 2
+Exception calling "Add" with "2" argument(s): "Item has already been added. Key in dictionary: 'a'  Key being added: 'A'"
+ArgumentException
+System.Management.Automation.MethodInvocationException
+1 False
+0
+x y
+y
+6 6
+System.Collections.Hashtable 1 2
+@{a=1; me=; list=System.Object[]; table=System.Collections.Hashtable}
+1
+True False
+2
+3
+3
+2
+1

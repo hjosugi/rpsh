@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use rpsh_runtime::{RuntimeError, Value};
+use rpsh_runtime::{Object, RuntimeError, Value};
+use std::rc::Rc;
 
 use crate::variables::Variables;
 
@@ -226,11 +227,16 @@ pub(super) fn table(vars: Vec<(String, Value)>) -> Value {
     ])
 }
 
-pub(super) fn table_entries(object: &[(String, Value)]) -> Option<&[(String, Value)]> {
+/// The object holding the variables of an environment table.
+pub(super) fn table_object(object: &[(String, Value)]) -> Option<&Object> {
     object.iter().find_map(|(key, value)| match value {
-        Value::Object(entries) if key == "__EnvironmentTable" => Some(entries.as_slice()),
+        Value::Object(entries) if key == "__EnvironmentTable" => Some(entries),
         _ => None,
     })
+}
+
+pub(super) fn table_entries(object: &[(String, Value)]) -> Option<Rc<Vec<(String, Value)>>> {
+    table_object(object).map(Object::entries)
 }
 
 fn argument_error(method: &str, arity: usize, id: &'static str, message: &str) -> RuntimeError {

@@ -374,12 +374,14 @@ pub(crate) fn short(o: &Value) -> bool {
     let Value::Object(fields) = o else {
         return false;
     };
-    let Some(slot) = names_slot(fields) else {
+    let fields = fields.entries();
+    let Some(slot) = names_slot(&fields) else {
         return false;
     };
     let base = slot.items();
     super::format::field(o, "__PSTypeNames")
-        .or_else(|| base.first())
+        .or_else(|| base.first().cloned())
+        .as_ref()
         .and_then(Value::sequence)
         .is_some_and(|names| {
             names

@@ -89,6 +89,7 @@ impl Engine {
             && hidden_type(&value)
                 .is_some_and(|ty| ty.contains("Hashtable") || ty.contains("Dictionary"))
         {
+            let entries = entries.entries();
             return entries
                 .iter()
                 .filter(|(name, _)| !is_hidden(name))

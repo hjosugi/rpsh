@@ -286,10 +286,13 @@ impl Stream {
 /// The table of one run of `ByteCollection` objects, a header per label.
 pub(super) fn render(items: &[Value], width: usize) -> String {
     let field = |item: &Value, name: &str| match item {
-        Value::Object(entries) => entries
-            .iter()
-            .find(|(key, _)| key == name)
-            .map_or_else(String::new, |(_, value)| value.to_string()),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            entries
+                .iter()
+                .find(|(key, _)| key == name)
+                .map_or_else(String::new, |(_, value)| value.to_string())
+        }
         _ => String::new(),
     };
     let mut out = String::from("\n");
@@ -466,13 +469,16 @@ impl Engine {
             }
             let file = match hidden_type(input).as_deref() {
                 Some("System.IO.FileInfo" | "System.IO.DirectoryInfo") => match input {
-                    Value::Object(entries) => Some(
-                        entries
-                            .iter()
-                            .find(|(key, _)| key == "FullName")
-                            .map(|(_, value)| value.to_string())
-                            .ok_or_else(|| refuse("Format-Hex of this file object"))?,
-                    ),
+                    Value::Object(entries) => {
+                        let entries = entries.entries();
+                        Some(
+                            entries
+                                .iter()
+                                .find(|(key, _)| key == "FullName")
+                                .map(|(_, value)| value.to_string())
+                                .ok_or_else(|| refuse("Format-Hex of this file object"))?,
+                        )
+                    }
                     _ => None,
                 },
                 _ => None,

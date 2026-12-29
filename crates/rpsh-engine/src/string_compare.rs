@@ -241,7 +241,7 @@ fn object_equals(a: &Value, b: &Value) -> bool {
             {
                 a == b
             }
-            _ => Rc::ptr_eq(x, y),
+            _ => x.same(y),
         },
         (Value::Double(x), Value::Double(y)) => x == y || (x.is_nan() && y.is_nan()),
         _ if a.is_null_like() => b.is_null_like(),

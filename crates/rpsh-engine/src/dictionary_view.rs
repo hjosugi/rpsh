@@ -26,8 +26,9 @@ pub(super) fn display_text(value: &Value) -> String {
     if let Value::Object(entries) = value
         && is_dictionary(value)
     {
+        let entries = entries.entries();
         return braces(
-            visible_entries(entries)
+            visible_entries(&entries)
                 .iter()
                 .map(|(key, value)| format!("[{key}, {value}]"))
                 .collect(),
@@ -59,9 +60,13 @@ pub(super) fn view(objects: &[Value], width: usize) -> Option<String> {
     for object in objects {
         match object {
             Value::Object(entries) if is_dictionary(object) => {
-                rows.extend(visible_entries(entries).iter().map(|(key, value)| {
-                    CommandTableItem::Command([(*key).clone(), cell_text(value)])
-                }));
+                rows.extend(
+                    visible_entries(&entries.entries())
+                        .iter()
+                        .map(|(key, value)| {
+                            CommandTableItem::Command([(*key).clone(), cell_text(value)])
+                        }),
+                );
             }
             other => rows.push(CommandTableItem::Text(other.to_string())),
         }

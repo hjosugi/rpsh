@@ -264,7 +264,7 @@ fn equal(a: &Value, b: &Value) -> bool {
         (Value::Array(x), Value::Array(y)) | (Value::StringArray(x), Value::StringArray(y)) => {
             Rc::ptr_eq(x, y)
         }
-        (Value::Object(x), Value::Object(y)) => Rc::ptr_eq(x, y),
+        (Value::Object(x), Value::Object(y)) => x.same(y),
         (Value::Double(x), Value::Double(y)) => x == y || x.is_nan() && y.is_nan(),
         _ => a == b,
     }

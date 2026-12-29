@@ -62,6 +62,7 @@ pub(super) fn path_text(value: &Value) -> Result<(String, bool), EngineError> {
         Value::Int32(number) => Ok((number.to_string(), false)),
         Value::Int64(number) => Ok((number.to_string(), false)),
         Value::Object(entries) => {
+            let entries = entries.entries();
             let member = |name: &str| {
                 entries
                     .iter()

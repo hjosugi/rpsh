@@ -33,7 +33,7 @@ pub(super) fn current_name() -> String {
 fn details(value: &Value) -> Result<(String, u32), String> {
     if let Value::Object(entries) = value
         && hidden_type(value).as_deref() == Some(CULTURE_TYPE)
-        && let Some((_, Value::Int32(lcid))) = entries.iter().find(|(k, _)| k == "LCID")
+        && let Some((_, Value::Int32(lcid))) = entries.entries().iter().find(|(k, _)| k == "LCID")
     {
         return Ok((value.to_string(), *lcid as u32));
     }

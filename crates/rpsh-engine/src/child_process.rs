@@ -314,6 +314,7 @@ fn process_object(index: i64, pid: i32, name: &str) -> Value {
     let Value::Object(entries) = info.value() else {
         return Value::Null;
     };
+    let entries = entries.entries();
     let mut entries: Vec<(String, Value)> = entries
         .iter()
         .filter(|(key, _)| {
@@ -351,13 +352,14 @@ pub(super) fn object_state(value: &Value) -> Option<(i32, bool)> {
     let Value::Object(entries) = value.base_value() else {
         return None;
     };
-    if !is_process(entries) {
+    let entries = entries.entries();
+    if !is_process(&entries) {
         return None;
     }
-    let Some(Value::Int32(pid)) = entry(entries, "Id") else {
+    let Some(Value::Int32(pid)) = entry(&entries, "Id") else {
         return None;
     };
-    let exited = match entry(entries, "__Started") {
+    let exited = match entry(&entries, "__Started") {
         Some(Value::Int64(index)) => started(*index)?.exit_code().is_some(),
         _ => !process::is_running(*pid),
     };
@@ -644,7 +646,11 @@ impl Engine {
                 }
                 _ => return Err(refuse("this Start-Process -Environment value")),
             };
-            for (key, value) in table.iter().filter(|(key, _)| !key.starts_with("__")) {
+            for (key, value) in table
+                .entries()
+                .iter()
+                .filter(|(key, _)| !key.starts_with("__"))
+            {
                 if key == "PATH" {
                     return Err(refuse("Start-Process -Environment with PATH"));
                 }
@@ -745,7 +751,7 @@ impl Engine {
             };
             child.wait(None);
             if let (Some(Value::Object(entries)), Some(code)) = (&object, child.exit_code()) {
-                let mut entries = entries.to_vec();
+                let mut entries = entries.entries().to_vec();
                 // Nothing read the name before the process ended.
                 for (key, value) in &mut entries {
                     if ["Name", "ProcessName", "__ProcessName"].contains(&key.as_str()) {

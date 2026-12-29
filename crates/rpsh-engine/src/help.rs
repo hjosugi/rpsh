@@ -128,6 +128,7 @@ fn core_snapin() -> Value {
         let Value::Object(entries) = version_value(text.into()) else {
             unreachable!()
         };
+        let entries = entries.entries();
         let mut fields = entries.as_ref().clone();
         fields.push(("MajorRevision".into(), Value::Int16((build >> 16) as i16)));
         fields.push(("MinorRevision".into(), Value::Int16(build as i16)));

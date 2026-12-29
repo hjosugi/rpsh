@@ -57,6 +57,7 @@ fn variables(source: &Value) -> Result<ArrayList, EngineError> {
     if let Value::Object(fields) = source
         && matches!(hidden_type(source).as_deref(), Some(HASHTABLE | ORDERED))
     {
+        let fields = fields.entries();
         let result = ArrayList::default();
         for (name, v) in fields.iter().filter(|(k, _)| !is_hidden(k)) {
             if name.eq_ignore_ascii_case("Capacity") {
@@ -91,7 +92,11 @@ impl Context {
         }
         let list = variables(vars)?;
         let mut definitions = Vec::new();
-        if let Value::Object(fields) = funcs {
+        let table = match funcs {
+            Value::Object(object) => Some(object.entries()),
+            _ => None,
+        };
+        if let Some(fields) = &table {
             let nonstring = fields.iter().any(|(name, _)| name == "__NumericKeys");
             for (name, v) in fields.iter().filter(|(name, _)| !is_hidden(name)) {
                 if nonstring || name.trim().is_empty() {

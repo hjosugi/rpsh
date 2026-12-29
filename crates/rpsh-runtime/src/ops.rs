@@ -1,8 +1,6 @@
 //! Operators. Upstream: `engine/runtime/Operations` (`NumericOps.cs`,
 //! `StringOps.cs`) and the binders in `engine/runtime/Binding/Binders.cs`.
 
-use std::rc::Rc;
-
 use crate::{PsString, RuntimeError, Value};
 
 const MIXED_OPERANDS: &str = "operators on operand types other than numbers and strings";
@@ -401,14 +399,13 @@ pub fn compare(
         if left.sequence().is_some_and(|items| items.is_empty()) {
             return Ok(Value::array(Vec::new()));
         }
-        let (pattern, options) = match right {
-            Value::Object(entries)
-                if let Some((pattern, bits)) = crate::wildcard::stored(entries) =>
-            {
-                (pattern.clone(), bits)
-            }
-            other => (other.to_ps_string(), if case_sensitive { 0 } else { 2 }),
+        let stored = match right {
+            Value::Object(object) => crate::wildcard::stored(&object.entries())
+                .map(|(pattern, bits)| (pattern.clone(), bits)),
+            _ => None,
         };
+        let (pattern, options) =
+            stored.unwrap_or_else(|| (right.to_ps_string(), if case_sensitive { 0 } else { 2 }));
         let matcher = crate::wildcard::operator_pattern(&pattern, options)?;
         let negate = matches!(op, Comparison::NotLike);
         if let Some(items) = left.sequence() {
@@ -458,6 +455,7 @@ fn compare_enum(
     let Value::Object(names) = field(entries, "__EnumNames")? else {
         return None;
     };
+    let names = names.entries();
     let Value::Int32(number) = field(entries, "__EnumValue")? else {
         return None;
     };
@@ -476,8 +474,10 @@ fn compare_enum(
                 })
                 .or_else(|| text.trim().parse().ok())
         }
-        Value::Object(other) if field(other, "__TypeName") == field(entries, "__TypeName") => {
-            match field(other, "__EnumValue") {
+        Value::Object(other)
+            if field(&other.entries(), "__TypeName") == field(entries, "__TypeName") =>
+        {
+            match field(&other.entries(), "__EnumValue") {
                 Some(Value::Int32(other)) => Some(*other),
                 _ => return Some(refuse(unsupported)),
             }
@@ -515,8 +515,8 @@ fn compare_scalar(
         return Ok(same == matches!(op, Comparison::Eq));
     }
     let (left, right) = (left.base_value(), right.base_value());
-    if let Value::Object(entries) = left
-        && let Some(result) = compare_enum(entries, right, op)
+    if let Value::Object(object) = left
+        && let Some(result) = compare_enum(&object.entries(), right, op)
     {
         return result;
     }
@@ -530,8 +530,8 @@ fn compare_scalar(
     }
     if let (Value::Object(a), Value::Object(b)) = (left, right) {
         return match op {
-            Comparison::Eq => Ok(Rc::ptr_eq(a, b)),
-            Comparison::Ne => Ok(!Rc::ptr_eq(a, b)),
+            Comparison::Eq => Ok(a.same(b)),
+            Comparison::Ne => Ok(!a.same(b)),
             _ => refuse("ordering comparison on objects"),
         };
     }
@@ -604,10 +604,10 @@ pub fn wildcard_match(text: &str, pattern: &str, case_sensitive: bool) -> bool {
 }
 
 fn typed_text(value: &Value) -> Option<String> {
-    let Value::Object(entries) = value else {
+    let Value::Object(object) = value else {
         return None;
     };
-    entries.iter().find_map(|(key, value)| {
+    object.entries().iter().find_map(|(key, value)| {
         if key == "__Text" || key == "__HostText" {
             match value {
                 Value::String(text) => Some(text.to_string_lossy()),

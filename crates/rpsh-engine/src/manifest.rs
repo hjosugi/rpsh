@@ -327,8 +327,9 @@ fn specification(value: &Value) -> Result<String, EngineError> {
         }
         return Ok(quoted(&name));
     };
+    let entries = entries.entries();
     let (mut name, mut id, mut wanted) = (None, None, None);
-    for (key, value) in super::visible_entries(entries) {
+    for (key, value) in super::visible_entries(&entries) {
         match key.to_ascii_lowercase().as_str() {
             "modulename" => name = Some(value.to_string()),
             "guid" => id = guid(&value.to_string()),
@@ -463,14 +464,15 @@ fn declared_functions(path: &Path) -> Result<Vec<String>, EngineError> {
     Ok(names)
 }
 
-fn entry<'a>(value: &'a Value, name: &str) -> Option<&'a Value> {
-    let Value::Object(entries) = value else {
+fn entry(value: &Value, name: &str) -> Option<Value> {
+    let Value::Object(object) = value else {
         return None;
     };
-    entries
+    object
+        .entries()
         .iter()
-        .find(|(key, _)| key.eq_ignore_ascii_case(name))
-        .map(|(_, value)| value)
+        .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value.clone())
 }
 
 /// The module properties `PrivateData.PSData` fills.
@@ -525,7 +527,8 @@ impl Engine {
         let Value::Object(entries) = &table else {
             return Err(refuse("this module manifest"));
         };
-        let entries: Vec<(String, Value)> = super::visible_entries(entries)
+        let entries = entries.entries();
+        let entries: Vec<(String, Value)> = super::visible_entries(&entries)
             .into_iter()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
@@ -637,7 +640,7 @@ impl Engine {
             declared.push(("HelpInfoUri".into(), uri.clone()));
         }
         if let Some(data) = get("PrivateData").and_then(|data| entry(data, "PSData")) {
-            declared.extend(gallery_properties(data)?);
+            declared.extend(gallery_properties(&data)?);
         }
         let identifier = match get("GUID") {
             Some(value) => guid(&value.to_string()).ok_or_else(|| refuse("this manifest GUID"))?,
@@ -996,7 +999,8 @@ impl Engine {
                     let Value::Object(entries) = &value else {
                         return Err(refuse("PrivateData that is not a hashtable"));
                     };
-                    let entries: Vec<_> = super::visible_entries(entries);
+                    let entries = entries.entries();
+                    let entries: Vec<_> = super::visible_entries(&entries);
                     if entries.len() > 1 {
                         return Err(refuse("PrivateData with several keys"));
                     }

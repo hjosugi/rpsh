@@ -142,9 +142,9 @@ impl Record {
     fn duration(&self) -> Value {
         let ticks = self.end.ticks() - self.start.ticks();
         let mut value = timespan_value(ticks);
-        if let Value::Object(entries) = &mut value {
+        if let Value::Object(object) = &mut value {
             let text = Value::String(format_timespan(ticks).into());
-            std::rc::Rc::make_mut(entries).push(("__Text".into(), text));
+            object.update(|entries| entries.push(("__Text".into(), text)));
         }
         value
     }
@@ -674,7 +674,7 @@ pub(super) fn ends_table(open: &[Value], value: &Value) -> bool {
 }
 
 pub(super) fn is_instance(value: &Value) -> bool {
-    matches!(value, Value::Object(entries) if entries.iter().any(|(key, value)| {
+    matches!(value, Value::Object(entries) if entries.entries().iter().any(|(key, value)| {
         key == "__TypeName"
             && matches!(value, Value::String(text) if text.to_string_lossy() == TYPE_NAME)
     }))
@@ -690,7 +690,7 @@ pub(super) fn table(objects: &[Value], width: usize) -> Option<String> {
     {
         return None;
     }
-    let flag = |name| matches!(first, Value::Object(fields) if fields.iter().any(|(k, v)| k == name && ops::is_true(v)));
+    let flag = |name| matches!(first, Value::Object(fields) if fields.entries().iter().any(|(k, v)| k == name && ops::is_true(v)));
     let rows = objects
         .iter()
         .filter(|value| !value.is_null_like())

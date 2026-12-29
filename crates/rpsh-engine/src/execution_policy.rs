@@ -74,6 +74,7 @@ fn member(table: &EnumTable<()>, index: usize) -> Value {
     let Value::Object(entries) = table.value(&table.entries[index]) else {
         return Value::Null;
     };
+    let entries = entries.entries();
     let names = table
         .entries
         .iter()

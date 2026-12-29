@@ -58,11 +58,14 @@ pub(super) fn module_version(module: &ScriptModule) -> Value {
 
 pub(super) fn module_name(module: &ScriptModule) -> String {
     match module.info() {
-        Value::Object(entries) => entries
-            .iter()
-            .find(|(key, _)| key == "Name")
-            .map(|(_, value)| value.to_string())
-            .unwrap_or_default(),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            entries
+                .iter()
+                .find(|(key, _)| key == "Name")
+                .map(|(_, value)| value.to_string())
+                .unwrap_or_default()
+        }
         _ => String::new(),
     }
 }
@@ -254,10 +257,11 @@ pub(super) fn table(input: &[Value], width: usize) -> String {
             let Value::Object(entries) = value.base_value() else {
                 return CommandTableItem::Text(value.to_string());
             };
+            let entries = entries.entries();
             if !is_module(value) {
                 return CommandTableItem::Text(value.to_string());
             }
-            let name = property(entries, "Name");
+            let name = property(&entries, "Name");
             let exported = entries
                 .iter()
                 .find(|(key, _)| key == "ExportedCommands")
@@ -274,10 +278,13 @@ pub(super) fn table(input: &[Value], width: usize) -> String {
                         _ => Vec::new(),
                     },
                     |(_, commands)| match commands {
-                        Value::Object(commands) => super::visible_entries(commands)
-                            .into_iter()
-                            .map(|(name, _)| name.clone())
-                            .collect(),
+                        Value::Object(commands) => {
+                            let commands = commands.entries();
+                            super::visible_entries(&commands)
+                                .into_iter()
+                                .map(|(name, _)| name.clone())
+                                .collect()
+                        }
                         _ => Vec::new(),
                     },
                 );
@@ -287,8 +294,8 @@ pub(super) fn table(input: &[Value], width: usize) -> String {
                 all => format!("{{{}}}", all.join(", ")),
             };
             CommandTableItem::Command([
-                property(entries, "ModuleType"),
-                property(entries, "Version"),
+                property(&entries, "ModuleType"),
+                property(&entries, "Version"),
                 String::new(),
                 name,
                 exported,
@@ -1013,14 +1020,17 @@ impl Engine {
         for source in sources {
             let (name, wildcard) = match &source {
                 Value::Module(module) => (module_name(module), false),
-                Value::Object(entries) => (
-                    entries
-                        .iter()
-                        .find(|(key, _)| key == "Name")
-                        .map(|(_, value)| value.to_string())
-                        .ok_or_else(|| refuse("removing this module object"))?,
-                    false,
-                ),
+                Value::Object(entries) => {
+                    let entries = entries.entries();
+                    (
+                        entries
+                            .iter()
+                            .find(|(key, _)| key == "Name")
+                            .map(|(_, value)| value.to_string())
+                            .ok_or_else(|| refuse("removing this module object"))?,
+                        false,
+                    )
+                }
                 other => {
                     let name = other.to_string();
                     let wildcard = name.contains(['*', '?']);

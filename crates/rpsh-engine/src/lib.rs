@@ -45,6 +45,7 @@ mod functions;
 mod get_command;
 mod globalization;
 mod group_info;
+mod hashtable;
 mod help;
 mod history;
 mod input;
@@ -110,7 +111,7 @@ use variables::Variables;
 
 use rpsh_commands::{BuiltinModule, MODULES};
 use rpsh_format::{CommandTableItem, command_table};
-use rpsh_runtime::{PsString, RuntimeError, Value, ops};
+use rpsh_runtime::{Object, PsString, RuntimeError, Value, ops};
 use rpsh_syntax::{
     AssignmentValue, BinaryOp, ChainOperator, CommandArgument, Expr, ExprKind, InvocationOperator,
     MethodDef, NumberLiteral, Parameter, ParseError, PipelineChain, PipelineCommand,
@@ -730,7 +731,7 @@ impl Engine {
                     .collect(),
             ),
         ));
-        let mut object = Value::object(entries);
+        let object = Value::object(entries);
         if class.constructors.is_empty() && !arguments.is_empty() {
             return Err(RuntimeError::NotImplemented {
                 feature: "this class constructor",
@@ -753,9 +754,6 @@ impl Engine {
                 let flow = self.exec_block(&constructor.body, &mut capture_sink());
                 self.error_propagates -= 1;
                 self.strict.local_slots = slots;
-                if let Value::Object(entries) = self.variables.get("this").unwrap_or(Value::Null) {
-                    object = Value::Object(entries);
-                }
                 self.restore_variables(saved);
                 flow?;
             }
@@ -782,9 +780,6 @@ impl Engine {
             let flow = self.exec_block(&constructor.body, &mut capture_sink());
             self.error_propagates -= 1;
             self.strict.local_slots = slots;
-            if let Value::Object(entries) = self.variables.get("this").unwrap_or(Value::Null) {
-                object = Value::Object(entries);
-            }
             self.restore_variables(saved);
             flow?;
         }
@@ -1419,7 +1414,6 @@ impl Engine {
         if name.eq_ignore_ascii_case("Value") && ps_variable::value(&target_value).is_some() {
             return Ok(ps_variable::set_value(&target_value, value)?);
         }
-        let key = assignment_key(target)?;
         if name.eq_ignore_ascii_case("Capacity") {
             match &target_value {
                 Value::ArrayList(list) => {
@@ -1445,29 +1439,63 @@ impl Engine {
             }
             .into());
         };
-        if let Some(table) = environment::table_entries(&entries) {
-            let mut table = table.to_vec();
-            if let Some((_, slot)) = table.iter_mut().find(|(entry, _)| entry == name) {
-                *slot = value;
-            } else {
-                table.push((name.to_owned(), value));
+        match &target.kind {
+            // An automatic variable built on demand has to be kept, or the
+            // write would go to an object nothing holds.
+            ExprKind::Variable(name) => {
+                let key = strip_scope(name);
+                if self.variables.get_scoped(name, key).is_none() {
+                    let key = preferences::variable_name(key).unwrap_or(key);
+                    self.variables
+                        .insert(key.to_owned(), Value::Object(entries.clone()));
+                }
             }
-            self.variables
-                .insert(key.to_owned(), environment::table(table));
+            // Deeper than that, only data a variable holds: writing to a .NET
+            // object such as `$Host.UI.RawUI` would have to act on it.
+            _ if is_data_object(&entries) && self.held_by_variable(target) => {}
+            _ => {
+                return Err(RuntimeError::NotImplemented {
+                    feature: "assignment through a non-variable target",
+                }
+                .into());
+            }
+        }
+        // Every holder of the object sees the new value.
+        if let Some(table) = environment::table_object(&entries.entries()) {
+            table.update(|table| {
+                if let Some((_, slot)) = table.iter_mut().find(|(entry, _)| entry == name) {
+                    *slot = value;
+                } else {
+                    table.push((name.to_owned(), value));
+                }
+            });
             return Ok(());
         }
-        let mut entries = entries.as_ref().clone();
-        if let Some(entry) = entries
-            .iter_mut()
-            .find(|(entry, _)| entry.eq_ignore_ascii_case(name))
-        {
-            entry.1 = value;
-        } else {
-            entries.push((name.to_owned(), value));
-        }
-        self.variables
-            .insert(key.to_owned(), Value::object(entries));
+        entries.update(|entries| {
+            if let Some(entry) = entries
+                .iter_mut()
+                .find(|(entry, _)| entry.eq_ignore_ascii_case(name))
+            {
+                entry.1 = value;
+            } else {
+                entries.push((name.to_owned(), value));
+            }
+        });
         Ok(())
+    }
+
+    /// Whether the value `expr` reads stays alive in a variable.
+    fn held_by_variable(&self, expr: &Expr) -> bool {
+        match &expr.kind {
+            ExprKind::Variable(name) => {
+                self.variables.get_scoped(name, strip_scope(name)).is_some()
+            }
+            ExprKind::Member { target, .. } | ExprKind::Index { target, .. } => {
+                self.held_by_variable(target)
+            }
+            ExprKind::Paren(inner) => self.held_by_variable(inner),
+            _ => false,
+        }
     }
 
     fn assign_multiple(&mut self, targets: &[Expr], value: Value) -> Result<(), EngineError> {
@@ -1648,7 +1676,8 @@ impl Engine {
                     let value = self.eval_expression(label)?;
                     let pattern = match &value {
                         Value::Object(entries)
-                            if let Some((pattern, _)) = rpsh_runtime::wildcard::stored(entries) =>
+                            if let Some((pattern, _)) =
+                                rpsh_runtime::wildcard::stored(&entries.entries()) =>
                         {
                             pattern.clone()
                         }
@@ -2264,7 +2293,8 @@ impl Engine {
                                 let Value::Object(entries) = item else {
                                     continue;
                                 };
-                                for (candidate, _) in visible_entries(entries) {
+                                let entries = entries.entries();
+                                for (candidate, _) in visible_entries(&entries) {
                                     if ops::wildcard_match(candidate, name, false)
                                         && !expanded
                                             .iter()
@@ -2288,14 +2318,19 @@ impl Engine {
                         return Some(item.clone());
                     };
                     match item.base_value() {
-                        Value::Object(entries) => entries
-                            .iter()
-                            .find(|(key, _)| !is_hidden(key) && key.eq_ignore_ascii_case(property))
-                            .map(|(_, value)| value.clone())
-                            .or_else(|| match member(item, property) {
-                                Ok(value) if !value.is_null_like() => Some(value),
-                                _ => None,
-                            }),
+                        Value::Object(entries) => {
+                            let entries = entries.entries();
+                            entries
+                                .iter()
+                                .find(|(key, _)| {
+                                    !is_hidden(key) && key.eq_ignore_ascii_case(property)
+                                })
+                                .map(|(_, value)| value.clone())
+                                .or_else(|| match member(item, property) {
+                                    Ok(value) if !value.is_null_like() => Some(value),
+                                    _ => None,
+                                })
+                        }
                         _ => member(item, property).ok(),
                     }
                 };
@@ -3058,6 +3093,7 @@ impl Engine {
                         {
                             outputs.push(Value::object(
                                 entries
+                                    .entries()
                                     .iter()
                                     .filter(|(key, _)| {
                                         key == "__TypeName"
@@ -3241,7 +3277,7 @@ impl Engine {
                         && let Value::Object(entries) = property
                     {
                         return Ok(Some(vec![Value::object(
-                            visible_entries(entries)
+                            visible_entries(&entries.entries())
                                 .iter()
                                 .map(|(name, value)| ((*name).clone(), (*value).clone()))
                                 .collect(),
@@ -4167,7 +4203,8 @@ impl Engine {
                         }
                         .into());
                     };
-                    for (name, value) in visible_entries(entries) {
+                    let entries = entries.entries();
+                    for (name, value) in visible_entries(&entries) {
                         additions.push((name.clone(), value.clone()));
                     }
                 }
@@ -4211,41 +4248,15 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
                     .map_or_else(|| input.to_vec(), |(_, value)| vec![value.clone()]);
-                // Without -PassThru the cmdlet's only effect is on the object
-                // the caller named, so remember a simple variable target.
-                let input_variable = arguments
-                    .source
-                    .iter()
-                    .find_map(|argument| match argument {
-                        CommandArgument::Parameter { name, value, .. }
-                            if !name.is_empty()
-                                && "inputobject".starts_with(&name.to_ascii_lowercase()) =>
-                        {
-                            value.as_ref()
-                        }
-                        _ => None,
-                    })
-                    .or_else(|| match arguments.source.first() {
-                        Some(CommandArgument::Value(expr)) => Some(expr),
-                        _ => None,
-                    })
-                    .and_then(|expr| match &expr.kind {
-                        ExprKind::Variable(name) => Some(name.clone()),
-                        ExprKind::Paren(inner) => match &inner.kind {
-                            ExprKind::Variable(name) => Some(name.clone()),
-                            _ => None,
-                        },
-                        _ => None,
-                    });
                 let mut outputs = Vec::new();
-                for (index, item) in items.iter().enumerate() {
-                    let Value::Object(entries) = item else {
+                for item in &items {
+                    let Value::Object(object) = item else {
                         return Err(RuntimeError::NotImplemented {
                             feature: "Add-Member on a value that is not an object",
                         }
                         .into());
                     };
-                    let mut entries = entries.as_ref().clone();
+                    let mut entries = object.entries().as_ref().clone();
                     for (name, value) in &additions {
                         if let Some(entry) = entries
                             .iter_mut()
@@ -4283,14 +4294,9 @@ impl Engine {
                         entries.retain(|(key, _)| key != "__PSTypeNames");
                         entries.push(("__PSTypeNames".to_owned(), Value::array(names)));
                     }
-                    let updated = Value::object(entries);
-                    if index == 0
-                        && let Some(variable) = &input_variable
-                    {
-                        self.assign_variable(variable, updated.clone())?;
-                    }
+                    object.update(|current| *current = entries);
                     if pass_thru {
-                        outputs.push(updated);
+                        outputs.push(item.clone());
                     }
                 }
                 Ok(Some(outputs))
@@ -5192,15 +5198,16 @@ impl Engine {
                 let mut columns: Vec<String> = Vec::new();
                 for item in input {
                     if let Value::Object(entries) = item {
+                        let entries = entries.entries();
                         if columns.is_empty() {
-                            columns = visible_entries(entries)
+                            columns = visible_entries(&entries)
                                 .iter()
                                 .map(|(name, _)| (*name).clone())
                                 .collect();
                             if !format.no_header {
                                 if format.include_type_information {
                                     outputs.push(Value::String(
-                                        format!("#TYPE {}", csv_type_name(entries)).into(),
+                                        format!("#TYPE {}", csv_type_name(&entries)).into(),
                                     ));
                                 }
                                 outputs.push(Value::String(
@@ -5257,14 +5264,15 @@ impl Engine {
                 let mut header_lines = 0usize;
                 for item in input {
                     if let Value::Object(entries) = item {
+                        let entries = entries.entries();
                         if columns.is_empty() {
-                            columns = visible_entries(entries)
+                            columns = visible_entries(&entries)
                                 .iter()
                                 .map(|(name, _)| (*name).clone())
                                 .collect();
                             if !format.no_header {
                                 if format.include_type_information {
-                                    lines.push(format!("#TYPE {}", csv_type_name(entries)));
+                                    lines.push(format!("#TYPE {}", csv_type_name(&entries)));
                                 }
                                 lines.push(
                                     columns
@@ -5460,6 +5468,7 @@ impl Engine {
                 let Value::Object(entries) = item else {
                     return Ok(Some(Vec::new()));
                 };
+                let entries = entries.entries();
                 if named
                     .iter()
                     .any(|(name, value)| name.eq_ignore_ascii_case("static") && ops::is_true(value))
@@ -5534,7 +5543,7 @@ impl Engine {
                     push("ToString", "Method", "string ToString()".into());
                 }
                 if want_note {
-                    let mut members = visible_entries(entries);
+                    let mut members = visible_entries(&entries);
                     members.sort_by(|left, right| {
                         left.0
                             .to_ascii_lowercase()
@@ -5684,18 +5693,21 @@ impl Engine {
                     } else {
                         for property in &properties {
                             let (present, value) = match item.base_value() {
-                                Value::Object(entries) => entries
-                                    .iter()
-                                    .find(|(key, _)| {
-                                        !is_hidden(key) && key.eq_ignore_ascii_case(property)
-                                    })
-                                    .map_or_else(
-                                        || match member(item, property) {
-                                            Ok(value) if !value.is_null_like() => (true, value),
-                                            _ => (false, Value::Null),
-                                        },
-                                        |(_, value)| (true, value.clone()),
-                                    ),
+                                Value::Object(entries) => {
+                                    let entries = entries.entries();
+                                    entries
+                                        .iter()
+                                        .find(|(key, _)| {
+                                            !is_hidden(key) && key.eq_ignore_ascii_case(property)
+                                        })
+                                        .map_or_else(
+                                            || match member(item, property) {
+                                                Ok(value) if !value.is_null_like() => (true, value),
+                                                _ => (false, Value::Null),
+                                            },
+                                            |(_, value)| (true, value.clone()),
+                                        )
+                                }
                                 _ => match member(item, property) {
                                     Ok(value) => (true, value),
                                     Err(_) => (false, Value::Null),
@@ -5985,6 +5997,7 @@ impl Engine {
                         );
                         let mut value = datetime_value(year, month, day, hour, minute, second);
                         if let Value::Object(entries) = &value {
+                            let entries = entries.entries();
                             let mut entries = entries.as_ref().clone();
                             entries
                                 .push(("__HostText".to_owned(), Value::String(host_text.into())));
@@ -6656,7 +6669,7 @@ impl Engine {
                             | Value::Module(_)
                             | Value::Type(_)
                     ) || matches!(item, Value::Object(entries)
-                        if entries.iter().any(|(key, _)| key == "__Text"))
+                        if entries.entries().iter().any(|(key, _)| key == "__Text"))
                     {
                         return Err(RuntimeError::NotImplemented {
                             feature: "ConvertTo-Html for this object type",
@@ -6883,7 +6896,8 @@ impl Engine {
                         })
                         && let Some(Value::Object(entries)) = items.first()
                     {
-                        let first_names = visible_entries(entries);
+                        let entries = entries.entries();
+                        let first_names = visible_entries(&entries);
                         let mut expanded = Vec::new();
                         for name in names {
                             let text = name.to_string();
@@ -6911,10 +6925,13 @@ impl Engine {
                             }
                         } else {
                             let visible: Vec<Value> = match &item {
-                                Value::Object(entries) => visible_entries(entries)
-                                    .into_iter()
-                                    .map(|(name, _)| Value::String(name.clone().into()))
-                                    .collect(),
+                                Value::Object(entries) => {
+                                    let entries = entries.entries();
+                                    visible_entries(&entries)
+                                        .into_iter()
+                                        .map(|(name, _)| Value::String(name.clone().into()))
+                                        .collect()
+                                }
                                 _ => Vec::new(),
                             };
                             let mut candidates = if names.is_empty() {
@@ -7506,7 +7523,7 @@ impl Engine {
         }
         let text = format_host_stream(&self.host_objects);
         let first = &self.host_objects[0];
-        let list = matches!(first, Value::Object(entries) if visible_entries(entries).len() > 4)
+        let list = matches!(first, Value::Object(entries) if visible_entries(&entries.entries()).len() > 4)
             && !is_command_info(first)
             && !ps_variable::is_instance(first)
             && !history::is_instance(first)
@@ -7633,6 +7650,7 @@ impl Engine {
             return Ok(());
         }
         if let Value::Object(entries) = &value {
+            let entries = entries.entries();
             if let Some(prefix) = record_prefix(&value) {
                 self.flush_host(out)?;
                 self.write_host(out, format_args!("{prefix}{value}\n"))?;
@@ -7671,7 +7689,7 @@ impl Engine {
             let text = entries
                 .iter()
                 .find(|(key, _)| key == "__Text")
-                .filter(|_| !clixml::has_to_string(entries))
+                .filter(|_| !clixml::has_to_string(&entries))
                 .and_then(|(_, value)| match value {
                     Value::String(text) => Some(text.clone()),
                     _ => None,
@@ -7724,9 +7742,10 @@ fn joins_table(first: &Value, value: &Value) -> bool {
     let Value::Object(entries) = first else {
         return false;
     };
+    let entries = entries.entries();
     dictionary_view::is_dictionary(first)
         || datetime_fields(first).is_some()
-        || (visible_entries(entries).len() <= 4
+        || (visible_entries(&entries).len() <= 4
             && format_marker(first).is_none()
             && !help::format::supported(first))
 }
@@ -7799,13 +7818,14 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         }
         (Value::Object(entries), Value::String(key)) => {
             let key = key.to_string_lossy();
-            if let Some(table) = environment::table_entries(entries) {
+            if let Some(table) = environment::table_entries(&entries.entries()) {
                 return Ok(table
                     .iter()
                     .find(|(name, _)| name == &key)
                     .map_or(Value::Null, |(_, v)| v.clone()));
             }
             Ok(entries
+                .entries()
                 .iter()
                 .find(|(entry, _)| entry.eq_ignore_ascii_case(&key))
                 .map_or(Value::Null, |(_, value)| value.clone()))
@@ -7813,6 +7833,7 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         (Value::Object(entries), Value::Int32(index)) => {
             let key = index.to_string();
             entries
+                .entries()
                 .iter()
                 .find(|(name, _)| name == &key)
                 .map(|(_, value)| value.clone())
@@ -7965,6 +7986,7 @@ fn comparison_output(item: &Value, indicator: &str, pass_thru: bool) -> Value {
     if pass_thru {
         match item {
             Value::Object(entries) => {
+                let entries = entries.entries();
                 let mut entries = entries.as_ref().clone();
                 entries.push(("SideIndicator".to_owned(), Value::String(indicator.into())));
                 Value::object(entries)
@@ -8019,10 +8041,11 @@ fn script_block_argument(arguments: &[CommandArgument]) -> Option<&ScriptBlockAs
     })
 }
 
-fn extended_string(value: &Value) -> Option<&PsString> {
-    let Value::Object(entries) = value else {
+fn extended_string(value: &Value) -> Option<PsString> {
+    let Value::Object(object) = value else {
         return None;
     };
+    let entries = object.entries();
     if !entries.iter().any(|(key, v)| {
         key == "__TypeName" && matches!(v,Value::String(s) if s.as_ascii()==Some("System.String"))
     }) {
@@ -8032,7 +8055,7 @@ fn extended_string(value: &Value) -> Option<&PsString> {
         if key == "__Text"
             && let Value::String(text) = v
         {
-            Some(text)
+            Some(text.clone())
         } else {
             None
         }
@@ -8040,6 +8063,22 @@ fn extended_string(value: &Value) -> Option<&PsString> {
 }
 
 fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
+    json_compact(value, &mut Vec::new())
+}
+
+/// An object may hold itself. pwsh truncates such a value at `-Depth`, which
+/// rpsh does not do yet, so it is refused. `outer` holds the enclosing objects.
+fn json_enter(object: &Object, outer: &mut Vec<Object>) -> Result<(), RuntimeError> {
+    if outer.iter().any(|seen| seen.same(object)) {
+        return Err(RuntimeError::NotImplemented {
+            feature: "ConvertTo-Json of an object that holds itself",
+        });
+    }
+    outer.push(object.clone());
+    Ok(())
+}
+
+fn json_compact(value: &Value, outer: &mut Vec<Object>) -> Result<String, RuntimeError> {
     if let Some(text) = extended_string(value) {
         return Ok(json_quote(&text.to_string_lossy()));
     }
@@ -8064,19 +8103,26 @@ fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
         Value::Array(items) | Value::StringArray(items) => {
             let mut parts = Vec::with_capacity(items.len());
             for item in items.iter() {
-                parts.push(json_stringify(item)?);
+                parts.push(json_compact(item, outer)?);
             }
             Ok(format!("[{}]", parts.join(",")))
         }
-        Value::Object(entries) => {
-            refuse_job_json(entries)?;
+        Value::Object(object) => {
+            json_enter(object, outer)?;
+            let entries = object.entries();
+            refuse_job_json(&entries)?;
             let mut parts = Vec::with_capacity(entries.len());
             for (name, value) in entries.iter() {
                 if is_hidden(name) {
                     continue;
                 }
-                parts.push(format!("{}:{}", json_quote(name), json_stringify(value)?));
+                parts.push(format!(
+                    "{}:{}",
+                    json_quote(name),
+                    json_compact(value, outer)?
+                ));
             }
+            outer.pop();
             Ok(format!("{{{}}}", parts.join(",")))
         }
         _ => Err(RuntimeError::NotImplemented {
@@ -8086,11 +8132,20 @@ fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
 }
 
 fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, RuntimeError> {
+    json_pretty(value, indent, &mut Vec::new())
+}
+
+fn json_pretty(
+    value: &Value,
+    indent: usize,
+    outer: &mut Vec<Object>,
+) -> Result<String, RuntimeError> {
     if let Some(text) = extended_string(value) {
         return Ok(json_quote(&text.to_string_lossy()));
     }
     if let Value::Object(entries) = value {
-        refuse_job_json(entries)?;
+        let entries = entries.entries();
+        refuse_job_json(&entries)?;
     }
     let pad = " ".repeat(indent);
     let inner = " ".repeat(indent + 2);
@@ -8098,28 +8153,27 @@ fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, Runtime
         Value::Array(items) | Value::StringArray(items) if !items.is_empty() => {
             let mut parts = Vec::with_capacity(items.len());
             for item in items.iter() {
-                parts.push(format!(
-                    "{inner}{}",
-                    json_stringify_pretty(item, indent + 2)?
-                ));
+                parts.push(format!("{inner}{}", json_pretty(item, indent + 2, outer)?));
             }
             Ok(format!("[\n{}\n{pad}]", parts.join(",\n")))
         }
-        Value::Object(entries) if entries.iter().any(|(key, _)| !is_hidden(key)) => {
+        Value::Object(object) if object.entries().iter().any(|(key, _)| !is_hidden(key)) => {
+            json_enter(object, outer)?;
             let mut parts = Vec::new();
-            for (name, value) in entries.iter() {
+            for (name, value) in object.entries().iter() {
                 if is_hidden(name) {
                     continue;
                 }
                 parts.push(format!(
                     "{inner}{}: {}",
                     json_quote(name),
-                    json_stringify_pretty(value, indent + 2)?
+                    json_pretty(value, indent + 2, outer)?
                 ));
             }
+            outer.pop();
             Ok(format!("{{\n{}\n{pad}}}", parts.join(",\n")))
         }
-        _ => json_stringify(value),
+        _ => json_compact(value, outer),
     }
 }
 
@@ -8156,6 +8210,7 @@ fn json_quote(text: &str) -> String {
 fn mark_json_hashtables(value: Value) -> Value {
     match value {
         Value::Object(entries) => {
+            let entries = entries.entries();
             let mut entries: Vec<(String, Value)> = entries
                 .as_ref()
                 .iter()
@@ -8594,6 +8649,7 @@ fn member_definition_value(value: &Value) -> String {
 fn get_type(value: &Value) -> Value {
     if let Value::Object(entries) = value
         && let Some((_, Value::String(name))) = entries
+            .entries()
             .iter()
             .find(|(key, _)| key.eq_ignore_ascii_case("__TypeName"))
     {
@@ -8604,7 +8660,7 @@ fn get_type(value: &Value) -> Value {
 
 /// An enum value that knows its type's names.
 fn is_named_enum(value: &Value) -> bool {
-    matches!(value.base_value(), Value::Object(entries) if entries.iter().any(|(key, _)| key == "__EnumNames"))
+    matches!(value.base_value(), Value::Object(entries) if entries.entries().iter().any(|(key, _)| key == "__EnumNames"))
 }
 
 fn is_numeric_value(value: &Value) -> bool {
@@ -8656,6 +8712,7 @@ fn hidden_type(value: &Value) -> Option<String> {
     let Value::Object(entries) = value else {
         return None;
     };
+    let entries = entries.entries();
     entries.iter().find_map(|(key, value)| {
         if key == "__TypeName" {
             match value {
@@ -8686,6 +8743,7 @@ fn mark_format(
         })
         .map(|item| match item {
             Value::Object(entries) => {
+                let entries = entries.entries();
                 let mut entries = entries.as_ref().clone();
                 events::freeze_job(&mut entries);
                 if ps_variable::is_instance(item) {
@@ -8731,7 +8789,8 @@ fn expand_property_value(input: &[Value], property: Option<Value>) -> Option<Val
     let Some(Value::Object(entries)) = input.first() else {
         return Some(property);
     };
-    let visible = visible_entries(entries);
+    let entries = entries.entries();
+    let visible = visible_entries(&entries);
     let mut expanded = Vec::new();
     for name in names {
         let text = name.to_string();
@@ -8756,6 +8815,7 @@ fn calculated_property(value: &Value) -> Option<(String, rpsh_runtime::ScriptBlo
     let Value::Object(entries) = value else {
         return None;
     };
+    let entries = entries.entries();
     let field = |names: &[&str]| {
         entries
             .iter()
@@ -8803,6 +8863,7 @@ fn format_table_properties(value: &Value) -> Vec<String> {
     let Value::Object(entries) = value else {
         return Vec::new();
     };
+    let entries = entries.entries();
     let Some((_, property)) = entries.iter().find(|(key, _)| key == "__TableProperty") else {
         return Vec::new();
     };
@@ -8818,6 +8879,7 @@ fn format_marker(value: &Value) -> Option<String> {
     let Value::Object(entries) = value else {
         return None;
     };
+    let entries = entries.entries();
     entries.iter().find_map(|(key, value)| {
         if key == "__Format" {
             match value {
@@ -8859,7 +8921,7 @@ fn format_command_table(first: &Value, input: &[Value], width: usize) -> String 
     if events::view_type(first).is_some() {
         return events::format_view(input, width);
     }
-    let flag = |name| matches!(first, Value::Object(entries) if entries.iter().any(|(key, value)| key == name && ops::is_true(value)));
+    let flag = |name| matches!(first, Value::Object(entries) if entries.entries().iter().any(|(key, value)| key == name && ops::is_true(value)));
     let items: Vec<_> = input
         .iter()
         .filter(|value| !value.is_null_like())
@@ -8867,6 +8929,7 @@ fn format_command_table(first: &Value, input: &[Value], width: usize) -> String 
             let Value::Object(entries) = value else {
                 return CommandTableItem::Text(value.to_string());
             };
+            let entries = entries.entries();
             let property = |name: &str| {
                 entries
                     .iter()
@@ -8994,9 +9057,10 @@ fn format_value_group(input: &[Value], width: usize) -> String {
         }
         return text;
     };
+    let entries = entries.entries();
     let force_list = format_marker(first).as_deref() == Some("List");
     let force_table = format_marker(first).as_deref() == Some("Table");
-    let visible = visible_entries(entries);
+    let visible = visible_entries(&entries);
     if !force_table && (force_list || visible.len() > 4) {
         let selected = format_table_properties(first);
         let rows: Vec<(String, String)> = if force_list && !selected.is_empty() {
@@ -9044,6 +9108,7 @@ fn format_value_group(input: &[Value], width: usize) -> String {
             let Value::Object(entries) = item else {
                 return Err(item.to_string());
             };
+            let entries = entries.entries();
             Ok(columns
                 .iter()
                 .map(|column| {
@@ -9096,13 +9161,13 @@ fn format_value_group(input: &[Value], width: usize) -> String {
     let hide_headers = matches!(
         first,
         Value::Object(entries)
-            if entries.iter().any(|(key, value)| key == "__HideHeaders" && ops::is_true(value))
+            if entries.entries().iter().any(|(key, value)| key == "__HideHeaders" && ops::is_true(value))
     );
     let mut text = String::from("\n");
     if !hide_headers {
         // The headers of policy enum columns sit on the right, like their values.
         let head = |index: usize, text: String, slot: usize| {
-            let right = matches!(input.first(), Some(Value::Object(entries)) if entries.iter().any(
+            let right = matches!(input.first(), Some(Value::Object(entries)) if entries.entries().iter().any(
                 |(key, value)| key.eq_ignore_ascii_case(&columns[index]) && is_named_enum(value)
             ));
             if right {
@@ -9160,12 +9225,15 @@ fn format_value_group(input: &[Value], width: usize) -> String {
                 let aligns_right = input
                     .get(row)
                     .and_then(|item| match item {
-                        Value::Object(entries) => entries
-                            .iter()
-                            .find(|(key, _)| {
-                                !is_hidden(key) && key.eq_ignore_ascii_case(&columns[index])
-                            })
-                            .map(|(_, value)| is_numeric_value(value)),
+                        Value::Object(entries) => {
+                            let entries = entries.entries();
+                            entries
+                                .iter()
+                                .find(|(key, _)| {
+                                    !is_hidden(key) && key.eq_ignore_ascii_case(&columns[index])
+                                })
+                                .map(|(_, value)| is_numeric_value(value))
+                        }
                         _ => None,
                     })
                     .unwrap_or(false);
@@ -9320,7 +9388,8 @@ fn format_host_stream(objects: &[Value]) -> String {
     }
     let columns: Vec<String> = match first {
         Value::Object(entries) => {
-            let visible = visible_entries(entries);
+            let entries = entries.entries();
+            let visible = visible_entries(&entries);
             if visible.len() > 4 {
                 let width = visible
                     .iter()
@@ -9333,7 +9402,8 @@ fn format_host_stream(objects: &[Value]) -> String {
                         text.push_str(&format!("{object}\n"));
                         continue;
                     };
-                    for (name, value) in visible_entries(entries) {
+                    let entries = entries.entries();
+                    for (name, value) in visible_entries(&entries) {
                         let value = dictionary_view::display_text(value);
                         text.push_str(&format!("{:<width$} : {}", name, value, width = width));
                         text.push('\n');
@@ -9353,6 +9423,7 @@ fn format_host_stream(objects: &[Value]) -> String {
             rows.push(Err(object.to_string()));
             continue;
         };
+        let entries = entries.entries();
         // Columns are measured before the text is cut to a line.
         let field = |value: &Value| {
             (
@@ -9362,7 +9433,7 @@ fn format_host_stream(objects: &[Value]) -> String {
         };
         // A dictionary is enumerated here: each entry has a Name and a Value.
         if dictionary_view::is_dictionary(object) {
-            for (key, value) in visible_entries(entries) {
+            for (key, value) in visible_entries(&entries) {
                 rows.push(Ok(columns
                     .iter()
                     .map(|column| {
@@ -9407,7 +9478,7 @@ fn format_host_stream(objects: &[Value]) -> String {
     );
     // The headers of policy enum columns sit on the right, like their values.
     let head = |column: &String, header: String, width: usize| {
-        let right = matches!(first, Value::Object(entries) if entries.iter().any(
+        let right = matches!(first, Value::Object(entries) if entries.entries().iter().any(
             |(key, value)| key.eq_ignore_ascii_case(column) && is_named_enum(value)
         ));
         if right {
@@ -10133,10 +10204,13 @@ fn csv_format_field(text: &str, column: Option<&str>, format: &CsvFormat) -> Str
 
 fn html_property_names(item: &Value) -> Vec<String> {
     match item {
-        Value::Object(entries) => visible_entries(entries)
-            .into_iter()
-            .map(|(name, _)| name.clone())
-            .collect(),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            visible_entries(&entries)
+                .into_iter()
+                .map(|(name, _)| name.clone())
+                .collect()
+        }
         Value::String(_) => vec!["Length".to_owned()],
         _ => Vec::new(),
     }
@@ -10144,10 +10218,13 @@ fn html_property_names(item: &Value) -> Vec<String> {
 
 fn html_object_property(item: &Value, name: &str) -> Option<Value> {
     match item {
-        Value::Object(entries) => visible_entries(entries)
-            .into_iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone()),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            visible_entries(&entries)
+                .into_iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value.clone())
+        }
         Value::String(text) if name.eq_ignore_ascii_case("Length") => {
             Some(Value::Int32(text.units().count() as i32))
         }
@@ -10367,7 +10444,7 @@ fn pipeline_parameter(item: &Value, name: &str) -> Vec<String> {
         return Vec::new();
     }
     if let Value::Object(entries) = item
-        && let Some((_, value)) = visible_entries(entries)
+        && let Some((_, value)) = visible_entries(&entries.entries())
             .into_iter()
             .find(|(key, _)| key.eq_ignore_ascii_case(name))
     {
@@ -10435,13 +10512,19 @@ fn capture_sink() -> io::Sink {
     io::sink()
 }
 
-fn assignment_key(target: &Expr) -> Result<&str, RuntimeError> {
-    match &target.kind {
-        ExprKind::Variable(name) => Ok(strip_scope(name)),
-        _ => Err(RuntimeError::NotImplemented {
-            feature: "assignment through a non-variable target",
-        }),
-    }
+/// A hashtable, custom object or class instance: what a script builds itself.
+fn is_data_object(object: &Object) -> bool {
+    let entries = object.entries();
+    entries.iter().any(|(key, _)| key == "__Class")
+        || matches!(
+            hidden_type(&Value::Object(object.clone())).as_deref(),
+            Some(
+                "System.Collections.Hashtable" | "System.Collections.Specialized.OrderedDictionary"
+            )
+        )
+        || entries
+            .iter()
+            .all(|(key, _)| !is_hidden(key) || key == "__PSTypeNames")
 }
 
 fn is_global_scope(name: &str) -> bool {
@@ -10539,14 +10622,15 @@ fn typed_scalar(type_name: &str, text: &str) -> Value {
 /// `$PSVersionTable.PSVersion`, whose parts scripts compare.
 fn semantic_version() -> Value {
     let mut version = typed_scalar("System.Management.Automation.SemanticVersion", "7.7.1");
-    if let Value::Object(entries) = &mut version {
-        let entries = std::rc::Rc::make_mut(entries);
-        for (name, part) in [("Major", 7), ("Minor", 7), ("Patch", 1)] {
-            entries.push((name.to_owned(), Value::Int32(part)));
-        }
-        for name in ["PreReleaseLabel", "BuildLabel"] {
-            entries.push((name.to_owned(), Value::Null));
-        }
+    if let Value::Object(created) = &mut version {
+        created.update(|entries| {
+            for (name, part) in [("Major", 7), ("Minor", 7), ("Patch", 1)] {
+                entries.push((name.to_owned(), Value::Int32(part)));
+            }
+            for name in ["PreReleaseLabel", "BuildLabel"] {
+                entries.push((name.to_owned(), Value::Null));
+            }
+        });
     }
     version
 }
@@ -11066,6 +11150,7 @@ fn timespan_ticks(value: &Value) -> Option<i64> {
     let Value::Object(entries) = value else {
         return None;
     };
+    let entries = entries.entries();
     let is_timespan = entries.iter().any(|(key, value)| {
         key == "__TypeName"
             && matches!(value, Value::String(text) if text.to_string_lossy() == "System.TimeSpan")
@@ -11081,7 +11166,7 @@ fn timespan_ticks(value: &Value) -> Option<i64> {
 
 fn datetime_fields(value: &Value) -> Option<[i32; 6]> {
     match value {
-        Value::Object(entries) => datetime_fields_of(entries),
+        Value::Object(entries) => datetime_fields_of(&entries.entries()),
         _ => None,
     }
 }
@@ -11409,7 +11494,7 @@ fn invoke_static(
             Ok(Value::Bool(a == b))
         }
         ("object", "referenceequals") if let [Value::Object(a), Value::Object(b)] = arguments => {
-            Ok(Value::Bool(std::rc::Rc::ptr_eq(a, b)))
+            Ok(Value::Bool(a.same(b)))
         }
         ("object", "referenceequals")
             if let [Value::ScriptBlock(a), Value::ScriptBlock(b)] = arguments =>
@@ -11961,6 +12046,7 @@ fn invoke_static(
 
 fn mark_hashtable(value: Value, type_name: &str) -> Value {
     if let Value::Object(entries) = value {
+        let entries = entries.entries();
         let mut entries = entries.as_ref().clone();
         entries.retain(|(key, _)| key != "__TypeName");
         entries.push((
@@ -12081,6 +12167,7 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
                 && hidden_type(&value)
                     .is_some_and(|ty| ty.contains("Hashtable") || ty.contains("Dictionary"))
             {
+                let entries = entries.entries();
                 return Ok(Value::object(
                     entries
                         .iter()
@@ -12095,6 +12182,10 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
             mark_hashtable(value, "System.Collections.Specialized.OrderedDictionary"),
         ),
         "hashtable" | "system.collections.hashtable" => {
+            // A hashtable cast to its own type is still the same object.
+            if hidden_type(&value).as_deref() == Some("System.Collections.Hashtable") {
+                return Ok(value);
+            }
             Ok(mark_hashtable(value, "System.Collections.Hashtable"))
         }
         "int" | "int32" | "system.int32" => Ok(Value::Int32(convert_int32(&value)?)),
@@ -12177,17 +12268,20 @@ fn convert_int64(value: &Value) -> Result<i64, RuntimeError> {
                 })
             }
         }
-        Value::Object(entries) => entries
-            .iter()
-            .find(|(key, _)| key == "__EnumValue")
-            .and_then(|(_, value)| match value {
-                Value::Int64(value) => Some(*value),
-                Value::Int32(value) => Some(i64::from(*value)),
-                _ => None,
-            })
-            .ok_or(RuntimeError::NotImplemented {
-                feature: "conversion to an integer",
-            }),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            entries
+                .iter()
+                .find(|(key, _)| key == "__EnumValue")
+                .and_then(|(_, value)| match value {
+                    Value::Int64(value) => Some(*value),
+                    Value::Int32(value) => Some(i64::from(*value)),
+                    _ => None,
+                })
+                .ok_or(RuntimeError::NotImplemented {
+                    feature: "conversion to an integer",
+                })
+        }
         Value::String(text) => {
             let lossy = text.to_string_lossy();
             match parse_integer_text(&lossy) {
@@ -12359,14 +12453,17 @@ fn type_is(left: &Value, right: &Value, negate: bool) -> Result<Value, RuntimeEr
         });
     };
     let left_name: String = match left {
-        Value::Object(entries) => entries
-            .iter()
-            .find(|(key, _)| key == "__TypeName")
-            .and_then(|(_, value)| match value {
-                Value::String(text) => Some(text.to_string_lossy()),
-                _ => None,
-            })
-            .unwrap_or_else(|| left.type_name().to_owned()),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            entries
+                .iter()
+                .find(|(key, _)| key == "__TypeName")
+                .and_then(|(_, value)| match value {
+                    Value::String(text) => Some(text.to_string_lossy()),
+                    _ => None,
+                })
+                .unwrap_or_else(|| left.type_name().to_owned())
+        }
         _ => left.type_name().to_owned(),
     };
     let mut same = !left.is_null_like()
@@ -12392,8 +12489,10 @@ fn type_is(left: &Value, right: &Value, negate: bool) -> Result<Value, RuntimeEr
         });
     if !same
         && let Value::Object(entries) = left
-        && let Some((_, Value::Array(bases))) =
-            entries.iter().find(|(key, _)| key == "__BaseClasses")
+        && let Some((_, Value::Array(bases))) = entries
+            .entries()
+            .iter()
+            .find(|(key, _)| key == "__BaseClasses")
     {
         let wanted = full.to_string_lossy();
         same = bases
@@ -12521,8 +12620,13 @@ fn invoke_member(target: &Value, name: &str, arguments: &[Value]) -> Result<Valu
     }
     match target {
         Value::String(text) => string_method(text, name, arguments),
-        value if let Some(text) = extended_string(value) => string_method(text, name, arguments),
-        Value::Object(entries) => object_method(entries, name, arguments),
+        value if let Some(text) = extended_string(value) => string_method(&text, name, arguments),
+        Value::Object(object) => {
+            if let Some(result) = hashtable::method(object, name, arguments) {
+                return result;
+            }
+            object_method(&object.entries(), name, arguments)
+        }
         _ => Err(RuntimeError::NotImplemented {
             feature: "method invocation on this type",
         }),
@@ -12972,8 +13076,10 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
     }
     if let Value::Object(entries) = value
         && (name.eq_ignore_ascii_case("Definition") || name.eq_ignore_ascii_case("ScriptBlock"))
-        && let Some((_, Value::ArrayList(source))) =
-            entries.iter().find(|(k, _)| k == "__FunctionSource")
+        && let Some((_, Value::ArrayList(source))) = entries
+            .entries()
+            .iter()
+            .find(|(k, _)| k == "__FunctionSource")
         && let Some(Value::ScriptBlock(text)) = source.items().first()
     {
         return Ok(if name.eq_ignore_ascii_case("Definition") {
@@ -12984,7 +13090,7 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
     }
 
     if let Value::Object(entries) = value
-        && let Some(result) = events::job_property(entries, name)
+        && let Some(result) = events::job_property(&entries.entries(), name)
     {
         return result;
     }
@@ -12993,7 +13099,7 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
         return result;
     }
     if let Value::Object(entries) = value
-        && let Some(table) = environment::table_entries(entries)
+        && let Some(table) = environment::table_entries(&entries.entries())
     {
         if let Some((_, value)) = table.iter().find(|(key, _)| key == name) {
             return Ok(value.clone());
@@ -13066,10 +13172,11 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
             member_enumeration(items.as_slice(), name)
         }
         Value::Object(entries) => {
-            if let Some(result) = child_process::member(value, entries, name) {
+            let entries = entries.entries();
+            if let Some(result) = child_process::member(value, &entries, name) {
                 return result;
             }
-            if let Some(result) = fs_item::member(entries, name) {
+            if let Some(result) = fs_item::member(&entries, name) {
                 return result;
             }
             if name.eq_ignore_ascii_case("psobject") || name.eq_ignore_ascii_case("pscustomobject")
@@ -13077,7 +13184,7 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
                 return Ok(psobject_view(value, entries.as_slice()));
             }
             if name.eq_ignore_ascii_case("pstypenames") {
-                return Ok(pstypenames(entries));
+                return Ok(pstypenames(&entries));
             }
             if name.eq_ignore_ascii_case("TypeNames")
                 && let Some((_, Value::ArrayList(slot))) =

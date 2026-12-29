@@ -231,7 +231,7 @@ fn unbase64(text: &str) -> Option<Vec<u8>> {
 
 fn same_instance(left: &Value, right: &Value) -> bool {
     match (left, right) {
-        (Value::Object(a), Value::Object(b)) => Rc::ptr_eq(a, b),
+        (Value::Object(a), Value::Object(b)) => a.same(b),
         (Value::Array(a), Value::Array(b)) | (Value::StringArray(a), Value::StringArray(b)) => {
             Rc::ptr_eq(a, b)
         }
@@ -329,21 +329,22 @@ fn compound(value: &Value) -> Result<Option<(Vec<String>, Body)>, EngineError> {
             Body::List(list.items().to_vec()),
         )),
         Value::Object(entries) => {
+            let entries = entries.entries();
             if entries.iter().any(|(key, _)| key == "__Class") {
                 return Err(refuse("serializing a class instance"));
             }
             let stored = entries.iter().any(|(key, _)| key == TYPE_NAMES);
-            let names = || match pstypenames(entries) {
+            let names = || match pstypenames(&entries) {
                 Value::Array(names) | Value::StringArray(names) => {
                     names.iter().map(ToString::to_string).collect()
                 }
                 _ => Vec::new(),
             };
             match hidden_type(value).as_deref() {
-                None | Some(CUSTOM) => Some((names(), custom_body(value, entries)?)),
+                None | Some(CUSTOM) => Some((names(), custom_body(value, &entries)?)),
                 Some(kind @ (HASHTABLE | ORDERED)) => {
                     let mut pairs = Vec::new();
-                    for (key, slot) in visible_entries(entries) {
+                    for (key, slot) in visible_entries(&entries) {
                         // Keys are kept as text, so an integer key is lost.
                         if key.parse::<i64>().is_ok() {
                             return Err(refuse("serializing a numeric dictionary key"));

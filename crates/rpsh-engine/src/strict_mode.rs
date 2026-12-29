@@ -480,7 +480,10 @@ fn presence(value: &Value, name: &str) -> Presence {
                 "SyncRoot",
             ],
         ),
-        Value::Object(entries) => object_presence(entries, name),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            object_presence(&entries, name)
+        }
         Value::ScriptBlock(_) if any_of(name, &["Count", "Length"]) => Presence::Absent,
         _ => Presence::Unknown,
     }
@@ -520,6 +523,7 @@ fn version_mode(value: &Value) -> Result<u8, EngineError> {
             Value::Object(entries) if hidden_type(value).as_deref() == Some("System.Version") => {
                 let part = |name: &str| {
                     entries
+                        .entries()
                         .iter()
                         .find(|(key, _)| key == name)
                         .and_then(|(_, value)| convert_int32(value).ok())
@@ -903,12 +907,12 @@ impl Engine {
                     ));
                 }
                 Value::Object(entries)
-                    if environment::table_entries(entries).is_none()
+                    if environment::table_entries(&entries.entries()).is_none()
                         && hidden_type(target).is_none_or(|t| {
                             t == "System.Management.Automation.PSCustomObject"
                         })
                         // Some untyped objects stand in for dictionaries.
-                        && !entries.iter().any(|(key, _)| {
+                        && !entries.entries().iter().any(|(key, _)| {
                             !is_hidden(key)
                                 && key.eq_ignore_ascii_case(&index.to_string())
                         }) =>

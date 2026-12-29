@@ -163,7 +163,7 @@ pub(super) fn freeze_job(entries: &mut Vec<(String, Value)>) {
 pub(super) fn snapshot(value: Value) -> Value {
     match &value {
         Value::Object(entries) if view_type(&value) == Some(JOB) => {
-            let mut entries = entries.as_ref().clone();
+            let mut entries = entries.entries().as_ref().clone();
             freeze_job(&mut entries);
             Value::object(entries)
         }
@@ -253,7 +253,7 @@ fn list_rows(value: &Value) -> Option<Vec<(&'static str, String)>> {
 /// Refuse an object whose default view would not come out as pwsh's.
 pub(super) fn check_view(value: &Value) -> Result<(), EngineError> {
     if let Value::Object(entries) = value
-        && let Some(Err(error)) = job_property(entries, "State")
+        && let Some(Err(error)) = job_property(&entries.entries(), "State")
     {
         return Err(error.into());
     }

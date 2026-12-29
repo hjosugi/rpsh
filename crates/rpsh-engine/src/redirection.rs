@@ -1,7 +1,6 @@
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::process::Stdio;
-use std::rc::Rc;
 
 use rpsh_runtime::{RuntimeError, Value};
 use rpsh_syntax::{ExprKind, Redirection, Stream};
@@ -212,8 +211,8 @@ pub(super) fn stream_record(stream: Stream, value: Value) -> Value {
             );
             // The merge turned the record into a pipeline object; without
             // this marker the plain-output path would route it to stderr.
-            if let Value::Object(fields) = &mut record {
-                Rc::make_mut(fields).push(("__Merged".into(), Value::Bool(true)));
+            if let Value::Object(created) = &mut record {
+                created.update(|fields| fields.push(("__Merged".into(), Value::Bool(true))));
             }
             return record;
         }

@@ -36,7 +36,7 @@ fn text(value: &Value) -> Result<String, EngineError> {
         | Value::Double(_)
         | Value::Decimal(_) => Ok(value.to_string()),
         Value::Object(entries)
-            if entries.iter().any(|(key, value)| {
+            if entries.entries().iter().any(|(key, value)| {
                 key == "__TypeName"
                     && matches!(
                         value.to_string().as_str(),
@@ -120,6 +120,7 @@ fn piped_path(value: &Value) -> Result<Value, EngineError> {
     let Value::Object(entries) = value.base_value() else {
         return Ok(value.clone());
     };
+    let entries = entries.entries();
     let named = |name: &str| {
         entries
             .iter()

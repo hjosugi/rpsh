@@ -170,7 +170,7 @@ impl Engine {
                     return result;
                 }
                 if let Value::Object(fields) = &target
-                    && let Some(class) = object_class(fields)
+                    && let Some(class) = object_class(&fields.entries())
                     && self.classes.contains_key(&class.to_ascii_lowercase())
                 {
                     return self.call_method(&class, name, &target, &values);

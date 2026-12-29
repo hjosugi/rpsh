@@ -21,24 +21,25 @@ fn refuse(feature: &'static str) -> EngineError {
     RuntimeError::NotImplemented { feature }.into()
 }
 
-fn field<'a>(item: &'a Value, name: &str) -> Option<&'a Value> {
-    match item {
-        Value::Object(entries) => entries
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value),
-        _ => None,
-    }
+fn field(item: &Value, name: &str) -> Option<Value> {
+    let Value::Object(object) = item else {
+        return None;
+    };
+    object
+        .entries()
+        .iter()
+        .find(|(k, _)| k == name)
+        .map(|(_, value)| value.clone())
 }
 
 /// The grid of one `Format-Wide` run.
 pub(super) fn render(items: &[Value], width: usize) -> Option<String> {
     let values: Vec<String> = items
         .iter()
-        .map(|item| field(item, CELL).map_or_else(String::new, ToString::to_string))
+        .map(|item| field(item, CELL).map_or_else(String::new, |v| v.to_string()))
         .collect();
     let columns = match field(items.first()?, COLUMNS) {
-        Some(Value::Int32(columns)) => usize::try_from(*columns).ok()?,
+        Some(Value::Int32(columns)) => usize::try_from(columns).ok()?,
         _ => 0,
     };
     Some(format!("\n{}\n", wide_grid(&values, columns, width)?))

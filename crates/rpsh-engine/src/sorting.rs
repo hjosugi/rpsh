@@ -42,7 +42,9 @@ impl Field {
                 let text = match &self.value {
                     // PowerShell compares the unwrapped PSCustomObjects, whose
                     // ToString() is empty when they have no adapted text.
-                    Value::Object(entries) if !entries.iter().any(|(k, _)| k == "__Text") => {
+                    Value::Object(entries)
+                        if !entries.entries().iter().any(|(k, _)| k == "__Text") =>
+                    {
                         PsString::from("")
                     }
                     value => value.to_ps_string(),
@@ -371,7 +373,10 @@ fn property_value(item: &Value, name: &str) -> Option<Value> {
     let value = member(item, name).ok()?;
     if value.is_null_like()
         && let Value::Object(entries) = item
-        && !entries.iter().any(|(k, _)| k.eq_ignore_ascii_case(name))
+        && !entries
+            .entries()
+            .iter()
+            .any(|(k, _)| k.eq_ignore_ascii_case(name))
     {
         None
     } else {
@@ -384,8 +389,12 @@ fn sort_columns(
     mut descending: bool,
     input: &[&Value],
 ) -> Result<Vec<Column>, EngineError> {
+    let table = match &property {
+        Value::Object(object) => Some(object.entries()),
+        _ => None,
+    };
     let mut expression = &property;
-    if let Value::Object(entries) = &property {
+    if let Some(entries) = &table {
         let entry = |full: &str| {
             entries
                 .iter()
@@ -420,7 +429,8 @@ fn sort_columns(
                 for item in input {
                     match item {
                         Value::Object(entries) => {
-                            for (name, _) in visible_entries(entries) {
+                            let entries = entries.entries();
+                            for (name, _) in visible_entries(&entries) {
                                 if matcher.is_match(Some(&name.as_str().into()))? {
                                     names.push(name.clone());
                                 }

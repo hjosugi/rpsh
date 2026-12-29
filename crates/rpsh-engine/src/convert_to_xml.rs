@@ -179,12 +179,13 @@ impl Builder {
                 Ok(self.list(name, "System.Collections.ArrayList", items(&array.items())?))
             }
             Value::Object(entries) => {
+                let entries = entries.entries();
                 if entries.iter().any(|(key, _)| key == "__Class") {
                     return Err(refuse("ConvertTo-Xml of a class instance"));
                 }
                 match hidden_type(value).as_deref() {
                     None | Some(CUSTOM) => {
-                        let plain = pstypenames(entries)
+                        let plain = pstypenames(&entries)
                             .sequence()
                             .and_then(|names| names.to_vec().first().map(ToString::to_string))
                             .is_some_and(|first| !first.starts_with("Deserialized."));
@@ -193,7 +194,7 @@ impl Builder {
                         if level > 1 || !plain {
                             return Err(refuse("ConvertTo-Xml of a nested object"));
                         }
-                        let children = visible_entries(entries)
+                        let children = visible_entries(&entries)
                             .into_iter()
                             .map(|(key, slot)| {
                                 self.element(slot, Some(key.clone()), level + 1, true)
@@ -211,7 +212,7 @@ impl Builder {
                             ORDERED
                         };
                         let mut children = Vec::new();
-                        for (key, slot) in visible_entries(entries) {
+                        for (key, slot) in visible_entries(&entries) {
                             // Keys are kept as text, so an integer key is lost.
                             if key.parse::<i64>().is_ok() {
                                 return Err(refuse("ConvertTo-Xml of a numeric key"));

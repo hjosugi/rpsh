@@ -82,7 +82,7 @@ impl TypedCollection {
             return false;
         }
         match (&self.sync_root, &other.sync_root) {
-            (Some(Value::Object(a)), Some(Value::Object(b))) => Rc::ptr_eq(a, b),
+            (Some(Value::Object(a)), Some(Value::Object(b))) => a.same(b),
             _ => self.items == other.items,
         }
     }

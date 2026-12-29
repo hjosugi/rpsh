@@ -83,22 +83,22 @@ pub(super) fn make(name: &str, value: Value, local: bool) -> Value {
 
 pub(super) fn with_options(name: &str, value: Value, label: &str, bits: i32) -> Value {
     let mut object = make(name, value, false);
-    if let Value::Object(fields) = &mut object
-        && let Some((_, slot)) = std::rc::Rc::make_mut(fields)
-            .iter_mut()
-            .find(|(k, _)| k == "Options")
-    {
-        *slot = errors::enum_number(OPTIONS.ty, label, bits);
+    if let Value::Object(created) = &mut object {
+        created.update(|fields| {
+            if let Some((_, slot)) = fields.iter_mut().find(|(k, _)| k == "Options") {
+                *slot = errors::enum_number(OPTIONS.ty, label, bits);
+            }
+        });
     }
     object
 }
 
-fn storage(object: &Value) -> Option<&ArrayList> {
+fn storage(object: &Value) -> Option<ArrayList> {
     let Value::Object(fields) = object else {
         return None;
     };
-    fields.iter().find_map(|(key, v)| match v {
-        Value::ArrayList(list) if key == "__VariableValue" => Some(list),
+    fields.entries().iter().find_map(|(key, v)| match v {
+        Value::ArrayList(list) if key == "__VariableValue" => Some(list.clone()),
         _ => None,
     })
 }
@@ -183,8 +183,9 @@ pub(super) fn construct(args: &[Value]) -> Result<Value, RuntimeError> {
         );
     }
     let mut object = make(&name, rest.first().cloned().unwrap_or(Value::Null), false);
-    if let Value::Object(fields) = &mut object {
-        for (k, v) in std::rc::Rc::make_mut(fields) {
+    if let Value::Object(created) = &mut object {
+        let mut fields = created.entries().as_ref().clone();
+        for (k, v) in &mut fields {
             if k == "Options"
                 && let Some(o) = rest.get(1)
             {
@@ -203,6 +204,7 @@ pub(super) fn construct(args: &[Value]) -> Result<Value, RuntimeError> {
                 *v = Value::collection(&ATTRIBUTES, items);
             }
         }
+        created.update(|current| *current = fields);
     }
     Ok(object)
 }
@@ -353,6 +355,7 @@ pub(super) fn field_text(v: &Value) -> String {
         {
             braced(
                 fields
+                    .entries()
                     .iter()
                     .filter(|(k, _)| !super::is_hidden(k))
                     .map(|(k, v)| format!("[{k}, {v}]")),
@@ -371,7 +374,7 @@ pub(super) fn table(objects: &[Value], width: usize) -> Option<String> {
     {
         return None;
     }
-    let flag = |name| matches!(first,Value::Object(fields) if fields.iter().any(|(k,v)|k==name && rpsh_runtime::ops::is_true(v)));
+    let flag = |name| matches!(first,Value::Object(fields) if fields.entries().iter().any(|(k,v)|k==name && rpsh_runtime::ops::is_true(v)));
     let rows = objects
         .iter()
         .filter(|v| !v.is_null_like())

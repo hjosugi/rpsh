@@ -25,14 +25,15 @@ enum View {
     Custom(i64),
 }
 
-fn entry_field<'a>(value: &'a Value, name: &str) -> Option<&'a Value> {
-    match value {
-        Value::Object(entries) => entries
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value),
-        _ => None,
-    }
+fn entry_field(value: &Value, name: &str) -> Option<Value> {
+    let Value::Object(object) = value else {
+        return None;
+    };
+    object
+        .entries()
+        .iter()
+        .find(|(k, _)| k == name)
+        .map(|(_, value)| value.clone())
 }
 
 fn view(value: &Value) -> Option<View> {
@@ -40,7 +41,7 @@ fn view(value: &Value) -> Option<View> {
         format_hex::TYPE_NAME => Some(View::Hex),
         ENTRY => {
             let session = match entry_field(value, SESSION)? {
-                Value::Int64(session) => *session,
+                Value::Int64(session) => session,
                 _ => return None,
             };
             if entry_field(value, format_custom::LINES).is_some() {
@@ -181,6 +182,7 @@ pub(super) fn shape(value: &Value) -> Result<Shape, EngineError> {
         | Value::Decimal(_)
         | Value::BigInteger(_) => Ok(Shape::Scalar),
         Value::Object(entries) => {
+            let entries = entries.entries();
             if entries.iter().any(|(key, _)| key == "__Class") {
                 return Ok(Shape::Custom);
             }
@@ -204,10 +206,13 @@ pub(super) fn shape(value: &Value) -> Result<Shape, EngineError> {
 
 pub(super) fn dictionary_keys(value: &Value) -> Vec<Value> {
     match value {
-        Value::Object(entries) => visible_entries(entries)
-            .into_iter()
-            .map(|(key, _)| Value::String(key.as_str().into()))
-            .collect(),
+        Value::Object(entries) => {
+            let entries = entries.entries();
+            visible_entries(&entries)
+                .into_iter()
+                .map(|(key, _)| Value::String(key.as_str().into()))
+                .collect()
+        }
         _ => Vec::new(),
     }
 }
@@ -218,6 +223,7 @@ pub(super) fn default_value(item: &Value) -> Result<Value, EngineError> {
     let Value::Object(entries) = item else {
         return Err(refuse("the default property of this value"));
     };
+    let entries = entries.entries();
     let names: Vec<&String> = entries
         .iter()
         .map(|(key, _)| key)
@@ -245,17 +251,20 @@ pub(super) fn cell_text(value: &Value) -> Result<PsString, EngineError> {
         match value.base_value() {
             Value::Null | Value::AutomationNull => Ok("".into()),
             Value::ScriptBlock(block) => Ok(block.source().clone()),
-            Value::Object(entries) => match hidden_type(value).as_deref() {
-                None | Some("System.Management.Automation.PSCustomObject")
-                    if !entries.iter().any(|(key, _)| key == "__Class") =>
-                {
-                    Ok(value.to_ps_string())
+            Value::Object(entries) => {
+                let entries = entries.entries();
+                match hidden_type(value).as_deref() {
+                    None | Some("System.Management.Automation.PSCustomObject")
+                        if !entries.iter().any(|(key, _)| key == "__Class") =>
+                    {
+                        Ok(value.to_ps_string())
+                    }
+                    Some("System.Guid" | "System.Version" | "System.TimeSpan") => {
+                        Ok(value.to_ps_string())
+                    }
+                    _ => Err(refuse("showing this object in a view")),
                 }
-                Some("System.Guid" | "System.Version" | "System.TimeSpan") => {
-                    Ok(value.to_ps_string())
-                }
-                _ => Err(refuse("showing this object in a view")),
-            },
+            }
             Value::Array(_)
             | Value::StringArray(_)
             | Value::ArrayList(_)
@@ -318,7 +327,7 @@ impl Selector {
             }
             Value::Object(ref entries) if shape(&value)? == Shape::Dictionary => {
                 let mut block = None;
-                for (key, slot) in visible_entries(entries) {
+                for (key, slot) in visible_entries(&entries.entries()) {
                     match (key.to_ascii_lowercase().as_str(), slot) {
                         ("e" | "expression", Value::ScriptBlock(found)) => {
                             block = Some(Self::Script(found.clone()));
@@ -348,11 +357,12 @@ impl Selector {
         let Value::Object(entries) = item else {
             return Err(refuse("a property of this value"));
         };
+        let entries = entries.entries();
         let wildcard = name.contains(['*', '?', '[']);
         if wildcard && shape != Shape::Custom {
             return Err(refuse("a property wildcard on this type"));
         }
-        let found = visible_entries(entries).into_iter().find(|(key, _)| {
+        let found = visible_entries(&entries).into_iter().find(|(key, _)| {
             if wildcard {
                 super::ops::wildcard_match(key, name, false)
             } else {

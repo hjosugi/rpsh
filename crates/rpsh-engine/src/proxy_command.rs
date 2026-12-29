@@ -3,24 +3,25 @@ use super::{hidden_type, metadata, method_error, overload_error};
 use rpsh_runtime::{RuntimeError, Value, ops};
 use std::fmt::Write as _;
 
-fn property<'a>(object: &'a Value, name: &str) -> Option<&'a Value> {
-    let Value::Object(fields) = object else {
+fn property(object: &Value, name: &str) -> Option<Value> {
+    let Value::Object(object) = object else {
         return None;
     };
-    fields
+    object
+        .entries()
         .iter()
-        .find(|(key, _)| key.eq_ignore_ascii_case(name))
-        .map(|(_, value)| value)
+        .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value.clone())
 }
 
 fn text(object: &Value, name: &str) -> String {
     property(object, name)
-        .map(ToString::to_string)
+        .map(|v| v.to_string())
         .unwrap_or_default()
 }
 
 fn boolean(object: &Value, name: &str) -> bool {
-    property(object, name).is_some_and(ops::is_true)
+    property(object, name).is_some_and(|v| ops::is_true(&v))
 }
 
 /// PowerShell accepts all five of these characters as single quote delimiters.
@@ -77,7 +78,7 @@ fn parameter_set(name: &str, set: &Value) -> Option<String> {
         options.push("Mandatory=$true".into());
     }
     if let Some(n) = property(set, "Position")
-        && *n != Value::Int32(i32::MIN)
+        && n != Value::Int32(i32::MIN)
     {
         options.push(format!("Position={n}"));
     }
@@ -130,19 +131,24 @@ fn parameter(out: &mut String, name: &str, param: &Value) {
         out.push_str(value);
     };
     if let Some(Value::Object(sets)) = property(param, "ParameterSets") {
-        for (name, set) in metadata::dictionary_entries(sets) {
+        for (name, set) in metadata::dictionary_entries(&sets.entries()) {
             if let Some(value) = parameter_set(name, set) {
                 line(&value);
             }
         }
     }
-    if let Some(aliases) = property(param, "Aliases").and_then(Value::sequence)
+    if let Some(aliases) = property(param, "Aliases")
+        .as_ref()
+        .and_then(Value::sequence)
         && !aliases.is_empty()
     {
         let names: Vec<_> = aliases.iter().map(|v| quoted(&v.to_string())).collect();
         line(&format!("[Alias({})]", names.join(",")));
     }
-    if let Some(attrs) = property(param, "Attributes").and_then(Value::sequence) {
+    if let Some(attrs) = property(param, "Attributes")
+        .as_ref()
+        .and_then(Value::sequence)
+    {
         for attr in attrs.iter() {
             let ty = hidden_type(attr).unwrap_or_default();
             let simple = ty.rsplit('.').next().unwrap_or(&ty);
@@ -155,7 +161,10 @@ fn parameter(out: &mut String, name: &str, param: &Value) {
                     line(&format!("[{}()]", simple.trim_end_matches("Attribute")));
                 }
                 "ValidateSetAttribute" => {
-                    if let Some(values) = property(attr, "ValidValues").and_then(Value::sequence) {
+                    if let Some(values) = property(attr, "ValidValues")
+                        .as_ref()
+                        .and_then(Value::sequence)
+                    {
                         let items: Vec<_> = values.iter().map(|v| quoted(&v.to_string())).collect();
                         line(&format!("[ValidateSet({})]", items.join(",")));
                     }
@@ -185,7 +194,7 @@ fn parameter(out: &mut String, name: &str, param: &Value) {
 fn parameters(meta: &Value) -> String {
     let mut result = String::new();
     if let Some(Value::Object(fields)) = property(meta, "Parameters") {
-        for (name, param) in metadata::dictionary_entries(fields) {
+        for (name, param) in metadata::dictionary_entries(&fields.entries()) {
             if !result.is_empty() {
                 result.push_str(",\n");
             }

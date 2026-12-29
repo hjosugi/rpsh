@@ -14,6 +14,7 @@
 
 mod collection;
 pub mod culture;
+mod object;
 pub mod ops;
 pub mod regex;
 mod script_block;
@@ -24,6 +25,7 @@ use std::fmt;
 use std::rc::Rc;
 
 pub use collection::{ArrayList, CollectionType, InputEnumerator, Sequence, TypedCollection};
+pub use object::{Object, nested};
 pub use script_block::{ScriptBlock, ScriptEnvironment, ScriptModule};
 pub use string::PsString;
 
@@ -82,10 +84,10 @@ pub enum Value {
     ObjectList(ArrayList),
     Collection(Rc<TypedCollection>),
     InputEnumerator(InputEnumerator),
-    /// A PowerShell object/hashtable with ordered keys. The `Rc` is the
-    /// object's identity, so `$o -eq $o` compares the same object, not its
+    /// A PowerShell object/hashtable with ordered keys, shared by every
+    /// variable that holds it. `$o -eq $o` compares the same object, not its
     /// contents.
-    Object(Rc<Vec<(String, Value)>>),
+    Object(Object),
     /// The result of `.GetType()`, holding the full .NET type name.
     Type(PsString),
     /// `System.String`
@@ -184,7 +186,7 @@ impl Value {
 
     /// Builds an ordered object from its properties.
     pub fn object(properties: Vec<(String, Value)>) -> Value {
-        Value::Object(Rc::new(properties))
+        Value::Object(Object::new(properties))
     }
 
     /// `$null` and the empty-pipeline value both compare as null.
@@ -260,7 +262,8 @@ impl fmt::Display for Value {
             | Value::ArrayList(_)
             | Value::ObjectList(_)
             | Value::Collection(_) => fmt::Display::fmt(&self.to_ps_string(), f),
-            Value::Object(entries) => {
+            Value::Object(object) => {
+                let entries = object.entries();
                 if let Some((_, Value::String(text))) =
                     entries.iter().find(|(key, _)| key == "__Text")
                 {
@@ -304,19 +307,47 @@ impl fmt::Display for Value {
                 {
                     return fmt::Display::fmt(ty, f);
                 }
-                f.write_str("@{")?;
-                // Names that start with two underscores are the engine's own.
-                let shown = entries.iter().filter(|(name, _)| !name.starts_with("__"));
-                for (index, (name, value)) in shown.enumerate() {
-                    if index > 0 {
-                        f.write_str("; ")?;
+                // An object that holds itself must stay printable.
+                object::nested(8, || {
+                    f.write_str("@{")?;
+                    // Names that start with two underscores are the engine's own.
+                    let shown = entries.iter().filter(|(name, _)| !name.starts_with("__"));
+                    for (index, (name, value)) in shown.enumerate() {
+                        if index > 0 {
+                            f.write_str("; ")?;
+                        }
+                        write!(f, "{name}=")?;
+                        fmt_member(value, f)?;
                     }
-                    write!(f, "{name}={value}")?;
-                }
-                f.write_str("}")
+                    f.write_str("}")
+                })
+                .unwrap_or(Ok(()))
             }
             Value::String(value) => fmt::Display::fmt(value, f),
         }
+    }
+}
+
+/// A value inside `@{...}`. .NET writes nothing for a custom object there and
+/// only the type of a collection or class instance.
+fn fmt_member(value: &Value, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match value {
+        Value::Array(_) | Value::StringArray(_) | Value::ArrayList(_) => {
+            f.write_str(value.type_name())
+        }
+        Value::ObjectList(_) => f.write_str(ArrayList::OBJECT_LIST_DISPLAY),
+        Value::Object(object) => {
+            let entries = object.entries();
+            let field = |wanted: &str| entries.iter().find(|(key, _)| key == wanted);
+            if let Some((_, Value::String(class))) = field("__Class") {
+                fmt::Display::fmt(class, f)
+            } else if field("__TypeName").is_none() && field("__Text").is_none() {
+                Ok(())
+            } else {
+                fmt::Display::fmt(value, f)
+            }
+        }
+        _ => fmt::Display::fmt(value, f),
     }
 }
 

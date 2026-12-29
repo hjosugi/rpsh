@@ -123,6 +123,7 @@ pub(super) fn location(value: &Value, name: &str) -> Option<Value> {
     let Value::Object(fields) = value else {
         return None;
     };
+    let fields = fields.entries();
     let key = [
         "line",
         "statement",

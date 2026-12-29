@@ -98,6 +98,7 @@ pub(crate) fn error_prefix(value: &Value) -> Option<&'static str> {
     let Value::Object(fields) = value else {
         return None;
     };
+    let fields = fields.entries();
     let field = |key| {
         fields.iter().find_map(|(name, value)| match value {
             Value::String(text) if name == key => text.as_ascii(),

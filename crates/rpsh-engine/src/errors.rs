@@ -5,7 +5,6 @@ use rpsh_syntax::{Span, Statement};
 use std::fmt;
 use std::io::Write;
 use std::path::Path;
-use std::rc::Rc;
 
 /// A script error that `try/catch` or `trap` can catch, from the refusal
 /// features that are real PowerShell exceptions rather than missing support.
@@ -301,6 +300,7 @@ pub(super) fn is_error_record(value: &Value) -> bool {
     let Value::Object(entries) = value else {
         return false;
     };
+    let entries = entries.entries();
     !entries.iter().any(|(key, _)| key == "__Merged")
 }
 
@@ -324,12 +324,14 @@ impl ScriptException {
 
     /// A cmdlet that lets an error from a script through adds its own name.
     pub(super) fn with_id_suffix(mut self, suffix: &str) -> Self {
-        if let Value::Object(entries) = &mut self.record {
-            for (key, value) in std::rc::Rc::make_mut(entries) {
-                if key == "FullyQualifiedErrorId" {
-                    *value = Value::String(format!("{value}{suffix}").into());
+        if let Value::Object(object) = &mut self.record {
+            object.detach(|entries| {
+                for (key, value) in entries {
+                    if key == "FullyQualifiedErrorId" {
+                        *value = Value::String(format!("{value}{suffix}").into());
+                    }
                 }
-            }
+            });
         }
         self
     }
@@ -468,12 +470,12 @@ pub(super) fn thrown(value: Value) -> ScriptException {
         &message,
         &message,
     );
-    if let Value::Object(fields) = &mut record
-        && let Some((_, target)) = Rc::make_mut(fields)
-            .iter_mut()
-            .find(|(key, _)| key == "TargetObject")
-    {
-        *target = value;
+    if let Value::Object(object) = &mut record {
+        object.update(|fields| {
+            if let Some((_, target)) = fields.iter_mut().find(|(key, _)| key == "TargetObject") {
+                *target = value;
+            }
+        });
     }
     ScriptException {
         explicit_throw: true,
@@ -481,14 +483,15 @@ pub(super) fn thrown(value: Value) -> ScriptException {
     }
 }
 
-fn exception_field(record: &Value) -> Option<&Value> {
+fn exception_field(record: &Value) -> Option<Value> {
     let Value::Object(fields) = record else {
         return None;
     };
     fields
+        .entries()
         .iter()
         .find(|(name, _)| name == "Exception")
-        .map(|(_, value)| value)
+        .map(|(_, value)| value.clone())
 }
 
 /// A command's `-ErrorAction` also governs the error that ends it.
@@ -656,12 +659,12 @@ impl Engine {
     pub(super) fn remember_error(&self, record: &Value) {
         let history = self.variables.errors();
         let mut entries = history.items_mut();
-        let same = |a: &Value, b: &Value| matches!((a,b),(Value::Object(x), Value::Object(y)) if Rc::ptr_eq(x,y));
+        let same = |a: &Value, b: &Value| matches!((a,b),(Value::Object(x), Value::Object(y)) if x.same(y));
         if let Some(first) = entries.first()
             && (same(first, record)
                 || exception_field(first)
                     .zip(exception_field(record))
-                    .is_some_and(|(a, b)| same(a, b)))
+                    .is_some_and(|(a, b)| same(&a, &b)))
         {
             return;
         }

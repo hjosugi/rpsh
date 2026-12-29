@@ -116,6 +116,7 @@ impl Engine {
                 let Value::Object(entries) = item_value(&path) else {
                     return Err(refuse("Get-ItemPropertyValue for this item"));
                 };
+                let entries = entries.entries();
                 let properties = visible_entries(&entries);
                 let mut values = Vec::new();
                 for name in &names {

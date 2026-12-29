@@ -58,15 +58,17 @@ impl Alias<'_> {
             self.description,
         );
         if let Some(owner) = self.owner
-            && let Value::Object(entries) = &mut value
+            && let Value::Object(object) = &mut value
         {
-            for (key, slot) in std::rc::Rc::make_mut(entries) {
-                match key.as_str() {
-                    "Source" | "ModuleName" => *slot = Value::String(owner.into()),
-                    "Version" => *slot = version_value("0.0".into()),
-                    _ => {}
+            object.update(|entries| {
+                for (key, slot) in entries {
+                    match key.as_str() {
+                        "Source" | "ModuleName" => *slot = Value::String(owner.into()),
+                        "Version" => *slot = version_value("0.0".into()),
+                        _ => {}
+                    }
                 }
-            }
+            });
         }
         value
     }
@@ -85,6 +87,7 @@ pub(super) fn module_export(name: &str, definition: &str, module: &str, version:
     let Value::Object(entries) = info else {
         return info;
     };
+    let entries = entries.entries();
     let entries = entries.iter().map(|(key, value)| {
         let value = match key.as_str() {
             "Source" | "ModuleName" => Value::String(module.into()),

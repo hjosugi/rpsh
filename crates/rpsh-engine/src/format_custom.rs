@@ -38,10 +38,14 @@ pub(super) fn render(items: &[Value], width: usize) -> String {
     let mut out = String::from("\n");
     for item in items {
         let lines = match item {
-            Value::Object(entries) => entries.iter().find(|(key, _)| key == LINES),
+            Value::Object(object) => object
+                .entries()
+                .iter()
+                .find(|(key, _)| key == LINES)
+                .cloned(),
             _ => None,
         };
-        if let Some((_, Value::Array(lines))) = lines {
+        if let Some((_, Value::Array(lines))) = &lines {
             for (indent, text) in lines.iter().filter_map(line_parts) {
                 for part in wrap_spaced(&text, width.saturating_sub(indent)) {
                     out.push_str(&" ".repeat(indent));
@@ -77,7 +81,7 @@ fn elements(value: &Value) -> Option<Vec<Value>> {
         Value::ArrayList(list) | Value::ObjectList(list) => Some(list.items().to_vec()),
         Value::Object(entries) if format_views::shape(value).ok() == Some(Shape::Dictionary) => {
             Some(
-                visible_entries(entries)
+                visible_entries(&entries.entries())
                     .into_iter()
                     .map(|(key, value)| dictionary_entry(key, value))
                     .collect(),
@@ -99,20 +103,21 @@ fn members(value: &Value) -> Result<Option<Class>, EngineError> {
     let Value::Object(entries) = value else {
         return Ok(None);
     };
+    let entries = entries.entries();
     let properties = || {
-        visible_entries(entries)
+        visible_entries(&entries)
             .into_iter()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect()
     };
-    if is_entry(entries) {
+    if is_entry(&entries) {
         return Ok(Some(("DictionaryEntry", properties())));
     }
     match shape {
         Shape::Scalar => Ok(None),
         Shape::Custom => {
             if entries.iter().any(|(key, _)| key == "__Class")
-                || pstypenames(entries)
+                || pstypenames(&entries)
                     .sequence()
                     .and_then(|names| names.to_vec().first().map(ToString::to_string))
                     .as_deref()
@@ -140,8 +145,9 @@ fn leaf(value: &Value) -> Result<String, EngineError> {
     let Value::Object(entries) = value else {
         return scalar_text(value);
     };
-    if is_entry(entries) {
-        let parts = visible_entries(entries);
+    let entries = entries.entries();
+    if is_entry(&entries) {
+        let parts = visible_entries(&entries);
         let [(_, key), (_, slot), ..] = parts.as_slice() else {
             return Err(refuse("showing this value in Format-Custom"));
         };
@@ -151,7 +157,7 @@ fn leaf(value: &Value) -> Result<String, EngineError> {
         return scalar_text(value);
     }
     let mut parts = Vec::new();
-    for (name, slot) in visible_entries(entries) {
+    for (name, slot) in visible_entries(&entries) {
         let text = match slot {
             Value::Array(_) => "System.Object[]".to_owned(),
             Value::StringArray(_) => "System.String[]".to_owned(),

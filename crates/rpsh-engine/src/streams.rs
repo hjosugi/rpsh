@@ -143,6 +143,7 @@ fn host_text(value: &Value, separator: &str) -> String {
         && let Value::Object(entries) = value
     {
         return entries
+            .entries()
             .iter()
             .filter(|(key, _)| !key.starts_with("__"))
             .map(|(key, value)| format!("[{key}, {value}]"))
@@ -164,7 +165,7 @@ fn host_text(value: &Value, separator: &str) -> String {
 pub(super) fn delayed_view(first: Option<&Value>) -> bool {
     first.is_some_and(|value| {
         // Five or more properties make a list, which does not wait.
-        matches!(value, Value::Object(entries) if visible_entries(entries).len() <= 4)
+        matches!(value, Value::Object(entries) if visible_entries(&entries.entries()).len() <= 4)
             && !dictionary_view::is_dictionary(value)
             && hidden_type(value)
                 .is_none_or(|name| name == "System.Management.Automation.PSCustomObject")

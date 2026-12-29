@@ -53,6 +53,7 @@ pub(super) fn table(objects: &[Value], width: usize) -> Option<String> {
     let Value::Object(entries) = first else {
         return None;
     };
+    let entries = entries.entries();
     // Format-List and chosen columns draw the objects themselves.
     if entries.iter().any(|(key, value)| {
         (key == "__Format" && value.to_string() != "Table")
@@ -71,9 +72,9 @@ pub(super) fn table(objects: &[Value], width: usize) -> Option<String> {
         let items: Vec<CommandTableItem<3>> = groups
             .map(|group| match group {
                 Ok(entries) => CommandTableItem::Command([
-                    cell(entries, "Count"),
-                    cell(entries, "Name"),
-                    cell(entries, "Group"),
+                    cell(&entries.entries(), "Count"),
+                    cell(&entries.entries(), "Name"),
+                    cell(&entries.entries(), "Group"),
                 ]),
                 Err(text) => CommandTableItem::Text(text),
             })
@@ -82,9 +83,10 @@ pub(super) fn table(objects: &[Value], width: usize) -> Option<String> {
     } else {
         let items: Vec<CommandTableItem<2>> = groups
             .map(|group| match group {
-                Ok(entries) => {
-                    CommandTableItem::Command([cell(entries, "Count"), cell(entries, "Name")])
-                }
+                Ok(entries) => CommandTableItem::Command([
+                    cell(&entries.entries(), "Count"),
+                    cell(&entries.entries(), "Name"),
+                ]),
                 Err(text) => CommandTableItem::Text(text),
             })
             .collect();
