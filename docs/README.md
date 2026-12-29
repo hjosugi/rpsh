@@ -19,6 +19,8 @@ Numeric prefixes match the M0 issue that settled the decision.
 | [07_pester_plan.md](07_pester_plan.md) | how the upstream Pester suite is classified and scored | #16 |
 | [08_corpus.md](08_corpus.md) | what real scripts use, by frequency, and what rpsh refuses first | #18 |
 | [09_xunit_port.md](09_xunit_port.md) | status of the upstream xUnit tests, crate by crate | #17 |
+| [10_wsman.md](10_wsman.md) | WSMan is out of scope; implicit remoting waits for PSRP | #124 |
+| [11_dsc.md](11_dsc.md) | `configuration` blocks are refused; DSC v3 needs nothing | #134 |
 
 A numeric result in these documents names the PowerShell version it was
 measured against. `scripts/fetch-pwsh.sh` installs the latest stable release;

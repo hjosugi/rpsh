@@ -102,3 +102,5 @@ nav:
       - Pester plan: 07_pester_plan.md
       - Corpus: 08_corpus.md
       - xUnit port: 09_xunit_port.md
+      - WSMan and implicit remoting: 10_wsman.md
+      - Desired State Configuration: 11_dsc.md
