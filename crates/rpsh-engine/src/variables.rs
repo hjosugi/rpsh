@@ -70,7 +70,7 @@ struct Scope {
     /// The version Set-StrictMode chose for this scope.
     strict: Option<u8>,
     /// The type each `[type]$name` variable keeps, by lowercase name.
-    types: Option<Box<HashMap<String, String>>>,
+    types: HashMap<String, String>,
 }
 
 #[derive(Clone, Debug)]
@@ -138,8 +138,8 @@ impl Scope {
     }
 
     fn discard(&mut self, key: &str) -> Option<Value> {
-        if let Some(types) = &mut self.types {
-            types.remove(&key.to_ascii_lowercase());
+        if !self.types.is_empty() {
+            self.types.remove(&key.to_ascii_lowercase());
         }
         let key = self.stored_key(key)?.clone();
         self.remove(&key).map(|s| s.value())
@@ -450,7 +450,10 @@ impl Variables {
     /// The type the variable an assignment to `name` writes must keep.
     pub(super) fn type_of(&self, name: &str, key: &str) -> Option<&str> {
         let i = self.scope(name).unwrap_or(self.parents.len());
-        let types = self.frame(i).types.as_ref()?;
+        let types = &self.frame(i).types;
+        if types.is_empty() {
+            return None;
+        }
         types.get(&key.to_ascii_lowercase()).map(String::as_str)
     }
 
@@ -465,8 +468,8 @@ impl Variables {
         let types = &mut self.frame_mut(i).types;
         let key = key.to_ascii_lowercase();
         match type_name {
-            Some(type_name) => types.get_or_insert_default().insert(key, type_name),
-            None => types.as_mut()?.remove(&key),
+            Some(type_name) => types.insert(key, type_name),
+            None => types.remove(&key),
         }
     }
 

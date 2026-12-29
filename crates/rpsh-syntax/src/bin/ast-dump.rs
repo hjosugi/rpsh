@@ -185,6 +185,7 @@ fn format_expr(expr: &Expr) -> String {
             format_expr(right)
         ),
         ExprKind::Paren(inner) => format!("(paren {})", format_expr(inner)),
+        ExprKind::Assignment { statement, .. } => format_statement(statement),
         ExprKind::Member { target, name } => format!("(member {} {name})", format_expr(target)),
         ExprKind::StaticMember { type_name, name } => {
             format!("(static {type_name} {name})")

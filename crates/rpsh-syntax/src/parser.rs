@@ -2819,6 +2819,7 @@ mod tests {
             ),
             ExprKind::Subexpression(expr) => format!("$({})", show(expr)),
             ExprKind::Group(_) => "(...)".to_owned(),
+            ExprKind::Assignment { name, .. } => format!("(${name} = ...)"),
             ExprKind::ArrayExpression(statements) => format!("@({})", show_block(statements)),
             ExprKind::TypeLiteral(name) => format!("[{name}]"),
             ExprKind::Array(items)
@@ -2977,6 +2978,11 @@ mod tests {
     fn show_statement(statement: &Statement) -> String {
         match statement {
             Statement::Expression(expr) => show(expr),
+            Statement::Constrain {
+                type_name,
+                assignment,
+                ..
+            } => format!("[{type_name}]{}", show_statement(assignment)),
             Statement::Assign { name, value, .. } => format!("${name} = {}", show(value)),
             Statement::AssignChain { name, chain, .. } => {
                 format!("${name} = {}", show_chain(chain))
