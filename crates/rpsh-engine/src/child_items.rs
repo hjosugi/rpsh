@@ -531,10 +531,14 @@ impl Engine {
             };
             if pattern {
                 let matched = matching(&path, &wanted)?;
-                if !wanted.include.is_empty() && matched.iter().any(|child| child.directory) {
-                    return Err(refused("-Include over a wildcard that names a directory"));
-                }
+                // With `-Include` or `-Exclude` but no `-Recurse`, pwsh keeps
+                // only the files the filters name and drops every directory
+                // the wildcard names, even one the include would take.
+                let top = wanted.selects() && wanted.depth.is_none();
                 for child in &matched {
+                    if top && child.directory {
+                        continue;
+                    }
                     walk.keep(child)?;
                 }
                 for child in &matched {
@@ -550,6 +554,19 @@ impl Engine {
                     }
                 }
             } else {
+                if !recurse && !wanted.include.is_empty() {
+                    // Without a wildcard or `-Recurse`, pwsh matches
+                    // `-Include` against the directory asked for itself; if
+                    // it does not take the directory, nothing is listed.
+                    let full = fs_paths::full_path(&path);
+                    let taken = wanted
+                        .include
+                        .iter()
+                        .any(|pattern| ops::wildcard_match(&full, pattern, false));
+                    if !taken {
+                        continue;
+                    }
+                }
                 match std::fs::metadata(&path) {
                     Ok(data) if data.is_dir() => walk.list(&path, "", 0)?,
                     _ if Path::new(&path).symlink_metadata().is_ok() => {

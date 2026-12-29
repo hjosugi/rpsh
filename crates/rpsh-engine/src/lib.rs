@@ -4614,7 +4614,7 @@ impl Engine {
                         }
                         .into());
                     } else {
-                        self.report_missing_variable("Get-Variable", key)?;
+                        self.report_missing_get_variable(key)?;
                     }
                 }
                 let names = found;
@@ -4661,7 +4661,7 @@ impl Engine {
                 for (name, found) in names.iter().zip(found) {
                     match found {
                         Some(variable) => outputs.push(variable),
-                        None => self.report_missing_variable(name)?,
+                        None => self.report_missing_get_variable(name)?,
                     }
                 }
                 Ok(Some(outputs))

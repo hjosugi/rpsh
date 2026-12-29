@@ -625,7 +625,7 @@ impl Engine {
     }
 
     /// `Get-Variable` of a name no variable has.
-    pub(super) fn report_missing_variable(&mut self, name: &str) -> Result<(), EngineError> {
+    pub(super) fn report_missing_get_variable(&mut self, name: &str) -> Result<(), EngineError> {
         // One PowerShell defines and rpsh does not is not missing.
         let automatic = include_str!("../../../inventory/variables.tsv")
             .lines()

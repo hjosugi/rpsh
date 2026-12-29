@@ -101,13 +101,14 @@ pub(super) fn group(input: &[Value]) -> Option<String> {
 fn file_lines(bytes: &[u8]) -> Vec<String> {
     let utf16 = |bytes: &[u8], big: bool| {
         let units: Vec<u16> = bytes
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| {
-                let pair = [pair[0], pair[1]];
                 if big {
-                    u16::from_be_bytes(pair)
+                    u16::from_be_bytes(*pair)
                 } else {
-                    u16::from_le_bytes(pair)
+                    u16::from_le_bytes(*pair)
                 }
             })
             .collect();
