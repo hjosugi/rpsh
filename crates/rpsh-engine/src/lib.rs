@@ -188,6 +188,10 @@ pub struct Engine {
     table_opened: bool,
     /// How the current command's stream is redirected.
     stream_route: Option<streams::Route>,
+    /// The redirections of errors the running commands are under.
+    error_sinks: Vec<redirection::ErrorSink>,
+    /// Message streams redirected to `$null`, as bits.
+    muted_streams: u8,
     /// Out-Default opens an implicit list once per format stream, even
     /// when individual strings appear between its objects.
     host_list_started: bool,

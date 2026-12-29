@@ -3,12 +3,20 @@ use std::io::{self, Write};
 use std::process::Stdio;
 
 use rpsh_runtime::{RuntimeError, Value};
-use rpsh_syntax::{ExprKind, Redirection, Stream};
+use rpsh_syntax::{Expr, ExprKind, Redirection, Stream};
 
 use super::{
     CallTarget, Engine, EngineError, StageCommand, error_record, expand_glob, format_out_string,
     hidden_type, streams::Route,
 };
+
+/// Where a redirection on a running command sends the errors it reports.
+#[derive(Debug)]
+pub(super) enum ErrorSink {
+    Discard,
+    /// The records, for the command's output.
+    Merge(Vec<Value>),
+}
 
 /// Native stdout goes directly to the file. PowerShell values use Out-File's
 /// formatting and UTF-8 encoding before they reach the same destination.
@@ -126,6 +134,9 @@ impl Engine {
         let host_stream = stream.is_some_and(|stream| stream != Stream::Error);
         let mut file = None;
         let mut route = None;
+        // What the redirections take away from the command as a whole.
+        let (mut drop_error, mut merge_error, mut drop_output) = (false, false, false);
+        let mut muted = 0;
         for redirect in redirections {
             match redirect {
                 Redirection::File {
@@ -133,6 +144,7 @@ impl Engine {
                     append,
                     path,
                 } => {
+                    drop_output |= is_null_variable(path);
                     file = Some((path, *append));
                 }
                 Redirection::MergeOutput { from }
@@ -140,17 +152,33 @@ impl Engine {
                 {
                     route = Some(Route::Merge);
                 }
+                Redirection::MergeOutput {
+                    from: Stream::Error,
+                } => merge_error = true,
                 Redirection::File { from, path, .. }
                     if host_stream
                         && (Some(*from) == stream || *from == Stream::All)
-                        && matches!(&path.kind, ExprKind::Variable(name) if name.eq_ignore_ascii_case("null")) =>
+                        && is_null_variable(path) =>
                 {
                     route = Some(Route::Discard);
                 }
+                Redirection::File { from, path, .. } if is_null_variable(path) => match from {
+                    Stream::Error => drop_error = true,
+                    Stream::All => {
+                        (drop_error, drop_output) = (true, true);
+                        muted = u8::MAX;
+                        file = Some((path, false));
+                    }
+                    other => muted |= stream_bit(*other),
+                },
                 _ => return Err(unsupported_stream().into()),
             }
         }
-        if stream.is_some() && route.is_none() {
+        // Errors merged into an output that is thrown away are thrown away.
+        if merge_error && drop_output {
+            (drop_error, merge_error) = (true, false);
+        }
+        if drop_error && merge_error {
             return Err(unsupported_stream().into());
         }
         let output = match file {
@@ -161,9 +189,37 @@ impl Engine {
         if host_stream {
             self.stream_route = route;
         }
+        let sink = if drop_error {
+            Some(ErrorSink::Discard)
+        } else if merge_error {
+            Some(ErrorSink::Merge(Vec::new()))
+        } else {
+            None
+        };
+        let redirects_errors = sink.is_some();
+        if let Some(sink) = sink {
+            self.error_sinks.push(sink);
+        }
+        let outer_muted = self.muted_streams;
+        self.muted_streams |= muted;
         let values = self.run_object_stage(command, input, has_upstream, output.as_ref());
+        self.muted_streams = outer_muted;
         self.stream_route = None;
-        let values = values?;
+        let errors = match redirects_errors.then(|| self.error_sinks.pop()).flatten() {
+            Some(ErrorSink::Merge(errors)) => errors,
+            _ => Vec::new(),
+        };
+        let mut values = values?;
+        if !errors.is_empty() {
+            // The order of the two among each other is not kept.
+            if !values.is_empty() {
+                return Err(RuntimeError::NotImplemented {
+                    feature: "2>&1 on a command that writes both output and errors",
+                }
+                .into());
+            }
+            values = errors;
+        }
         let records = if stream == Some(Stream::Error) && route == Some(Route::Merge) {
             values
                 .into_iter()
@@ -179,6 +235,21 @@ impl Engine {
             }
             None => Ok(records),
         }
+    }
+}
+
+fn is_null_variable(path: &Expr) -> bool {
+    matches!(&path.kind, ExprKind::Variable(name) if name.eq_ignore_ascii_case("null"))
+}
+
+/// The bit of a message stream in `Engine::muted_streams`.
+pub(super) fn stream_bit(stream: Stream) -> u8 {
+    match stream {
+        Stream::Warning => 1,
+        Stream::Verbose => 2,
+        Stream::Debug => 4,
+        Stream::Information => 8,
+        Stream::Output | Stream::Error | Stream::All => 0,
     }
 }
 

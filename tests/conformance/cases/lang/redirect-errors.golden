@@ -1,0 +1,39 @@
+rpsh-golden-v2
+exit=0
+--functions
+a
+b
+c
+after
+True
+--native
+n 2
+--block
+z
+--status
+/
+False
+--count
+1
+--captured
+ErrorRecord
+Cannot find path '/rpsh-no-such' because it does not exist.
+--block-captured
+2
+--warning
+h1
+o
+--information
+WARNING: w1
+o
+--all
+--both
+done
+--all-errors
+False
+--empty
+True
+--thrown
+caught T
+--stop
+caught

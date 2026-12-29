@@ -11,7 +11,7 @@ use rpsh_syntax::Stream;
 
 use super::{
     ArgumentBinding, Engine, EngineError, PreparedArguments, dictionary_view, flatten_value,
-    hidden_type, redirection::stream_record, visible_entries,
+    hidden_type, redirection, redirection::stream_record, visible_entries,
 };
 
 /// Where a redirection sends a stream cmdlet's records.
@@ -180,7 +180,8 @@ impl Engine {
         pipeline: Option<&[Value]>,
     ) -> Result<Vec<Value>, EngineError> {
         // Taken first, so that a command among the arguments does not see it.
-        let route = self.stream_route.take();
+        let muted = self.muted_streams & redirection::stream_bit(writer.stream()) != 0;
+        let route = self.stream_route.take().or(muted.then_some(Route::Discard));
         let bound = self.bind_stream(writer, arguments)?;
         let Some(action) = self.stream_action(writer, &bound)? else {
             return Ok(Vec::new());

@@ -226,6 +226,7 @@ lang/pipeline-values
 lang/precedence-step
 lang/psobject
 lang/psvariable-objects
+lang/redirect-errors
 lang/scope-compound
 lang/scopes
 lang/scriptblock

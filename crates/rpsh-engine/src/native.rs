@@ -8,6 +8,7 @@ pub(super) use path::LookupPaths;
 pub(super) use text_output::error_prefix;
 
 use super::encoding::Encoding;
+use super::redirection::ErrorSink;
 use super::{encoding, format_out_string, redirection::text_output_width};
 use error_files::ErrorFiles;
 use std::borrow::Cow;
@@ -195,6 +196,19 @@ impl Engine {
             )
             .map_err(|err| spawn_failure(&path, err))?;
             let mut redirection = self.native_redirection(stage.redirections)?;
+            // A redirection on the calling command covers a native one in it.
+            if !redirection.merge_error && redirection.error.is_none() {
+                match self.error_sinks.last() {
+                    Some(ErrorSink::Discard) => redirection.error = Some(OutputTarget::Discard),
+                    Some(ErrorSink::Merge(_)) => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "2>&1 on a command that runs a native command",
+                        }
+                        .into());
+                    }
+                    None => {}
+                }
+            }
             if !redirection.merge_error
                 && let Some(target) = redirection.error.take()
             {

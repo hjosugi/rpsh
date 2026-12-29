@@ -676,7 +676,11 @@ impl Engine {
             "stop" => return Err(EngineError::Script(error.terminating())),
             "ignore" => return Ok(None),
             "silentlycontinue" => {}
-            "continue" => writeln!(io::stderr().lock(), "{error}")?,
+            "continue" => {
+                if !self.redirect_error(error.record()) {
+                    writeln!(io::stderr().lock(), "{error}")?;
+                }
+            }
             _ => {
                 return Err(RuntimeError::NotImplemented {
                     feature: "this non-terminating cmdlet ErrorAction",

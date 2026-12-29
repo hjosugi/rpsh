@@ -1,4 +1,5 @@
 //! PowerShell exceptions, the active handler, and the session's error history.
+use super::redirection::ErrorSink;
 use super::{Engine, EngineError, Flow, exception_types, hidden_type, member};
 use rpsh_runtime::{PsString, RuntimeError, Value};
 use rpsh_syntax::{Span, Statement};
@@ -704,7 +705,7 @@ impl Engine {
                 return Ok(false);
             }
         };
-        if show {
+        if show && !self.redirect_error(&error.record) {
             let line = match (&self.script_text, self.source_file.as_ref()) {
                 (Some(source), Some(path)) => error.diagnostic(
                     &source.to_string_lossy(),
@@ -783,6 +784,25 @@ impl Engine {
         Ok(rest)
     }
 
+    /// Takes a record that a redirection sends away from the error stream.
+    pub(super) fn redirect_error(&mut self, record: &Value) -> bool {
+        match self.error_sinks.last_mut() {
+            Some(ErrorSink::Discard) => true,
+            Some(ErrorSink::Merge(records)) => {
+                let mut record = record.clone();
+                // The mark keeps the record in the pipeline it is merged into.
+                if let Value::Object(object) = &record {
+                    let mut entries = object.entries().as_ref().clone();
+                    entries.push(("__Merged".into(), Value::Bool(true)));
+                    record = Value::object(entries);
+                }
+                records.push(record);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// A non-terminating cmdlet error: remembered in $Error, counted by $?,
     /// and, unless `-ErrorAction` suppressed the display, shown the way
     /// ConsoleHost's ConciseView shows it. The record does not enter the
@@ -808,7 +828,7 @@ impl Engine {
         }
         self.last_failed = true;
         self.cmdlet_has_errors = true;
-        if !display {
+        if !display || self.redirect_error(&record) {
             return Ok(());
         }
         // The reference keeps an action's errors on its job.
