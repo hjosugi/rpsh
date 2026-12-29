@@ -535,6 +535,12 @@ impl Engine {
             &message,
             &message,
         );
+        self.report_record(record)
+    }
+
+    /// Writes a non-terminating error of the running command, as its
+    /// `-ErrorAction` or `$ErrorActionPreference` says.
+    pub(super) fn report_record(&mut self, record: Value) -> Result<(), EngineError> {
         let action = self
             .command_error_action
             .clone()

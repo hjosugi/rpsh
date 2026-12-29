@@ -43,6 +43,7 @@ cmdlets/format-list-table
 cmdlets/format-mixed-stream
 cmdlets/format-table
 cmdlets/format-wide
+cmdlets/get-command-lookup
 cmdlets/get-date
 cmdlets/get-date-fields
 cmdlets/get-help

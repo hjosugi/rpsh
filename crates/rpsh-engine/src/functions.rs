@@ -263,6 +263,21 @@ fn command_properties(name: &str, kind: &str, ty: &str) -> Vec<(String, Value)> 
     ]
 }
 
+/// The information of a module's cmdlet that has no parameter declaration.
+pub(super) fn module_cmdlet_info(name: &str, module: &str) -> Value {
+    let version = rpsh_commands::MODULES
+        .iter()
+        .find(|known| known.name == module)
+        .map_or("7.7.0.500", |known| known.version);
+    let mut properties = command_properties(name, "Cmdlet", CMDLET);
+    properties.extend([
+        ("Source".into(), Value::String(module.into())),
+        ("ModuleName".into(), Value::String(module.into())),
+        ("Version".into(), super::version_value(version.into())),
+    ]);
+    Value::object(properties)
+}
+
 pub(super) fn command_info(name: &str, kind: &str) -> Value {
     Value::object(command_properties(
         name,

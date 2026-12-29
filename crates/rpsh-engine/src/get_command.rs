@@ -153,6 +153,16 @@ impl Engine {
         for builtin in BUILTIN_COMMANDS {
             names.push(((*builtin).to_owned(), "Cmdlet"));
         }
+        // PowerShell lists every cmdlet of its modules; running one that rpsh
+        // lacks refuses.
+        for (_, name) in shipped_cmdlets() {
+            if !BUILTIN_COMMANDS
+                .iter()
+                .any(|builtin| builtin.eq_ignore_ascii_case(name))
+            {
+                names.push((name.to_owned(), "Cmdlet"));
+            }
+        }
         for function in BUILTIN_FUNCTIONS {
             if !self.functions.contains_key(function) {
                 names.push(((*function).to_owned(), "Function"));
@@ -234,6 +244,10 @@ impl Engine {
                     outputs.push(function.info());
                 } else if let Some(info) = functions::declared_info(&name, kind) {
                     outputs.push(info);
+                } else if let Some((module, name)) = shipped_cmdlets()
+                    .find(|(_, cmdlet)| kind == "Cmdlet" && cmdlet.eq_ignore_ascii_case(&name))
+                {
+                    outputs.push(functions::module_cmdlet_info(name, module));
                 } else {
                     outputs.push(functions::command_info(&name, kind));
                 }
@@ -290,6 +304,52 @@ impl Engine {
                 }
             }
         }
+        // A name written out in full that finds nothing is an error. With
+        // `-Module`, pwsh reports it only sometimes, so rpsh stays quiet.
+        for name in requested_names.iter().filter(|_| modules.is_empty()) {
+            let found = outputs.iter().any(|entry| {
+                member(entry, "Name").is_ok_and(|found| {
+                    let found = found.to_string();
+                    found.eq_ignore_ascii_case(name)
+                        || std::path::Path::new(name)
+                            .file_name()
+                            .is_some_and(|file| file.eq_ignore_ascii_case(found.as_str()))
+                })
+            });
+            if found || rpsh_runtime::wildcard::contains_wildcard_characters(name.encode_utf16()) {
+                continue;
+            }
+            let message = format!(
+                "The term '{name}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again."
+            );
+            let exception = Value::object(vec![
+                (
+                    "__TypeName".to_owned(),
+                    Value::String("System.Management.Automation.CommandNotFoundException".into()),
+                ),
+                ("Message".to_owned(), Value::String(message.as_str().into())),
+            ]);
+            self.report_record(super::errors::record_with_exception(
+                "CommandNotFoundException,Microsoft.PowerShell.Commands.GetCommandCommand",
+                &format!("ObjectNotFound: ({name}:String) [Get-Command], CommandNotFoundException"),
+                exception,
+                &message,
+                Value::String(name.as_str().into()),
+            ))?;
+        }
         Ok(outputs)
     }
+}
+
+/// The module and name of each cmdlet PowerShell ships for this platform.
+fn shipped_cmdlets() -> impl Iterator<Item = (&'static str, &'static str)> {
+    include_str!("../../../inventory/commands.tsv")
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let mut columns = line.split('\t');
+            let (module, name, kind) = (columns.next()?, columns.next()?, columns.next()?);
+            let builtin = MODULES.iter().any(|known| known.name == module);
+            (kind == "Cmdlet" && builtin).then_some((module, name))
+        })
 }

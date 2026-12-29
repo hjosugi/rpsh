@@ -1,0 +1,19 @@
+rpsh-golden-v2
+exit=0
+Get-Date Cmdlet Microsoft.PowerShell.Utility Microsoft.PowerShell.Utility [Get-Date]
+Get-Date
+Get-Date
+Get-Date,Get-Item
+Microsoft.PowerShell.Management
+Microsoft.PowerShell.Utility
+missing
+False
+CommandNotFoundException,Microsoft.PowerShell.Commands.GetCommandCommand
+ObjectNotFound: (nope-cmd:String) [Get-Command], CommandNotFoundException
+System.Management.Automation.CommandNotFoundException
+The term 'nope-cmd' is not recognized as a name of a cmdlet, function, script file, or executable program.
+Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+nope-cmd
+Get-Item
+5
+wild ok
