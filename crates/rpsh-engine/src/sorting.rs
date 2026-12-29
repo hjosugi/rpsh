@@ -3,9 +3,8 @@
 mod indices;
 
 use super::{
-    Engine, EngineError, PreparedArguments, cast_to, convert_int32, datetime_fields,
-    datetime_ticks, dotnet_statics::version_parts, flatten_value, member, timespan_ticks,
-    visible_entries,
+    Engine, EngineError, PreparedArguments, cast_to, convert_int32, datetime_full_ticks,
+    dotnet_statics::version_parts, flatten_value, member, timespan_ticks, visible_entries,
 };
 use rpsh_commands::signature::{ParameterType, SORT_OBJECT};
 use rpsh_runtime::{PsString, RuntimeError, Value, culture, ops, wildcard};
@@ -88,8 +87,8 @@ impl Field {
             (Value::Char(a), Value::Char(b)) => return Ok(a.cmp(b)),
             (Value::Bool(a), Value::Bool(b)) => return Ok(a.cmp(b)),
             (Value::Object(_), Value::Object(_)) => {
-                if let (Some(a), Some(b)) = (datetime_fields(a), datetime_fields(b)) {
-                    return Ok(datetime_ticks(a).cmp(&datetime_ticks(b)));
+                if let (Some(a), Some(b)) = (datetime_full_ticks(a), datetime_full_ticks(b)) {
+                    return Ok(a.cmp(&b));
                 }
                 if let (Some(a), Some(b)) = (timespan_ticks(a), timespan_ticks(b)) {
                     return Ok(a.cmp(&b));

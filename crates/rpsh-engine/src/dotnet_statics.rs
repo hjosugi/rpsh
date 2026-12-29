@@ -304,15 +304,38 @@ pub(super) fn midpoint_member(name: &str) -> Option<Value> {
 
 const DATETIME_KIND: &str = "System.DateTimeKind";
 
+const KINDS: [&str; 3] = ["Unspecified", "Utc", "Local"];
+
 pub(super) fn datetime_kind(name: &str) -> Option<Value> {
-    const NAMES: [&str; 3] = ["Unspecified", "Utc", "Local"];
-    let number = NAMES.iter().position(|n| n.eq_ignore_ascii_case(name))?;
-    Some(Value::object(vec![
+    let number = KINDS.iter().position(|n| n.eq_ignore_ascii_case(name))?;
+    Some(datetime_kind_number(number as i32))
+}
+
+fn enum_number(value: &Value) -> i32 {
+    let Value::Object(entries) = value else {
+        return 0;
+    };
+    match entries
+        .entries()
+        .iter()
+        .find(|(key, _)| key == "__EnumValue")
+    {
+        Some((_, Value::Int32(number))) => *number,
+        _ => 0,
+    }
+}
+
+pub(super) fn datetime_kind_number(number: i32) -> Value {
+    let number = number.clamp(0, 2);
+    Value::object(vec![
         ("__TypeName".into(), Value::String(DATETIME_KIND.into())),
-        ("__Text".into(), Value::String(NAMES[number].into())),
-        ("__EnumValue".into(), Value::Int32(number as i32)),
-        ("value__".into(), Value::Int32(number as i32)),
-    ]))
+        (
+            "__Text".into(),
+            Value::String(KINDS[number as usize].into()),
+        ),
+        ("__EnumValue".into(), Value::Int32(number)),
+        ("value__".into(), Value::Int32(number)),
+    ])
 }
 
 fn midpoint(value: &Value) -> Option<Midpoint> {
@@ -720,14 +743,13 @@ fn integers(method: &str, arguments: &[Value], kind: Kind) -> Result<Vec<i64>, R
 
 /// `[datetime]::new(year, month, day[, hour, minute, second])`.
 pub(super) fn datetime_new(arguments: &[Value]) -> Result<Value, RuntimeError> {
-    // The kind changes none of the fields a DateTime keeps here.
-    let arguments = match arguments {
+    let (arguments, kind) = match arguments {
         [fields @ .., kind]
             if fields.len() == 6 && hidden_type(kind).as_deref() == Some(DATETIME_KIND) =>
         {
-            fields
+            (fields, enum_number(kind))
         }
-        arguments => arguments,
+        arguments => (arguments, 0),
     };
     let (date, time) = match arguments.len() {
         3 => (arguments, [0, 0, 0].as_slice()),
@@ -761,14 +783,15 @@ pub(super) fn datetime_new(arguments: &[Value]) -> Result<Value, RuntimeError> {
     if !(0..24).contains(&time[0]) || !(0..60).contains(&time[1]) || !(0..60).contains(&time[2]) {
         return Err(unrepresentable("Hour, Minute, and Second"));
     }
-    Ok(datetime_value(
+    let result = datetime_value(
         year as i32,
         month as i32,
         day as i32,
         time[0] as i32,
         time[1] as i32,
         time[2] as i32,
-    ))
+    );
+    Ok(super::with_clock(result, 0, kind))
 }
 
 /// `[timespan]::FromSeconds` and its siblings.

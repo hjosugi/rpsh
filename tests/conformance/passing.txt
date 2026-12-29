@@ -3,6 +3,7 @@ cmdlets/add-member
 cmdlets/alias-management
 cmdlets/background-jobs
 cmdlets/child-item
+cmdlets/child-item-attributes
 cmdlets/child-items
 cmdlets/childitem-order
 cmdlets/clear-content

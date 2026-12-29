@@ -30,7 +30,7 @@ format-list	Force,InputObject,Property
 format-table	AutoSize,Force,HideTableHeaders,InputObject,Property	
 format-wide	AutoSize,Column,InputObject,Property	
 get-alias	Definition,Exclude,Name,Scope	
-get-childitem	Attributes,Depth,Directory,Exclude,File,Filter,Force,Hidden,Include,LiteralPath,Name,Path,ReadOnly,Recurse	
+get-childitem	Attributes,Depth,Directory,Exclude,File,Filter,Force,Hidden,Include,LiteralPath,Name,Path,ReadOnly,Recurse,System	
 get-command	All,CommandType,ListImported,Module,Name,Noun,Syntax,Verb	
 get-content	AsByteStream,Delimiter,Encoding,Exclude,Force,Include,LiteralPath,Path,Raw,ReadCount,Tail,TotalCount,Wait	
 get-culture	Name	

@@ -14,12 +14,6 @@ const PROVIDER: &str = "Microsoft.PowerShell.Core\\FileSystem::";
 /// Properties of these objects that are not produced yet. Reading one must not
 /// look like reading an empty value.
 const MISSING: &[&str] = &[
-    "creationtime",
-    "creationtimeutc",
-    "lastaccesstime",
-    "lastaccesstimeutc",
-    "lastwritetime",
-    "lastwritetimeutc",
     "linktarget",
     "psdrive",
     "psprovider",
@@ -76,6 +70,42 @@ pub(super) fn method(
     full_name(entries).map(|(full, _)| Value::String(full.as_str().into()))
 }
 
+/// A file time of the item itself, not of what a link points at.
+fn time(path: &Path, property: &str) -> Option<Value> {
+    let data = std::fs::symlink_metadata(path).ok()?;
+    let written = data.modified().ok()?;
+    let time = if property.starts_with("lastwrite") {
+        written
+    } else if property.starts_with("lastaccess") {
+        data.accessed().ok()?
+    } else {
+        // Linux records no creation time that .NET reads: it takes the older
+        // of the last change and the last write.
+        written.min(changed(&data)?)
+    };
+    let kind = if property.ends_with("utc") {
+        super::KIND_UTC
+    } else {
+        super::KIND_LOCAL
+    };
+    Some(super::datetime_at(time, kind))
+}
+
+#[cfg(unix)]
+fn changed(data: &std::fs::Metadata) -> Option<std::time::SystemTime> {
+    use std::os::unix::fs::MetadataExt as _;
+    let seconds = u64::try_from(data.ctime()).ok()?;
+    let nanos = u64::try_from(data.ctime_nsec()).ok()?;
+    std::time::UNIX_EPOCH.checked_add(
+        std::time::Duration::from_secs(seconds) + std::time::Duration::from_nanos(nanos),
+    )
+}
+
+#[cfg(not(unix))]
+fn changed(data: &std::fs::Metadata) -> Option<std::time::SystemTime> {
+    data.created().ok()
+}
+
 pub(super) fn member(
     entries: &[(String, Value)],
     name: &str,
@@ -114,6 +144,15 @@ pub(super) fn member(
             Err(_) => {
                 return Some(Err(RuntimeError::NotImplemented {
                     feature: "the length of a file that cannot be read",
+                }));
+            }
+        },
+        lower @ ("creationtime" | "creationtimeutc" | "lastaccesstime" | "lastaccesstimeutc"
+        | "lastwritetime" | "lastwritetimeutc") => match time(path, lower) {
+            Some(value) => value,
+            None => {
+                return Some(Err(RuntimeError::NotImplemented {
+                    feature: "the time of a file that cannot be read",
                 }));
             }
         },

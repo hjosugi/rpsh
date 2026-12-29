@@ -14,9 +14,11 @@
 mod alias_files;
 mod aliases;
 mod array_list;
+mod child_items;
 mod child_process;
 mod classes;
 mod clixml;
+mod clock;
 mod closure;
 mod cmdlet;
 mod cmdlet_params;
@@ -2793,16 +2795,10 @@ impl Engine {
                         .duration_since(std::time::UNIX_EPOCH)
                         .map_or(0, |duration| duration.as_secs() as i64);
                     let boot = now - seconds as i64;
-                    let days = boot.div_euclid(86_400);
-                    let time = boot.rem_euclid(86_400);
-                    let (year, month, day) = civil_from_days(days);
+                    let [year, month, day, hour, minute, second] =
+                        epoch_fields(boot, clock::offset_at(boot));
                     Ok(Some(vec![datetime_value(
-                        year,
-                        month,
-                        day,
-                        (time / 3600) as i32,
-                        (time % 3600 / 60) as i32,
-                        (time % 60) as i32,
+                        year, month, day, hour, minute, second,
                     )]))
                 } else {
                     Ok(Some(vec![timespan_value((seconds as i64) * 10_000_000)]))
@@ -3189,18 +3185,31 @@ impl Engine {
                         continue;
                     }
                     let path = expand_home(&path);
+                    let force = named.iter().any(|(name, value)| {
+                        name.eq_ignore_ascii_case("force") && ops::is_true(value)
+                    });
+                    let hidden = |path: &str| {
+                        !force
+                            && Path::new(path)
+                                .file_name()
+                                .is_some_and(|name| name.to_string_lossy().starts_with('.'))
+                    };
                     if path.contains(['*', '?']) {
                         let mut matched = expand_glob(&path);
                         matched.sort_by_key(|path| {
                             (!std::path::Path::new(path).is_dir(), path.to_lowercase())
                         });
-                        for matched in matched.iter().filter(|path| kept(path)) {
+                        for matched in matched.iter().filter(|path| kept(path) && !hidden(path)) {
                             outputs.push(item_value(matched));
                         }
                         continue;
                     }
                     if !std::path::Path::new(&path).exists() {
                         self.report_missing_path("Get-Item", &path)?;
+                        continue;
+                    }
+                    if hidden(&path) {
+                        self.report_hidden_item("Get-Item", &path)?;
                         continue;
                     }
                     outputs.push(item_value(&path));
@@ -3797,303 +3806,7 @@ impl Engine {
                 }
                 Ok(Some(Vec::new()))
             }
-            "get-childitem" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let mut paths: Vec<String> =
-                    string_parameter(&positional, &named, &["Path", "LiteralPath"]);
-                if paths.is_empty() {
-                    paths.push(".".to_owned());
-                }
-                let recurse = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("recurse") && ops::is_true(value)
-                });
-                let files_only = named
-                    .iter()
-                    .any(|(name, value)| name.eq_ignore_ascii_case("file") && ops::is_true(value));
-                let directories_only = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("directory") && ops::is_true(value)
-                });
-                let names_only = named
-                    .iter()
-                    .any(|(name, value)| name.eq_ignore_ascii_case("name") && ops::is_true(value));
-                let filter = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("filter"))
-                    .map(|(_, value)| value.to_string());
-                let force = named
-                    .iter()
-                    .any(|(name, value)| name.eq_ignore_ascii_case("force") && ops::is_true(value));
-                let attributes: Vec<(bool, String)> = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("attributes"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(|value| {
-                                let text = value.to_string();
-                                match text.strip_prefix('!') {
-                                    Some(rest) => (true, rest.to_ascii_lowercase()),
-                                    None => (false, text.to_ascii_lowercase()),
-                                }
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                for (_, attribute) in &attributes {
-                    if attribute != "directory"
-                        && attribute != "hidden"
-                        && attribute != "readonly"
-                        && attribute != "reparsepoint"
-                    {
-                        return Err(RuntimeError::NotImplemented {
-                            feature: "Get-ChildItem with this attribute",
-                        }
-                        .into());
-                    }
-                }
-                if paths.len() == 1
-                    && let Some(items) =
-                        self.provider_children(&paths[0], names_only, filter.as_deref())
-                {
-                    return Ok(Some(items));
-                }
-                let exclude: Vec<String> = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("exclude"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let include: Vec<String> = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("include"))
-                    .map(|(_, value)| {
-                        flatten_value(value.clone())
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let depth = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("depth"))
-                    .map(|(_, value)| convert_int32(value))
-                    .transpose()?;
-                let recurse = recurse || depth.is_some();
-                let wildcard_path = paths.iter().any(|path| path.contains(['*', '?']));
-                let metadata_base = if paths.len() == 1 && !wildcard_path {
-                    Some(expand_home(&paths[0]))
-                } else {
-                    None
-                };
-                let mut entries: Vec<(String, bool, u64, String)> = Vec::new();
-                let filtered = !include.is_empty() || !exclude.is_empty();
-                for path in &paths {
-                    let path = expand_home(path);
-                    // Without `-Recurse`, `-Include` is matched against the
-                    // directory asked for, not what is in it.
-                    if !include.is_empty()
-                        && !recurse
-                        && !path.contains(['*', '?'])
-                        && std::path::Path::new(&path).is_dir()
-                    {
-                        let leaf = std::path::absolute(&path).ok().and_then(|full| {
-                            full.file_name()
-                                .map(|name| name.to_string_lossy().into_owned())
-                        });
-                        if leaf.is_some_and(|leaf| {
-                            include
-                                .iter()
-                                .any(|pattern| ops::wildcard_match(&leaf, pattern, false))
-                        }) {
-                            return Err(RuntimeError::NotImplemented {
-                                feature: "Get-ChildItem -Include of the directory itself",
-                            }
-                            .into());
-                        }
-                        continue;
-                    }
-                    let first = entries.len();
-                    let globbed = path.contains(['*', '?']);
-                    if globbed {
-                        for matched in expand_glob(&path) {
-                            let target = std::path::Path::new(&matched);
-                            let is_dir = target.is_dir();
-                            let length = target.metadata().map_or(0, |meta| meta.len());
-                            let full = fs_paths::full_path(&matched);
-                            entries.push((matched, is_dir, length, full));
-                        }
-                    } else if std::path::Path::new(&path).is_file() {
-                        let length = std::fs::metadata(&path).map_or(0, |meta| meta.len());
-                        let full = fs_paths::full_path(&path);
-                        let name = if names_only {
-                            path.rsplit('/').next().unwrap_or(&path).to_owned()
-                        } else {
-                            path
-                        };
-                        entries.push((name, false, length, full));
-                    } else {
-                        let include_hidden = force
-                            || attributes
-                                .iter()
-                                .any(|(negated, attribute)| !negated && attribute == "hidden");
-                        collect_children(
-                            &path,
-                            recurse,
-                            include_hidden,
-                            filtered,
-                            "",
-                            &mut entries,
-                        );
-                    }
-                    // Matches of a wildcard list directories first.
-                    if globbed {
-                        entries[first..]
-                            .sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
-                    }
-                }
-                if let Some(depth) = depth {
-                    let depth = depth.max(0) as usize;
-                    entries.retain(|(name, _, _, _)| name.matches('/').count() <= depth);
-                }
-                entries.retain(|(name, is_dir, _, _)| {
-                    let leaf = name.rsplit('/').next().unwrap_or(name);
-                    for (negated, attribute) in &attributes {
-                        let metadata_path = metadata_base.as_ref().map_or_else(
-                            || name.clone(),
-                            |base| {
-                                format!(
-                                    "{}/{}",
-                                    base.trim_end_matches('/'),
-                                    name.trim_start_matches('/')
-                                )
-                            },
-                        );
-                        let value = if attribute == "directory" {
-                            *is_dir
-                        } else if attribute == "readonly" {
-                            std::fs::metadata(name)
-                                .map(|meta| meta.permissions().readonly())
-                                .unwrap_or(false)
-                        } else if attribute == "reparsepoint" {
-                            std::fs::symlink_metadata(&metadata_path)
-                                .map(|meta| meta.file_type().is_symlink())
-                                .unwrap_or(false)
-                        } else {
-                            leaf.starts_with('.')
-                        };
-                        if value == *negated {
-                            return false;
-                        }
-                    }
-                    if files_only && *is_dir {
-                        return false;
-                    }
-                    if directories_only && !*is_dir {
-                        return false;
-                    }
-                    let leaf = name.rsplit('/').next().unwrap_or(name);
-                    if exclude
-                        .iter()
-                        .any(|pattern| ops::wildcard_match(leaf, pattern, false))
-                    {
-                        return false;
-                    }
-                    if !include.is_empty()
-                        && !include
-                            .iter()
-                            .any(|pattern| ops::wildcard_match(leaf, pattern, false))
-                    {
-                        return false;
-                    }
-                    match &filter {
-                        Some(filter) => ops::wildcard_match(leaf, filter, false),
-                        None => true,
-                    }
-                });
-                Ok(Some(
-                    entries
-                        .into_iter()
-                        .map(|(name, is_dir, length, full)| {
-                            if names_only {
-                                let leaf = if wildcard_path {
-                                    name.rsplit('/').next().unwrap_or(&name).to_owned()
-                                } else {
-                                    name.clone()
-                                };
-                                Value::String(leaf.into())
-                            } else {
-                                let leaf = name.rsplit('/').next().unwrap_or(&name).to_owned();
-                                let mut entries = vec![
-                                    (
-                                        "__TypeName".to_owned(),
-                                        Value::String(
-                                            if is_dir {
-                                                "System.IO.DirectoryInfo"
-                                            } else {
-                                                "System.IO.FileInfo"
-                                            }
-                                            .into(),
-                                        ),
-                                    ),
-                                    ("Name".to_owned(), Value::String(leaf.clone().into())),
-                                    ("FullName".to_owned(), Value::String(full.into())),
-                                    ("PSIsContainer".to_owned(), Value::Bool(is_dir)),
-                                    (
-                                        "Mode".to_owned(),
-                                        Value::String(
-                                            if is_dir { "d----" } else { "-----" }.into(),
-                                        ),
-                                    ),
-                                    ("Length".to_owned(), Value::Int64(length as i64)),
-                                ];
-                                let metadata_path = metadata_base.as_ref().map_or_else(
-                                    || name.clone(),
-                                    |base| {
-                                        format!(
-                                            "{}/{}",
-                                            base.trim_end_matches('/'),
-                                            name.trim_start_matches('/')
-                                        )
-                                    },
-                                );
-                                if let Ok(metadata) = std::fs::symlink_metadata(&metadata_path)
-                                    && metadata.file_type().is_symlink()
-                                {
-                                    entries.push((
-                                        "LinkType".to_owned(),
-                                        Value::String("SymbolicLink".into()),
-                                    ));
-                                    entries.push((
-                                        "Target".to_owned(),
-                                        Value::String(
-                                            std::fs::read_link(&metadata_path)
-                                                .map_or_else(
-                                                    |_| String::new(),
-                                                    |path| path.to_string_lossy().into_owned(),
-                                                )
-                                                .into(),
-                                        ),
-                                    ));
-                                }
-                                if !is_dir {
-                                    let (base, extension) = fs_item::split_name(&leaf);
-                                    entries
-                                        .push(("BaseName".to_owned(), Value::String(base.into())));
-                                    entries.push((
-                                        "Extension".to_owned(),
-                                        Value::String(extension.into()),
-                                    ));
-                                }
-                                Value::object(entries)
-                            }
-                        })
-                        .collect(),
-                ))
-            }
+            "get-childitem" => Ok(Some(self.get_child_items(arguments, input)?)),
             "out-null" => Ok(Some(Vec::new())),
             "out-host" | "out-default" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
@@ -5717,6 +5430,12 @@ impl Engine {
                         .into());
                     }
                 };
+                let (fraction, kind) = if date.is_some() {
+                    (0, KIND_UNSPECIFIED)
+                } else {
+                    let (_, nanos) = clock::since_epoch(std::time::SystemTime::now());
+                    (i64::from(nanos / 100), KIND_LOCAL)
+                };
                 let (year, month, day, hour, minute, second) = match date {
                     Some(date) => datetime_fields(&date)
                         .map(|[year, month, day, hour, minute, second]| {
@@ -5778,7 +5497,11 @@ impl Engine {
                             day,
                             year
                         );
-                        let mut value = datetime_value(year, month, day, hour, minute, second);
+                        let mut value = with_clock(
+                            datetime_value(year, month, day, hour, minute, second),
+                            fraction,
+                            kind,
+                        );
                         if let Value::Object(entries) = &value {
                             let entries = entries.entries();
                             let mut entries = entries.as_ref().clone();
@@ -8630,6 +8353,17 @@ fn mark_format(
                     entries.retain(|(key, _)| key != "__Text");
                 }
                 if let Some(properties) = &properties {
+                    // A view reads the stored entries, and a file system
+                    // item works some of its properties out when asked.
+                    for property in flatten_value(properties.clone()) {
+                        let Value::String(name) = property else {
+                            continue;
+                        };
+                        let name = name.to_string_lossy();
+                        if let Some(Ok(value)) = fs_item::member(&entries, &name) {
+                            entries.push((name, value));
+                        }
+                    }
                     entries.push(("__TableProperty".to_owned(), properties.clone()));
                 }
                 if auto_size {
@@ -9759,51 +9493,6 @@ fn item_value(text: &str) -> Value {
         entries.push(("Extension".to_owned(), Value::String(extension.into())));
     }
     Value::object(entries)
-}
-
-/// Lists a directory in pwsh's order: directories first, then files, each by
-/// name. With `-Include` or `-Exclude` (`filtered`) a directory's contents
-/// come right after it; otherwise after the whole of its parent's listing.
-fn collect_children(
-    path: &str,
-    recurse: bool,
-    force: bool,
-    filtered: bool,
-    prefix: &str,
-    entries: &mut Vec<(String, bool, u64, String)>,
-) {
-    let Ok(read) = std::fs::read_dir(path) else {
-        return;
-    };
-    let mut children = Vec::new();
-    for entry in read.flatten() {
-        let is_dir = entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false);
-        let length = entry.metadata().map(|meta| meta.len()).unwrap_or(0);
-        if let Some(name) = entry.file_name().to_str()
-            && (force || !name.starts_with('.'))
-        {
-            children.push((name.to_owned(), is_dir, length, entry.path()));
-        }
-    }
-    children.sort_by_key(|(name, is_dir, _, _)| (!*is_dir, name.to_lowercase()));
-    let mut deferred = Vec::new();
-    for (name, is_dir, length, child) in children {
-        let relative = format!("{prefix}{name}");
-        let child = child.to_string_lossy().into_owned();
-        let full = fs_paths::full_path(&child);
-        entries.push((relative.clone(), is_dir, length, full));
-        if recurse && is_dir {
-            if filtered {
-                let prefix = format!("{relative}/");
-                collect_children(&child, recurse, force, filtered, &prefix, entries);
-            } else {
-                deferred.push((child, format!("{relative}/")));
-            }
-        }
-    }
-    for (child, prefix) in deferred {
-        collect_children(&child, recurse, force, filtered, &prefix, entries);
-    }
 }
 
 const BUILTIN_COMMANDS: &[&str] = &[
@@ -10970,6 +10659,8 @@ const TICKS_PER_SECOND: i64 = 10_000_000;
 const TICKS_PER_MINUTE: i64 = 60 * TICKS_PER_SECOND;
 const TICKS_PER_HOUR: i64 = 60 * TICKS_PER_MINUTE;
 const TICKS_PER_DAY: i64 = 24 * TICKS_PER_HOUR;
+/// `DateTime.Ticks` at 1970-01-01.
+const EPOCH_TICKS: i64 = 621_355_968_000_000_000;
 
 fn timespan_value(ticks: i64) -> Value {
     let total_seconds = ticks / TICKS_PER_SECOND;
@@ -11060,43 +10751,79 @@ fn system_uptime_seconds() -> Result<f64, RuntimeError> {
         })
 }
 
-fn current_datetime_fields() -> (i32, i32, i32, i32, i32, i32) {
-    let seconds = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_secs() as i64);
-    let days = seconds.div_euclid(86_400);
+/// The `DateTime.Kind` of a value: a time zone it is known to be in.
+const KIND_UNSPECIFIED: i32 = 0;
+const KIND_UTC: i32 = 1;
+const KIND_LOCAL: i32 = 2;
+
+/// The date and time at `utc` seconds since 1970, moved east by `offset`.
+fn epoch_fields(utc: i64, offset: i64) -> [i32; 6] {
+    let seconds = utc + offset;
+    let (year, month, day) = civil_from_days(seconds.div_euclid(86_400));
     let time = seconds.rem_euclid(86_400);
-    let (year, month, day) = civil_from_days(days);
-    (
+    [
         year,
         month,
         day,
         (time / 3600) as i32,
         (time % 3600 / 60) as i32,
         (time % 60) as i32,
+    ]
+}
+
+/// A `DateTime` at an instant, in local time or in UTC.
+fn datetime_at(time: std::time::SystemTime, kind: i32) -> Value {
+    let (utc, nanos) = clock::since_epoch(time);
+    let offset = if kind == KIND_LOCAL {
+        clock::offset_at(utc)
+    } else {
+        0
+    };
+    let [year, month, day, hour, minute, second] = epoch_fields(utc, offset);
+    with_clock(
+        datetime_value(year, month, day, hour, minute, second),
+        i64::from(nanos / 100),
+        kind,
     )
 }
 
-fn civil_from_days(days: i64) -> (i32, i32, i32) {
-    let days = days + 719_468;
-    let era = if days >= 0 { days } else { days - 146_096 } / 146_097;
-    let day_of_era = days - era * 146_097;
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let year = year_of_era + era * 400;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_prime = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * month_prime + 2) / 5 + 1;
-    let month = if month_prime < 10 {
-        month_prime + 3
-    } else {
-        month_prime - 9
+/// Adds the ticks within the second and the kind to a `DateTime`.
+fn with_clock(value: Value, fraction: i64, kind: i32) -> Value {
+    let Value::Object(entries) = &value else {
+        return value;
     };
-    (
-        if month <= 2 { year + 1 } else { year } as i32,
-        month as i32,
-        day as i32,
-    )
+    let mut entries = entries.entries().as_ref().clone();
+    entries.retain(|(key, _)| key != "__Fraction" && key != "__Kind");
+    entries.push(("__Fraction".to_owned(), Value::Int64(fraction)));
+    entries.push(("__Kind".to_owned(), Value::Int32(kind)));
+    Value::object(entries)
+}
+
+/// The ticks within the second, and the kind, of a `DateTime`.
+fn datetime_clock(value: &Value) -> (i64, i32) {
+    let Value::Object(entries) = value else {
+        return (0, KIND_UNSPECIFIED);
+    };
+    let entries = entries.entries();
+    let field = |name: &str| {
+        entries
+            .iter()
+            .find(|(key, _)| key == name)
+            .and_then(|(_, value)| convert_int64(value).ok())
+            .unwrap_or(0)
+    };
+    (field("__Fraction"), field("__Kind") as i32)
+}
+
+fn current_datetime_fields() -> (i32, i32, i32, i32, i32, i32) {
+    let (utc, _) = clock::since_epoch(std::time::SystemTime::now());
+    let [year, month, day, hour, minute, second] = epoch_fields(utc, clock::offset_at(utc));
+    (year, month, day, hour, minute, second)
+}
+
+fn civil_from_days(days: i64) -> (i32, i32, i32) {
+    let (year, month, day) = clock::civil_from_days(days);
+    (year as i32, month as i32, day as i32)
 }
 
 fn days_from_civil(year: i32, month: i32, day: i32) -> i64 {
@@ -11166,7 +10893,14 @@ fn datetime_ticks(fields: [i32; 6]) -> i64 {
         + i64::from(fields[5]) * TICKS_PER_SECOND
 }
 
-fn add_ticks_to_datetime(fields: [i32; 6], ticks: i64) -> Value {
+/// Every tick of a `DateTime`.
+fn datetime_full_ticks(value: &Value) -> Option<i64> {
+    datetime_fields(value).map(|fields| datetime_ticks(fields) + datetime_clock(value).0)
+}
+
+fn add_ticks_to_datetime(value: &Value, fields: [i32; 6], ticks: i64) -> Value {
+    let (fraction, kind) = datetime_clock(value);
+    let ticks = ticks + fraction;
     let days = ticks.div_euclid(TICKS_PER_DAY);
     let rest = ticks.rem_euclid(TICKS_PER_DAY);
     let seconds = i64::from(fields[3]) * 3600 + i64::from(fields[4]) * 60 + i64::from(fields[5]);
@@ -11174,14 +10908,15 @@ fn add_ticks_to_datetime(fields: [i32; 6], ticks: i64) -> Value {
     let extra_days = total.div_euclid(86_400);
     let time = total.rem_euclid(86_400);
     let (year, month, day) = add_days_to_date(fields[0], fields[1], fields[2], days + extra_days);
-    datetime_value(
+    let result = datetime_value(
         year,
         month,
         day,
         (time / 3600) as i32,
         (time % 3600 / 60) as i32,
         (time % 60) as i32,
-    )
+    );
+    with_clock(result, rest % TICKS_PER_SECOND, kind)
 }
 
 fn add_values(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
@@ -11189,7 +10924,7 @@ fn add_values(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
         return Ok(timespan_value(left + right));
     }
     if let (Some(datetime), Some(ticks)) = (datetime_fields(left), timespan_ticks(right)) {
-        return Ok(add_ticks_to_datetime(datetime, ticks));
+        return Ok(add_ticks_to_datetime(left, datetime, ticks));
     }
     ops::add(left, right)
 }
@@ -11199,10 +10934,10 @@ fn subtract_values(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
         return Ok(timespan_value(left - right));
     }
     if let (Some(datetime), Some(ticks)) = (datetime_fields(left), timespan_ticks(right)) {
-        return Ok(add_ticks_to_datetime(datetime, -ticks));
+        return Ok(add_ticks_to_datetime(left, datetime, -ticks));
     }
-    if let (Some(left), Some(right)) = (datetime_fields(left), datetime_fields(right)) {
-        return Ok(timespan_value(datetime_ticks(left) - datetime_ticks(right)));
+    if let (Some(left), Some(right)) = (datetime_full_ticks(left), datetime_full_ticks(right)) {
+        return Ok(timespan_value(left - right));
     }
     ops::subtract(left, right)
 }
@@ -11228,8 +10963,16 @@ fn compare_values(
     };
     let ordering = if version.is_some() {
         version
-    } else if let (Some(left), Some(right)) = (datetime_fields(left), datetime_fields(right)) {
-        Some(datetime_ticks(left).cmp(&datetime_ticks(right)))
+    } else if let Some(left_ticks) = datetime_full_ticks(left)
+        && let Value::String(text) = right
+    {
+        // Text on the right is converted to a date.
+        let right = cast_to("datetime", Value::String(text.clone()))?;
+        datetime_full_ticks(&right).map(|right| left_ticks.cmp(&right))
+    } else if let (Some(left), Some(right)) =
+        (datetime_full_ticks(left), datetime_full_ticks(right))
+    {
+        Some(left.cmp(&right))
     } else if let (Some(left), Some(right)) = (timespan_ticks(left), timespan_ticks(right)) {
         Some(left.cmp(&right))
     } else {
@@ -11412,6 +11155,20 @@ fn static_member(
         ("string", "empty") => Ok(Value::String("".into())),
         ("timespan", "zero") => Ok(timespan_value(0)),
         ("math", "pi") => Ok(Value::Double(std::f64::consts::PI)),
+        ("datetime" | "system.datetime", "now") => {
+            Ok(datetime_at(std::time::SystemTime::now(), KIND_LOCAL))
+        }
+        ("datetime" | "system.datetime", "utcnow") => {
+            Ok(datetime_at(std::time::SystemTime::now(), KIND_UTC))
+        }
+        ("datetime" | "system.datetime", "today") => {
+            let (year, month, day, ..) = current_datetime_fields();
+            Ok(with_clock(
+                datetime_value(year, month, day, 0, 0, 0),
+                0,
+                KIND_LOCAL,
+            ))
+        }
         ("io.path", "directoryseparatorchar" | "altdirectoryseparatorchar") => {
             Ok(Value::Char(u16::from(b'/')))
         }
@@ -12611,13 +12368,18 @@ fn object_method(
                 field("__Day"),
                 i64::from(days),
             );
-            Ok(datetime_value(
+            let result = datetime_value(
                 year,
                 month,
                 day,
                 field("__Hour"),
                 field("__Minute"),
                 field("__Second"),
+            );
+            Ok(with_clock(
+                result,
+                i64::from(field("__Fraction")),
+                field("__Kind"),
             ))
         }
         "addhours" | "addminutes" | "addseconds"
@@ -12648,13 +12410,18 @@ fn object_method(
                 field("__Day"),
                 day_delta,
             );
-            Ok(datetime_value(
+            let result = datetime_value(
                 year,
                 month,
                 day,
                 (seconds / 3600) as i32,
                 (seconds % 3600 / 60) as i32,
                 (seconds % 60) as i32,
+            );
+            Ok(with_clock(
+                result,
+                i64::from(field("__Fraction")),
+                field("__Kind"),
             ))
         }
         "compareto" | "equals" if entries.iter().any(|(key, value)| {
@@ -12894,6 +12661,28 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
                     ];
                     let index = (weekday(year, month, day).rem_euclid(7)) as usize;
                     return Ok(Value::String(WEEKDAYS[index].into()));
+                }
+                let fraction = i64::from(field("__Fraction"));
+                if name.eq_ignore_ascii_case("Millisecond") {
+                    return Ok(Value::Int32((fraction / 10_000) as i32));
+                }
+                if name.eq_ignore_ascii_case("Microsecond") {
+                    return Ok(Value::Int32((fraction / 10 % 1000) as i32));
+                }
+                if name.eq_ignore_ascii_case("Ticks") {
+                    let ticks = datetime_ticks([
+                        year,
+                        month,
+                        day,
+                        field("__Hour"),
+                        field("__Minute"),
+                        field("__Second"),
+                    ]);
+                    return Ok(Value::Int64(ticks + fraction + EPOCH_TICKS));
+                }
+                if name.eq_ignore_ascii_case("Kind") {
+                    let kind = dotnet_statics::datetime_kind_number(field("__Kind"));
+                    return Ok(kind);
                 }
                 if name.eq_ignore_ascii_case("DayOfYear") {
                     let total: i32 = (1..month.max(1))

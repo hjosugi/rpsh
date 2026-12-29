@@ -4,7 +4,10 @@
 use rpsh_format::CommandTableItem;
 use rpsh_runtime::Value;
 
-use super::{format_marker, format_table_properties, hidden_type, visible_entries};
+use super::{
+    datetime_fields, format_datetime, format_marker, format_table_properties, hidden_type,
+    visible_entries,
+};
 
 /// `$FormatEnumerationLimit`'s default.
 const ENUMERATION_LIMIT: usize = 4;
@@ -22,6 +25,12 @@ pub(super) fn display_text(value: &Value) -> String {
     };
     if let Some(items) = value.sequence() {
         return braces(items.iter().map(ToString::to_string).collect());
+    }
+    // A view writes a date as the culture does, unlike a conversion to text.
+    if let Some(fields) = datetime_fields(value)
+        && let Ok(text) = format_datetime(fields, "G")
+    {
+        return text;
     }
     if let Value::Object(entries) = value
         && is_dictionary(value)
