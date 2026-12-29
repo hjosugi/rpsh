@@ -6141,16 +6141,46 @@ impl Engine {
                     name.eq_ignore_ascii_case("stream") && ops::is_true(value)
                 });
                 if stream {
-                    let mut lines: Vec<String> = text.split('\n').map(ToOwned::to_owned).collect();
-                    if text.ends_with('\n') {
-                        lines.pop();
-                    }
-                    return Ok(Some(
+                    // pwsh writes a plain string as one record, keeping its
+                    // own line breaks; a table or list view is written line
+                    // by line, so its lines come out as records.
+                    let mut records = Vec::new();
+                    let mut run: Vec<&Value> = Vec::new();
+                    let flush = |run: &mut Vec<&Value>| -> Vec<Value> {
+                        if run.is_empty() {
+                            return Vec::new();
+                        }
+                        let borrowed: Vec<Value> =
+                            run.iter().map(|value| (*value).clone()).collect();
+                        let one = format_views::sized(given, || {
+                            format_out_string(&borrowed, width as usize)
+                        });
+                        let mut lines = one.split('\n').map(ToOwned::to_owned).collect::<Vec<_>>();
+                        if one.ends_with('\n') {
+                            lines.pop();
+                        }
+                        run.clear();
                         lines
                             .into_iter()
                             .map(|line| Value::String(line.into()))
-                            .collect(),
-                    ));
+                            .collect()
+                    };
+                    for value in input {
+                        if matches!(value, Value::String(_)) {
+                            records.extend(flush(&mut run));
+                            records.push(Value::String(
+                                value.to_string().trim_end_matches('\n').to_owned().into(),
+                            ));
+                        } else {
+                            run.push(value);
+                        }
+                    }
+                    records.extend(flush(&mut run));
+                    if records.is_empty() {
+                        // Empty input still answers one empty record.
+                        records.push(Value::String("".into()));
+                    }
+                    return Ok(Some(records));
                 }
                 Ok(Some(vec![Value::String(text.into())]))
             }

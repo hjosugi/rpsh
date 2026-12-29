@@ -272,14 +272,28 @@ pub(super) fn stream_record(stream: Stream, value: Value) -> Value {
         Stream::Debug => "DebugRecord",
         Stream::Information => "InformationRecord",
         Stream::Error => {
-            let text = value.to_string();
-            let mut record = error_record(
-                "Microsoft.PowerShell.Commands.WriteErrorException",
-                "NotSpecified: (:) [Write-Error], WriteErrorException",
-                "Microsoft.PowerShell.Commands.WriteErrorException",
-                &text,
-                &text,
-            );
+            // `Write-Error` answers the records it built from its parameters;
+            // only a bare value becomes the default record.
+            let mut record = match &value {
+                Value::Object(entries)
+                    if entries
+                        .entries()
+                        .iter()
+                        .any(|(name, _)| name == "FullyQualifiedErrorId") =>
+                {
+                    value
+                }
+                _ => {
+                    let text = value.to_string();
+                    error_record(
+                        "Microsoft.PowerShell.Commands.WriteErrorException",
+                        "NotSpecified: (:) [Write-Error], WriteErrorException",
+                        "Microsoft.PowerShell.Commands.WriteErrorException",
+                        &text,
+                        &text,
+                    )
+                }
+            };
             // The merge turned the record into a pipeline object; without
             // this marker the plain-output path would route it to stderr.
             if let Value::Object(created) = &mut record {

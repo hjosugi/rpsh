@@ -1,0 +1,179 @@
+{
+  "schema": "rpsh-bench-v2",
+  "generated_at_unix_s": 1798579882,
+  "rpsh": {
+    "version": "0.0.395-alpha.17",
+    "commit": "d1b8d07",
+    "dirty": true,
+    "executable": "rpsh",
+    "size_bytes": 5672576
+  },
+  "pwsh": {
+    "version": "7.7.1",
+    "target_version": "7.7.1",
+    "policy": "latest stable",
+    "executable": ".cache/pwsh/7.7.1/pwsh"
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64",
+    "kernel": "7.3.6-3-cachyos",
+    "cpu_model": "AMD Ryzen 5 PRO 4650U with Radeon Graphics",
+    "cpu_count": 12,
+    "cpu_governor": "schedutil",
+    "load_average_before": [
+      2.34,
+      2.28,
+      2.71
+    ],
+    "load_average_after": [
+      2.43,
+      2.3,
+      2.7
+    ],
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "rusage": "wait4 via scripts/spawn-measure.c"
+  },
+  "warnings": [],
+  "settings": {
+    "runs": 10,
+    "warmup": 2,
+    "budget_scale": 1
+  },
+  "summary": {
+    "cases": 2,
+    "over_budget": 0,
+    "verified": 2,
+    "not_implemented": 0,
+    "mismatch": 0,
+    "geometric_mean_speedup": 30.77907751032651
+  },
+  "cases": [
+    {
+      "id": "pipeline/where-foreach",
+      "invocation": "-File",
+      "status": "verified",
+      "detail": null,
+      "speedup": 20.026088173856415,
+      "rpsh_budget_ms": null,
+      "within_budget": null,
+      "pwsh": {
+        "median_ms": 1590.0023109999997,
+        "median_ci95_ms": [
+          1534.0543581875,
+          1648.2865239999999
+        ],
+        "outliers_ms": [],
+        "min_ms": 1457.4870170000002,
+        "max_ms": 1660.325136,
+        "mean_ms": 1582.8374169999997,
+        "stddev_ms": 69.24599188932154,
+        "mean_user_ms": 1914.7478999999996,
+        "mean_system_ms": 128.35670000000002,
+        "max_rss_kib": 109352,
+        "samples_ms": [
+          1648.2865239999999,
+          1660.325136,
+          1586.041726,
+          1581.345781,
+          1593.9628959999998,
+          1652.754261,
+          1614.605694,
+          1551.380746,
+          1457.4870170000002,
+          1482.184389
+        ]
+      },
+      "rpsh": {
+        "median_ms": 79.39655,
+        "median_ci95_ms": [
+          74.50525571250003,
+          88.07476249999999
+        ],
+        "outliers_ms": [],
+        "min_ms": 64.449119,
+        "max_ms": 97.338548,
+        "mean_ms": 80.51622449999998,
+        "stddev_ms": 9.958012699059982,
+        "mean_user_ms": 75.9822,
+        "mean_system_ms": 3.8529999999999993,
+        "max_rss_kib": 8756,
+        "samples_ms": [
+          79.44457200000001,
+          79.348528,
+          74.863889,
+          92.348537,
+          74.53913299999999,
+          87.524737,
+          97.338548,
+          71.504194,
+          83.800988,
+          64.449119
+        ]
+      }
+    },
+    {
+      "id": "pipeline/where-foreach-small",
+      "invocation": "-File",
+      "status": "verified",
+      "detail": null,
+      "speedup": 47.30587442551223,
+      "rpsh_budget_ms": null,
+      "within_budget": null,
+      "pwsh": {
+        "median_ms": 443.0594165,
+        "median_ci95_ms": [
+          429.69786438750003,
+          455.83131849999995
+        ],
+        "outliers_ms": [],
+        "min_ms": 415.45999,
+        "max_ms": 469.295643,
+        "mean_ms": 441.04733989999994,
+        "stddev_ms": 17.892472065131848,
+        "mean_user_ms": 412.26059999999995,
+        "mean_system_ms": 92.17710000000001,
+        "max_rss_kib": 105272,
+        "samples_ms": [
+          469.295643,
+          464.830179,
+          415.45999,
+          443.12168299999996,
+          418.52852,
+          449.41139699999997,
+          446.832458,
+          429.708301,
+          430.28807800000004,
+          442.99715000000003
+        ]
+      },
+      "rpsh": {
+        "median_ms": 9.3658435,
+        "median_ci95_ms": [
+          8.445063,
+          18.6288095
+        ],
+        "outliers_ms": [],
+        "min_ms": 8.345013,
+        "max_ms": 20.816027000000002,
+        "mean_ms": 12.9238822,
+        "stddev_ms": 5.431940289935628,
+        "mean_user_ms": 10.613,
+        "mean_system_ms": 2.0399000000000003,
+        "max_rss_kib": 6952,
+        "samples_ms": [
+          19.988258,
+          9.79595,
+          18.432984,
+          17.269361,
+          20.816027000000002,
+          8.368438000000001,
+          8.841991,
+          8.445063,
+          8.935737,
+          8.345013
+        ]
+      }
+    }
+  ]
+}
