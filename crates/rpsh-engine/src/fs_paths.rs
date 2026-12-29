@@ -192,9 +192,7 @@ pub(super) fn full_path(path: &str) -> String {
 }
 
 fn absolute(relative: &str) -> String {
-    let base = std::env::current_dir()
-        .map(|path| path.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let base = super::location::path();
     normalize(&format!("{}/{relative}", base.trim_end_matches('/')))
 }
 

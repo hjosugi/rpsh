@@ -29,6 +29,14 @@ const COMMON: &[(&str, &str, bool)] = &[
     ("PipelineVariable", "pv", false),
 ];
 
+/// Whether `name`, written in full, is a common parameter, which a cmdlet's
+/// own parameter loop passes over.
+pub(super) fn is_common(name: &str) -> bool {
+    COMMON
+        .iter()
+        .any(|(common, _, _)| common.eq_ignore_ascii_case(name))
+}
+
 struct Parameter {
     name: &'static str,
     aliases: &'static str,

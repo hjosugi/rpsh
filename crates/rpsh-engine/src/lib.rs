@@ -211,6 +211,7 @@ pub struct Engine {
     job_messages: bool,
     /// Locations saved by Push-Location.
     locations: Vec<std::path::PathBuf>,
+    location_history: location::History,
     /// True when a typed host value was written, so the format stream gets a
     /// final blank line.
     host_text: bool,
@@ -6076,63 +6077,108 @@ impl Engine {
                 ))
             }
             "get-location" => Ok(Some(vec![location::current()])),
-            "set-location" => {
+            "set-location" | "push-location" => {
                 dotnet_io::remember_start();
                 self.command_paths.remember_process_directory();
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                // Moving anyway would ignore -WhatIf or drop -PassThru.
-                if named.iter().any(|(name, _)| {
-                    ["whatif", "confirm", "passthru", "stackname"]
-                        .iter()
-                        .any(|other| name.eq_ignore_ascii_case(other))
-                }) {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "this Set-Location parameter",
-                    }
-                    .into());
-                }
-                let path = named
-                    .iter()
-                    .find(|(name, _)| {
-                        name.eq_ignore_ascii_case("path")
-                            || name.eq_ignore_ascii_case("literalpath")
-                    })
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
-                if let Some(path) = path
-                    && std::env::set_current_dir(&path).is_err()
-                {
-                    self.report_missing_path("Set-Location", &path)?;
-                }
-                Ok(Some(Vec::new()))
-            }
-            "push-location" => {
-                dotnet_io::remember_start();
-                self.command_paths.remember_process_directory();
-                let (positional, named) = self.evaluate_arguments(arguments)?;
-                let path = named
-                    .iter()
-                    .find(|(name, _)| {
-                        name.eq_ignore_ascii_case("path")
-                            || name.eq_ignore_ascii_case("literalpath")
-                    })
-                    .map(|(_, value)| value.to_string())
-                    .or_else(|| positional.first().map(ToString::to_string));
-                let Ok(current) = std::env::current_dir() else {
-                    return Ok(Some(Vec::new()));
+                let push = lower == "push-location";
+                let command = if push {
+                    "Push-Location"
+                } else {
+                    "Set-Location"
                 };
-                self.locations.push(current);
-                if let Some(path) = path {
-                    let _ = std::env::set_current_dir(path);
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let mut path = None;
+                let mut literal = false;
+                let mut pass_thru = false;
+                for (name, value) in named {
+                    if parameter_gate::is_common(&name) {
+                        continue;
+                    }
+                    match name.to_ascii_lowercase().as_str() {
+                        "path" => path = Some(value),
+                        "literalpath" => {
+                            path = Some(value);
+                            literal = true;
+                        }
+                        "passthru" => pass_thru = rpsh_runtime::ops::is_true(&value),
+                        // Moving anyway would ignore -WhatIf or -StackName.
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "this Set-Location parameter",
+                            }
+                            .into());
+                        }
+                    }
                 }
-                Ok(Some(Vec::new()))
+                if let Some(extra) = positional.get(usize::from(path.is_none())) {
+                    let message = format!(
+                        "A positional parameter cannot be found that accepts argument '{extra}'."
+                    );
+                    let class = command.replace('-', "");
+                    let record = errors::error_record(
+                        &format!(
+                            "PositionalParameterNotFound,Microsoft.PowerShell.Commands.{class}Command"
+                        ),
+                        &format!("InvalidArgument: (:) [{command}], ParameterBindingException"),
+                        "System.Management.Automation.ParameterBindingException",
+                        &message,
+                        &message,
+                    );
+                    return Err(EngineError::Script(errors::ScriptException::new(record)));
+                }
+                let path = path
+                    .or_else(|| positional.into_iter().next())
+                    .or_else(|| match input {
+                        [] => None,
+                        [value] => Some(value.clone()),
+                        values => Some(Value::array(values.to_vec())),
+                    });
+                let path = match path {
+                    Some(Value::Array(_) | Value::StringArray(_)) => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "more than one location",
+                        }
+                        .into());
+                    }
+                    Some(value) => Some(value.to_string()),
+                    // With no path, Set-Location goes home.
+                    None => (!push).then(String::new),
+                };
+                // The location is stacked even when the path turns out wrong.
+                if push {
+                    self.locations.push(location::path().into());
+                }
+                if let Some(path) = path {
+                    self.move_location(command, &path, literal)?;
+                }
+                Ok(Some(
+                    pass_thru.then(location::current).into_iter().collect(),
+                ))
             }
             "pop-location" => {
                 dotnet_io::remember_start();
-                if let Some(path) = self.locations.pop() {
-                    let _ = std::env::set_current_dir(path);
+                let (positional, mut named) = self.evaluate_arguments(arguments)?;
+                named.retain(|(name, _)| !parameter_gate::is_common(name));
+                if !positional.is_empty()
+                    || named
+                        .iter()
+                        .any(|(name, _)| !name.eq_ignore_ascii_case("passthru"))
+                {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "this Pop-Location parameter",
+                    }
+                    .into());
                 }
-                Ok(Some(Vec::new()))
+                let pass_thru = named
+                    .iter()
+                    .any(|(_, value)| rpsh_runtime::ops::is_true(value));
+                if let Some(path) = self.locations.pop() {
+                    self.command_paths.remember_process_directory();
+                    self.move_location("Pop-Location", &path.to_string_lossy(), true)?;
+                }
+                Ok(Some(
+                    pass_thru.then(location::current).into_iter().collect(),
+                ))
             }
             "new-timespan" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -7107,8 +7153,19 @@ impl Engine {
     }
 
     fn provider_path_exists(&self, path: &str) -> Option<bool> {
-        let (provider, name) = path.split_once(':')?;
+        let (mut provider, mut name) = path.split_once(':')?;
         Stage::Providers.enter();
+        // `Variable::x` names the provider itself. `env::x` names no provider.
+        if let Some(rest) = name.strip_prefix(':') {
+            if provider.eq_ignore_ascii_case("environment") {
+                (provider, name) = ("env", rest);
+            } else if ["variable", "function", "alias"]
+                .iter()
+                .any(|known| provider.eq_ignore_ascii_case(known))
+            {
+                name = rest;
+            }
+        }
         let name = name.trim_start_matches("\\");
         if name.is_empty()
             && matches!(
@@ -7138,7 +7195,11 @@ impl Engine {
                 let key = strip_scope(name);
                 Some(
                     self.variables.get_scoped(name, key).is_some()
-                        || automatic_variable(key).is_some(),
+                        || automatic_variable(key).is_some()
+                        // These are never stored, and always there.
+                        || ["true", "false", "null", "input", "error"]
+                            .iter()
+                            .any(|known| key.eq_ignore_ascii_case(known)),
                 )
             }
             "function" => Some(if wildcard {

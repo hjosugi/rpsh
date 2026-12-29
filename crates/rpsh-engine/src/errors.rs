@@ -566,6 +566,15 @@ impl Engine {
             std::path::absolute(path)
                 .map_or_else(|_| path.to_owned(), |p| p.to_string_lossy().into_owned())
         };
+        self.report_path_not_found(command, &path)
+    }
+
+    /// The same error for a path to be shown as it is given.
+    pub(super) fn report_path_not_found(
+        &mut self,
+        command: &str,
+        path: &str,
+    ) -> Result<(), EngineError> {
         let class = command.replace('-', "");
         let message = format!("Cannot find path '{path}' because it does not exist.");
         let record = error_record(

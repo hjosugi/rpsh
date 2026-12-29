@@ -1,0 +1,24 @@
+rpsh-golden-v2
+exit=0
+home [<home>][<home>][<home>][<home>]
+history [<root>/aa][<root>][<root>/aa]
+forward-cleared ! System.InvalidOperationException,Microsoft.PowerShell.Commands.SetLocationCommand: There is no location history left to navigate forwards.
+wildcard [<root>/aa][<root>/aa/in][<root>/bb1]
+literal [<root>/c [1]]
+separators [<root>/aa/in][<root>/aa][<root>]
+link [<root>/ln][<root>]
+item [<root>/aa]
+pipeline [<root>/aa]
+passthru [<root>/aa]
+missing ! PathNotFound,Microsoft.PowerShell.Commands.SetLocationCommand: Cannot find path '<root>/nope' because it does not exist.
+file ! PathNotFound,Microsoft.PowerShell.Commands.SetLocationCommand: Cannot find path 'file.txt' because it does not exist.
+brackets ! PathNotFound,Microsoft.PowerShell.Commands.SetLocationCommand: Cannot find path 'c [1]' because it does not exist.
+several ! Argument,Microsoft.PowerShell.Commands.SetLocationCommand: Cannot set the location because path 'bb*' resolved to multiple containers. You can only set the location to a single container at a time.
+none-match ! PathNotFound,Microsoft.PowerShell.Commands.SetLocationCommand: Cannot find path 'zz*' because it does not exist.
+hidden-match ! PathNotFound,Microsoft.PowerShell.Commands.SetLocationCommand: Cannot find path '.h*' because it does not exist.
+push-missing ! PathNotFound,Microsoft.PowerShell.Commands.PushLocationCommand: Cannot find path '<root>/nope' because it does not exist.
+stacked-anyway [<root>]
+push-pop [<root>/aa][<root>/aa/in][<root>/aa][<root>][<root>]
+push-nothing [<root>]
+push-pipeline [<root>/aa][<root>]
+drives [True][True][True][True][False][False]
