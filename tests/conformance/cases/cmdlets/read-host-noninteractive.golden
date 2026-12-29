@@ -1,0 +1,6 @@
+rpsh-golden-v2
+exit=0
+InvalidOperation,Microsoft.PowerShell.Commands.ReadHostCommand | InvalidOperation: (:) [Read-Host], PSInvalidOperationException | PowerShell is in NonInteractive mode. Read and Prompt functionality is not available.
+InvalidOperation,Microsoft.PowerShell.Commands.ReadHostCommand | InvalidOperation: (:) [Read-Host], PSInvalidOperationException | PowerShell is in NonInteractive mode. Read and Prompt functionality is not available.
+InvalidOperation,Microsoft.PowerShell.Commands.ReadHostCommand | InvalidOperation: (:) [Read-Host], PSInvalidOperationException | PowerShell is in NonInteractive mode. Read and Prompt functionality is not available.
+end

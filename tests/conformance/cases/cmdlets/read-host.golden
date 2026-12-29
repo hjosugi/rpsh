@@ -1,0 +1,16 @@
+rpsh-golden-v2
+exit=0
+first line
+a=[first line] String
+Name: second
+b=[second]
+one two: third
+c=[third]
+word another: 
+d=[] 0
+tab	here \n
+e=[tab	here \n]
+p:: lastf=[last]
+g-null=True
+after end: 
+h-null=True

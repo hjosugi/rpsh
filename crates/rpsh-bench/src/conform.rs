@@ -73,6 +73,9 @@ enum Level {
 struct CaseSettings<'a> {
     level: Level,
     locale: Option<&'a str>,
+    /// `host=interactive` drops -NonInteractive, for cases that prompt and
+    /// answer from their `.stdin` file.
+    interactive: bool,
 }
 
 /// Language selection belongs to each engine process, just like the home and
@@ -80,6 +83,7 @@ struct CaseSettings<'a> {
 fn case_settings<'a>(source: &'a str, id: &str) -> Result<CaseSettings<'a>, String> {
     let mut level = None;
     let mut locale = None;
+    let mut interactive = false;
     for line in source.lines() {
         let Some(rest) = line.trim().strip_prefix("# rpsh-conformance:") else {
             continue;
@@ -104,13 +108,18 @@ fn case_settings<'a>(source: &'a str, id: &str) -> Result<CaseSettings<'a>, Stri
                     return Err(format!("{id}: LANG requires a locale name"));
                 }
                 "LANG" | "lang" => locale = Some(value),
+                "host" => interactive = value == "interactive",
                 _ => {}
             }
         }
     }
     let level = level
         .ok_or_else(|| format!("{id}: add `# rpsh-conformance: level=c2` (or c1) to the case"))?;
-    Ok(CaseSettings { level, locale })
+    Ok(CaseSettings {
+        level,
+        locale,
+        interactive,
+    })
 }
 
 /// A golden v2 is a header line, `exit=<code>`, then stdout byte for byte.
@@ -169,11 +178,15 @@ fn record(root: &Path, mut args: Args) -> Result<bool, String> {
     for case in &cases {
         let source = fs::read_to_string(&case.path)
             .map_err(|error| format!("cannot read {}: {error}", case.path.display()))?;
-        let CaseSettings { level, locale } = case_settings(&source, &case.id)?;
+        let CaseSettings {
+            level,
+            locale,
+            interactive,
+        } = case_settings(&source, &case.id)?;
         let directory = case.path.parent().unwrap_or(Path::new("."));
         let mut answers = Vec::with_capacity(repeat);
         for _ in 0..repeat {
-            let run = pwsh.run_file(&case.path, locale)?;
+            let run = pwsh.run_file(&case.path, locale, interactive)?;
             let Some(exit_code) = run.exit_code else {
                 return Err(format!("{}: pwsh was killed by a signal", case.id));
             };
@@ -298,7 +311,11 @@ fn check(root: &Path, mut args: Args) -> Result<bool, String> {
     for case in &cases {
         let source = fs::read_to_string(&case.path)
             .map_err(|error| format!("cannot read {}: {error}", case.path.display()))?;
-        let CaseSettings { level, locale } = case_settings(&source, &case.id)?;
+        let CaseSettings {
+            level,
+            locale,
+            interactive,
+        } = case_settings(&source, &case.id)?;
         let path = golden_path(case);
         let golden = fs::read(&path).map_err(|_| {
             format!(
@@ -316,7 +333,7 @@ fn check(root: &Path, mut args: Args) -> Result<bool, String> {
             reference.stderr = Some(fs::read(stderr_path(case)).unwrap_or_default());
         }
 
-        let run = rpsh.run_file(&case.path, locale)?;
+        let run = rpsh.run_file(&case.path, locale, interactive)?;
         let directory = case.path.parent().unwrap_or(Path::new("."));
         let run = Run {
             stdout: normalize(&run.stdout, directory),
@@ -493,7 +510,8 @@ mod tests {
             case_settings("# rpsh-conformance: LANG=tr_TR.UTF-8 level=c2", "x").unwrap(),
             CaseSettings {
                 level: Level::C2,
-                locale: Some("tr_TR.UTF-8")
+                locale: Some("tr_TR.UTF-8"),
+                interactive: false,
             }
         );
         assert_eq!(

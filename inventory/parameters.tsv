@@ -1561,7 +1561,7 @@ Out-String	Stream	System.Management.Automation.SwitchParameter	StreamFormatting	
 Out-String	Width	System.Int32	*		linux-x64	todo
 Read-Host	AsSecureString	System.Management.Automation.SwitchParameter	AsSecureString		linux-x64	todo
 Read-Host	MaskInput	System.Management.Automation.SwitchParameter	AsString		linux-x64	todo
-Read-Host	Prompt	System.Object	*		linux-x64	todo
+Read-Host	Prompt	System.Object	*		linux-x64	partial
 Register-EngineEvent	Action	System.Management.Automation.ScriptBlock	*		linux-x64	todo
 Register-EngineEvent	Forward	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Register-EngineEvent	MaxTriggerCount	System.Int32	*		linux-x64	todo

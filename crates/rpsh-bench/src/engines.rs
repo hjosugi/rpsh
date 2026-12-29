@@ -55,8 +55,22 @@ impl Engine {
     /// Runs `script` the same way under either engine: no profile, no
     /// prompts, the reference environment, the script's directory as the
     /// working directory.
-    pub(crate) fn run_file(&self, script: &Path, locale: Option<&str>) -> Result<Run, String> {
-        let mut command = self.script_command(script, None);
+    pub(crate) fn run_file(
+        &self,
+        script: &Path,
+        locale: Option<&str>,
+        interactive: bool,
+    ) -> Result<Run, String> {
+        let mut command = if interactive {
+            let mut command = self.command();
+            command.args(["-NoProfile", "-File"]).arg(script);
+            if let Some(directory) = script.parent() {
+                command.current_dir(directory);
+            }
+            command
+        } else {
+            self.script_command(script, None)
+        };
         let path = script.with_extension("stdin");
         match fs::File::open(&path) {
             Ok(file) => {

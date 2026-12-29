@@ -213,7 +213,7 @@ Microsoft.PowerShell.Utility	New-TimeSpan	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Variable	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Out-File	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Out-String	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Read-Host	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Read-Host	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Register-EngineEvent	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Register-ObjectEvent	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-Alias	Cmdlet	linux-x64	partial

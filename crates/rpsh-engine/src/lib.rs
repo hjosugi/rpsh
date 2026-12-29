@@ -60,6 +60,7 @@ use process_control::Control;
 mod progress;
 mod proxy_command;
 mod ps_variable;
+mod read_host;
 mod redirection;
 mod regex_ops;
 use regex_ops::{regex_match, regex_replace, regex_split};
@@ -2966,6 +2967,7 @@ impl Engine {
                 self.history_cmdlet(&lower, arguments, pipeline).map(Some)
             }
             "invoke-history" => self.invoke_history(arguments, pipeline).map(Some),
+            "read-host" => self.read_host(arguments, input).map(Some),
             "set-psdebug" => self.set_ps_debug(arguments, input).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -9359,6 +9361,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Add-History",
     "Clear-History",
     "Invoke-History",
+    "Read-Host",
     "Set-PSDebug",
     "Get-Content",
     "Get-Culture",

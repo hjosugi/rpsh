@@ -70,6 +70,8 @@ cmdlets/out-file
 cmdlets/path-ops
 cmdlets/providers
 cmdlets/proxy-command
+cmdlets/read-host
+cmdlets/read-host-noninteractive
 cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
