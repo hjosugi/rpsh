@@ -103,6 +103,7 @@ cmdlets/strict-mode-checks
 cmdlets/tee-object
 cmdlets/test-connection-tcp
 cmdlets/test-json
+cmdlets/unknown-parameter
 cmdlets/update-list
 cmdlets/variable-cmdlets
 cmdlets/variable-whatif

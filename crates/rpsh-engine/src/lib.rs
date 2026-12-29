@@ -57,6 +57,7 @@ mod join_path;
 mod localized_data;
 mod location;
 mod manifest;
+mod parameter_gate;
 use item_property_changes::Change;
 mod metadata;
 mod method_error;
@@ -144,6 +145,8 @@ pub struct Engine {
     trap: Option<Vec<Statement>>,
     /// How many callers wait for an error instead of letting the script go on.
     error_propagates: u32,
+    /// The `-ErrorVariable` lists of the cmdlets now running.
+    error_captures: Vec<rpsh_runtime::ArrayList>,
     /// In a class method, `return` gives the value instead of writing it.
     in_method: bool,
     /// How many enclosing blocks have a `trap` for it.
@@ -1926,16 +1929,41 @@ impl Engine {
         if pipeline.is_none() && self.events.has_pending() {
             self.run_event_actions()?;
         }
+        let lower = command_name(name).to_ascii_lowercase();
+        let checked;
+        let mut out_variable = None;
+        let mut error_variable = None;
+        let arguments = match parameter_gate::check(&lower, arguments)? {
+            Some(passed) => {
+                checked = passed.arguments;
+                out_variable = self.capture_cmdlet_variable(capture_name(passed.out_variable))?;
+                error_variable =
+                    self.capture_cmdlet_variable(capture_name(passed.error_variable))?;
+                &checked
+            }
+            None => arguments,
+        };
+        if let Some(list) = &error_variable {
+            self.error_captures.push(list.clone());
+        }
         let outer_errors = std::mem::take(&mut self.cmdlet_has_errors);
         let action = arguments.error_action();
         let outer_action = std::mem::replace(&mut self.command_error_action, action.clone());
         let mut result = self.run_builtin(name, arguments, pipeline);
         self.command_error_action = outer_action;
         let had_errors = std::mem::replace(&mut self.cmdlet_has_errors, outer_errors);
+        if error_variable.is_some() {
+            self.error_captures.pop();
+        }
         if let Some(action) = action {
             result = result.map_err(|error| errors::with_error_action(error, &action));
         }
         let outputs = result?;
+        if let (Some(list), Some(outputs)) = (out_variable, &outputs) {
+            for value in outputs {
+                list.items_mut().push(value.clone());
+            }
+        }
         if outputs.is_some() {
             self.last_failed = had_errors || name.eq_ignore_ascii_case("Write-Error");
         }
@@ -8518,6 +8546,14 @@ fn command_not_found(name: &str) -> RuntimeError {
             "The term '{name}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again."
         ),
     }
+}
+
+/// Splits `+name`, which appends, from the variable a common parameter names.
+fn capture_name(name: Option<String>) -> Option<(bool, String)> {
+    name.map(|name| match name.strip_prefix('+') {
+        Some(rest) => (true, rest.to_owned()),
+        None => (false, name),
+    })
 }
 
 /// `.GetType()` reports a hidden type name when an object carries one.

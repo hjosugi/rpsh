@@ -707,6 +707,9 @@ impl Engine {
             ));
         }
         self.remember_error(&record);
+        for list in &self.error_captures {
+            list.items_mut().push(record.clone());
+        }
         self.last_failed = true;
         self.cmdlet_has_errors = true;
         if !display {

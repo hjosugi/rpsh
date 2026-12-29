@@ -532,7 +532,7 @@ fn capture_target(
 }
 
 impl Engine {
-    fn capture_cmdlet_variable(
+    pub(super) fn capture_cmdlet_variable(
         &mut self,
         target: Option<(bool, String)>,
     ) -> Result<Option<ArrayList>, EngineError> {

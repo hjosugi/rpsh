@@ -1,0 +1,11 @@
+rpsh-golden-v2
+exit=0
+NamedParameterNotFound,Microsoft.PowerShell.Commands.SelectObjectCommand
+A parameter cannot be found that matches parameter name 'Bogus'.
+InvalidArgument: (:) [Get-Item], ParameterBindingException
+2 3
+2 3 10 20
+1
+1
+2
+1
