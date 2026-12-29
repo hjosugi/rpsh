@@ -4186,6 +4186,10 @@ impl Engine {
                         vec![path]
                     };
                     for path in files {
+                        if !std::path::Path::new(&path).exists() {
+                            self.report_missing_path("Clear-Content", &path)?;
+                            continue;
+                        }
                         std::fs::write(&path, b"").map_err(|_| RuntimeError::NotImplemented {
                             feature: "Clear-Content cannot write this file",
                         })?;

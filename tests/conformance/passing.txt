@@ -11,6 +11,7 @@ cmdlets/command-metadata
 cmdlets/command-syntax
 cmdlets/compare-object
 cmdlets/content
+cmdlets/content-missing
 cmdlets/content-options
 cmdlets/convert-path
 cmdlets/convertfrom-stringdata

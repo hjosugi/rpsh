@@ -4,129 +4,89 @@ use super::{
     environment, expand_glob, expand_home, ops, strip_scope,
 };
 impl Engine {
+    /// Reads each file in turn: the counts and `-Raw` apply to one at a time.
     pub(super) fn read_plain_content(
-        &self,
+        &mut self,
         paths: &[String],
         named: &[(String, Value)],
     ) -> Result<Vec<Value>, EngineError> {
+        let refused = |feature: &'static str| -> EngineError {
+            RuntimeError::NotImplemented { feature }.into()
+        };
         if paths.iter().any(|path| {
             path.split_once(':').is_some_and(|(provider, name)| {
                 !name.is_empty() && matches!(provider.to_ascii_lowercase().as_str(), "alias")
             })
         }) {
-            return Err(RuntimeError::NotImplemented {
-                feature: "Get-Content for this provider",
-            }
-            .into());
+            return Err(refused("Get-Content for this provider"));
         }
-        if named
+        let patterns = |wanted: &str| -> Vec<String> {
+            named
+                .iter()
+                .filter(|(name, _)| name.eq_ignore_ascii_case(wanted))
+                .flat_map(|(_, value)| super::flatten_value(value.clone()))
+                .map(|value| value.to_string())
+                .collect()
+        };
+        let (include, exclude) = (patterns("include"), patterns("exclude"));
+        let bytes_wanted = named
             .iter()
-            .any(|(name, value)| name.eq_ignore_ascii_case("asbytestream") && ops::is_true(value))
-        {
-            let mut outputs = Vec::new();
-            for path in paths {
-                let path = expand_home(path);
-                let files = if path.contains(['*', '?']) {
-                    expand_glob(&path)
-                } else {
-                    vec![path]
-                };
-                for file in files {
-                    let bytes = std::fs::read(&file).map_err(|_| RuntimeError::NotImplemented {
-                        feature: "Get-Content of a missing file",
-                    })?;
-                    outputs.extend(bytes.into_iter().map(Value::Byte));
-                }
-            }
-            return Ok(outputs);
-        }
-        let mut text = String::new();
+            .any(|(name, value)| name.eq_ignore_ascii_case("asbytestream") && ops::is_true(value));
+        let mut outputs = Vec::new();
         for path in paths {
             if let Some((provider, name)) = path.split_once(':') {
                 let name = name.trim_start_matches("\\");
-                if !name.is_empty() {
-                    let value = if provider.eq_ignore_ascii_case("env") {
+                let environment = provider.eq_ignore_ascii_case("env");
+                if !name.is_empty() && (environment || provider.eq_ignore_ascii_case("variable")) {
+                    let value = if environment {
                         environment::get(&self.variables, name)
-                    } else if provider.eq_ignore_ascii_case("variable") {
+                    } else {
                         let key = strip_scope(name);
                         self.variables.get(key).or_else(|| automatic_variable(key))
-                    } else {
-                        None
                     };
-                    if let Some(value) = value {
-                        if !text.is_empty() && !text.ends_with('\n') {
-                            text.push('\n');
-                        }
-                        text.push_str(&value.to_string());
-                        continue;
-                    }
+                    let Some(value) = value else {
+                        return Err(refused("Get-Content of a missing variable"));
+                    };
+                    outputs.extend(content_items(&value.to_string(), named)?);
+                    continue;
                 }
             }
             let path = expand_home(path);
-            if path.contains(['*', '?']) {
-                for matched in expand_glob(&path) {
-                    let Ok(bytes) = std::fs::read(&matched) else {
-                        continue;
-                    };
-                    if !text.is_empty() && !text.ends_with('\n') {
-                        text.push('\n');
-                    }
-                    text.push_str(&encoding::decode_with_bom(&bytes));
-                }
+            let wildcard = path.contains(['*', '?']);
+            if !wildcard && !(include.is_empty() && exclude.is_empty()) {
+                return Err(refused("Get-Content -Include without a wildcard path"));
+            }
+            let files = if wildcard {
+                expand_glob(&path)
             } else {
-                let bytes = std::fs::read(&path).map_err(|_| RuntimeError::NotImplemented {
-                    feature: "Get-Content of a missing file",
-                })?;
-                if !text.is_empty() && !text.ends_with('\n') {
-                    text.push('\n');
+                vec![path]
+            };
+            for file in files {
+                let target = std::path::Path::new(&file);
+                let name = target
+                    .file_name()
+                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+                let matches = |pattern: &String| ops::wildcard_match(&name, pattern, false);
+                if (!include.is_empty() && !include.iter().any(matches))
+                    || exclude.iter().any(matches)
+                {
+                    continue;
                 }
-                text.push_str(&encoding::decode_with_bom(&bytes));
+                if !target.exists() {
+                    self.report_missing_path("Get-Content", &file)?;
+                    continue;
+                }
+                let Ok(bytes) = std::fs::read(&file) else {
+                    return Err(refused("Get-Content of a directory or unreadable file"));
+                };
+                if bytes_wanted {
+                    outputs.extend(bytes.into_iter().map(Value::Byte));
+                } else {
+                    outputs.extend(content_items(&encoding::decode_with_bom(&bytes), named)?);
+                }
             }
         }
-        if named
-            .iter()
-            .any(|(name, value)| name.eq_ignore_ascii_case("raw") && ops::is_true(value))
-        {
-            return Ok(vec![Value::String(text.into())]);
-        }
-        if let Some((_, delimiter)) = named
-            .iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case("delimiter"))
-        {
-            let delimiter = delimiter.to_string();
-            let mut parts: Vec<Value> = text
-                .split(&delimiter)
-                .map(|part| Value::String(part.into()))
-                .collect();
-            if text.ends_with(&delimiter) {
-                parts.pop();
-            }
-            return Ok(parts);
-        }
-        let mut lines: Vec<Value> = text
-            .split('\n')
-            .map(|line| Value::String(line.trim_end_matches('\r').into()))
-            .collect();
-        if text.ends_with('\n') {
-            lines.pop();
-        }
-        if let Some((_, count)) = named.iter().find(|(name, _)| {
-            name.eq_ignore_ascii_case("totalcount")
-                || name.eq_ignore_ascii_case("first")
-                || name.eq_ignore_ascii_case("head")
-        }) {
-            let count = convert_int32(count)?.max(0) as usize;
-            lines.truncate(count);
-        }
-        if let Some((_, count)) = named.iter().find(|(name, _)| {
-            name.eq_ignore_ascii_case("tail") || name.eq_ignore_ascii_case("last")
-        }) {
-            let count = convert_int32(count)?.max(0) as usize;
-            if lines.len() > count {
-                lines = lines.split_off(lines.len() - count);
-            }
-        }
-        Ok(lines)
+        Ok(outputs)
     }
     pub(super) fn write_plain_content(
         &mut self,
@@ -203,4 +163,66 @@ impl Engine {
         }
         Ok(())
     }
+}
+
+/// What `Get-Content` writes for the text of one item.
+fn content_items(text: &str, named: &[(String, Value)]) -> Result<Vec<Value>, EngineError> {
+    let value = |wanted: &[&str]| {
+        named
+            .iter()
+            .find(|(name, _)| wanted.iter().any(|known| name.eq_ignore_ascii_case(known)))
+            .map(|(_, value)| value)
+    };
+    let count = |wanted: &[&str]| -> Result<Option<usize>, EngineError> {
+        value(wanted)
+            .map(|value| Ok(convert_int32(value)?.max(0) as usize))
+            .transpose()
+    };
+    let total = count(&["totalcount", "first", "head"])?;
+    let tail = count(&["tail", "last"])?;
+    let read = count(&["readcount"])?;
+    let raw = value(&["raw"]).is_some_and(ops::is_true);
+    let delimiter = value(&["delimiter"]).map(ToString::to_string);
+    if (total.is_some() && tail.is_some())
+        || ((raw || delimiter.is_some()) && (total.is_some() || tail.is_some() || read.is_some()))
+    {
+        return Err(RuntimeError::NotImplemented {
+            feature: "Get-Content with these parameters together",
+        }
+        .into());
+    }
+    let string = |part: &str| Value::String(part.into());
+    if raw {
+        return Ok(vec![string(text)]);
+    }
+    if let Some(delimiter) = delimiter {
+        let mut parts: Vec<Value> = text.split(&delimiter).map(string).collect();
+        if text.ends_with(&delimiter) {
+            parts.pop();
+        }
+        return Ok(parts);
+    }
+    let mut lines: Vec<Value> = text
+        .split('\n')
+        .map(|line| string(line.trim_end_matches('\r')))
+        .collect();
+    if text.is_empty() || text.ends_with('\n') {
+        lines.pop();
+    }
+    if let Some(total) = total {
+        lines.truncate(total);
+    }
+    if let Some(tail) = tail {
+        lines = lines.split_off(lines.len().saturating_sub(tail));
+    }
+    // `-ReadCount` sends arrays of that many lines, and 0 sends one.
+    Ok(match read {
+        None | Some(1) => lines,
+        Some(0) if lines.is_empty() => lines,
+        Some(0) => vec![Value::array(lines)],
+        Some(size) => lines
+            .chunks(size)
+            .map(|chunk| Value::array(chunk.to_vec()))
+            .collect(),
+    })
 }
