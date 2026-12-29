@@ -26,7 +26,28 @@ pub enum CliError {
     MissingCommand,
     /// `-File` with nothing after it. Upstream exits with 64.
     MissingFile,
+    /// Any other command line upstream rejects with 64, as its message catalog
+    /// key and the value the message names.
+    Invalid(&'static str, Option<String>),
 }
+
+/// The switches that change how the invocation runs.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Options {
+    pub non_interactive: bool,
+    /// `-WorkingDirectory`
+    pub directory: Option<String>,
+}
+
+const EXECUTION_POLICIES: &[&str] = &[
+    "allsigned",
+    "bypass",
+    "default",
+    "remotesigned",
+    "restricted",
+    "undefined",
+    "unrestricted",
+];
 
 /// Every switch upstream accepts, in the order it tests them, as
 /// `(name, shortest accepted prefix)`. A switch matches when it is a prefix of
@@ -92,11 +113,12 @@ fn match_switch(key: &str) -> Option<&'static str> {
 
 /// Parses the arguments that follow the program name.
 pub fn parse_args(args: &[String]) -> Result<Invocation, CliError> {
-    parse_with_mode(args).map(|(invocation, _)| invocation)
+    parse_with_options(args).map(|(invocation, _)| invocation)
 }
 
-pub(crate) fn parse_with_mode(args: &[String]) -> Result<(Invocation, bool), CliError> {
-    let mut non_interactive = false;
+pub(crate) fn parse_with_options(args: &[String]) -> Result<(Invocation, Options), CliError> {
+    let mut options = Options::default();
+    let mut encoded = None;
     let mut index = 0;
     while let Some(arg) = args.get(index) {
         index += 1;
@@ -110,25 +132,102 @@ pub(crate) fn parse_with_mode(args: &[String]) -> Result<(Invocation, bool), Cli
             .map(|rest| rest.strip_prefix('-').unwrap_or(rest))
             .or_else(|| arg.strip_prefix('/'))
             .and_then(|key| match_switch(&key.to_ascii_lowercase()));
+        if encoded.is_some() && matches!(switch, Some("command" | "file" | "encodedcommand") | None)
+        {
+            return Err(CliError::Invalid("CommandAlreadySpecified", None));
+        }
+        // The value of a switch that takes one.
+        let mut value = |missing| {
+            index += 1;
+            args.get(index - 1).ok_or(CliError::Invalid(missing, None))
+        };
         match switch {
-            Some("version") => return Ok((Invocation::Version, non_interactive)),
-            Some("help") => return Ok((Invocation::Help, non_interactive)),
-            Some("noprofile" | "nologo") => {}
-            Some("noninteractive") => non_interactive = true,
+            Some("version") => return Ok((Invocation::Version, options)),
+            Some("help") => return Ok((Invocation::Help, options)),
+            // `-Login` acts only as the first argument, which `run` handles.
+            Some("noprofile" | "nologo" | "noprofileloadtime" | "login") => {}
+            Some("noninteractive") => options.non_interactive = true,
+            // Execution policies do nothing outside Windows.
+            Some("executionpolicy" | "ep") => {
+                let policy = value("MissingExecutionPolicyParameter")?;
+                if !EXECUTION_POLICIES.contains(&policy.to_ascii_lowercase().as_str()) {
+                    return Err(CliError::Invalid(
+                        "InvalidExecutionPolicyArgument",
+                        Some(policy.clone()),
+                    ));
+                }
+            }
+            Some("workingdirectory" | "wd") => {
+                options.directory = Some(value("MissingWorkingDirectoryArgument")?.clone());
+            }
+            Some("outputformat" | "of" | "inputformat" | "if") => {
+                let format = value("MissingOutputFormatParameter")?;
+                if !format.eq_ignore_ascii_case("text") {
+                    return Err(CliError::NotImplemented("this input or output format"));
+                }
+            }
+            Some("encodedcommand" | "ec") => {
+                let text = value("MissingCommandParameter")?;
+                encoded = Some(decode_command(text)?);
+            }
+            Some("windowstyle") => {
+                return Err(CliError::Invalid("WindowStyleArgumentNotImplemented", None));
+            }
+            Some("sta") => return Err(CliError::Invalid("STANotImplemented", None)),
+            Some("mta") => return Err(CliError::Invalid("MTANotImplemented", None)),
             Some("command") => {
-                return command(&args[index..]).map(|action| (action, non_interactive));
+                return command(&args[index..]).map(|action| (action, options));
             }
             Some("file") => {
                 let Some(path) = args.get(index) else {
                     return Err(CliError::MissingFile);
                 };
-                return file(path, &args[index + 1..]).map(|action| (action, non_interactive));
+                return file(path, &args[index + 1..]).map(|action| (action, options));
             }
             Some(_) => return Err(CliError::NotImplemented("this command-line switch")),
-            None => return file(arg, &args[index..]).map(|action| (action, non_interactive)),
+            None => return file(arg, &args[index..]).map(|action| (action, options)),
         }
     }
-    Ok((Invocation::Interactive, non_interactive))
+    let invocation = encoded.map_or(Invocation::Interactive, Invocation::Command);
+    Ok((invocation, options))
+}
+
+/// The script of `-EncodedCommand`: Base64 of UTF-16LE.
+fn decode_command(text: &str) -> Result<String, CliError> {
+    let bad = || CliError::Invalid("BadCommandValue", None);
+    let digits: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if digits.len() % 4 != 0 {
+        return Err(bad());
+    }
+    let padding = digits.iter().rev().take_while(|b| **b == b'=').count();
+    if padding > 2 {
+        return Err(bad());
+    }
+    let mut bytes = Vec::with_capacity(digits.len() / 4 * 3);
+    let mut group = 0u32;
+    let mut bits = 0;
+    for digit in &digits[..digits.len() - padding] {
+        let value = match digit {
+            b'A'..=b'Z' => digit - b'A',
+            b'a'..=b'z' => digit - b'a' + 26,
+            b'0'..=b'9' => digit - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return Err(bad()),
+        };
+        group = (group << 6) | u32::from(value);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((group >> bits) as u8);
+        }
+    }
+    let units: Vec<u16> = bytes
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    String::from_utf16(&units)
+        .map_err(|_| CliError::NotImplemented("an encoded command with a lone surrogate"))
 }
 
 fn command(rest: &[String]) -> Result<Invocation, CliError> {
@@ -215,15 +314,34 @@ mod tests {
 
     #[test]
     fn upstream_switches_without_an_implementation_are_refused() {
-        for args in [
-            &["-NoExit"][..],
-            &["-EncodedCommand", "MQ=="],
-            &["-wd", "/tmp"],
-            &["-Login"],
-            &["-c", "-"],
-        ] {
+        for args in [&["-NoExit"][..], &["-of", "XML"], &["-c", "-"]] {
             assert!(
                 matches!(parse(args), Err(CliError::NotImplemented(_))),
+                "{args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn switches_with_values_are_read_and_checked() {
+        // `1` in UTF-16LE.
+        assert_eq!(
+            parse(&["-ep", "Bypass", "-EncodedCommand", "MQA=", "-nop"]),
+            Ok(Invocation::Command("1".to_owned()))
+        );
+        assert_eq!(
+            parse(&["-wd", "/tmp", "-c", "1"]),
+            Ok(Invocation::Command("1".to_owned()))
+        );
+        for args in [
+            &["-ExecutionPolicy", "none"][..],
+            &["-wd"],
+            &["-e", "!!!!"],
+            &["-e", "MQA=", "-c", "2"],
+            &["-sta"],
+        ] {
+            assert!(
+                matches!(parse(args), Err(CliError::Invalid(..))),
                 "{args:?}"
             );
         }

@@ -54,7 +54,10 @@ pub fn run(args: &[String]) -> i32 {
     {
         return run_job();
     }
-    let (invocation, non_interactive) = match cli::parse_with_mode(args) {
+    if let Some(code) = login(args) {
+        return code;
+    }
+    let (invocation, options) = match cli::parse_with_options(args) {
         Ok(invocation) => invocation,
         Err(CliError::NotImplemented(feature)) => return not_implemented(feature),
         Err(CliError::MissingCommand) => {
@@ -65,7 +68,17 @@ pub fn run(args: &[String]) -> i32 {
             eprintln!("{}", messages::text(MISSING_FILE_ARGUMENT));
             return EXIT_BAD_COMMAND_LINE;
         }
+        Err(CliError::Invalid(key, value)) => {
+            let key = format!("CommandLineParameterParserStrings/{key}");
+            eprintln!(
+                "{}",
+                messages::format(&key, &[value.as_deref().unwrap_or_default()])
+            );
+            return EXIT_BAD_COMMAND_LINE;
+        }
     };
+    let non_interactive = options.non_interactive;
+    let directory = options.directory.as_deref();
     match invocation {
         Invocation::Version => {
             println!(
@@ -78,15 +91,63 @@ pub fn run(args: &[String]) -> i32 {
             println!("{USAGE}");
             0
         }
-        Invocation::Command(source) => run_source_with(&source, &[], None, non_interactive),
-        Invocation::File { path, args } => run_file(&path, &args, non_interactive),
+        Invocation::Command(source) => {
+            change_directory(directory);
+            run_source_with(&source, &[], None, non_interactive)
+        }
+        Invocation::File { path, args } => run_file(&path, &args, directory, non_interactive),
         Invocation::Interactive => not_implemented("interactive sessions"),
     }
 }
 
+/// `-Login`, which upstream takes only first: run again under a login shell,
+/// so that the profile has been read.
+fn login(args: &[String]) -> Option<i32> {
+    let first = args.first()?.strip_prefix('-')?.to_ascii_lowercase();
+    if first.is_empty() || !"login".starts_with(&first) {
+        return None;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt as _;
+        let Ok(program) = std::env::current_exe() else {
+            return Some(not_implemented("-Login without the program's path"));
+        };
+        // macOS keeps the login environment in zsh's files.
+        let shell = if cfg!(target_os = "macos") {
+            "/bin/zsh"
+        } else {
+            "/bin/sh"
+        };
+        let error = std::process::Command::new(shell)
+            .args(["-l", "-c", "exec \"$0\" \"$@\""])
+            .arg(program)
+            .args(&args[1..])
+            .exec();
+        eprintln!("rpsh: cannot run {shell}: {error}");
+        Some(1)
+    }
+    #[cfg(not(unix))]
+    {
+        Some(not_implemented("-Login"))
+    }
+}
+
+/// `-WorkingDirectory`: a directory that is not there is reported and the
+/// run goes on where it is.
+fn change_directory(directory: Option<&str>) {
+    if let Some(directory) = directory
+        && let Err(message) = rpsh_engine::start_in(directory)
+    {
+        eprintln!("{message}");
+    }
+}
+
 const USAGE: &str = "\
-Usage: rpsh [-NoProfile] [-NoLogo] [-NonInteractive] [[-File] <filePath>]
-            [-Command <string>] [-Version] [-Help]
+Usage: rpsh [-Login] [-NoProfile] [-NoLogo] [-NonInteractive]
+            [-ExecutionPolicy <policy>] [-WorkingDirectory <directory>]
+            [[-File] <filePath> [args]] [-Command <string>]
+            [-EncodedCommand <base64>] [-Version] [-Help]
 
 Switches are case-insensitive and may be abbreviated the way pwsh allows.
 Anything rpsh does not implement yet ends the run with exit code 99.";
@@ -110,7 +171,7 @@ fn run_job() -> i32 {
     }
 }
 
-fn run_file(path: &Path, args: &[String], non_interactive: bool) -> i32 {
+fn run_file(path: &Path, args: &[String], directory: Option<&str>, non_interactive: bool) -> i32 {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(_) => {
@@ -122,6 +183,10 @@ fn run_file(path: &Path, args: &[String], non_interactive: bool) -> i32 {
             return EXIT_BAD_COMMAND_LINE;
         }
     };
+    // The script is named from where rpsh started, not from the new directory.
+    let absolute = directory.and_then(|_| std::path::absolute(path).ok());
+    let path = absolute.as_deref().unwrap_or(path);
+    change_directory(directory);
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     match std::str::from_utf8(bytes) {
         Ok(source) => run_source_with(source, args, Some(path), non_interactive),

@@ -178,6 +178,19 @@ fn change(directory: &str) -> Result<(), EngineError> {
     Ok(())
 }
 
+/// Moves to the directory a new session is to start in.
+pub fn start_in(directory: &str) -> Result<(), String> {
+    super::dotnet_io::remember_start();
+    match find(directory, true) {
+        Ok(Found::Directory(directory)) => change(&directory).map_err(|error| error.to_string()),
+        Ok(Found::Missing(path)) => Err(format!(
+            "Set-Location: Cannot find path '{path}' because it does not exist."
+        )),
+        Ok(Found::Several) => Err("Set-Location: the path names several directories.".to_owned()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
 impl Engine {
     /// Moves as `command` asks, reporting a path that names no one directory.
     /// Returns whether it moved.

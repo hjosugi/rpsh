@@ -65,6 +65,7 @@ mod join_path;
 mod json_write;
 mod localized_data;
 mod location;
+pub use location::start_in;
 mod manifest;
 mod parameter_attributes;
 mod parameter_gate;
