@@ -239,6 +239,7 @@ lang/string-escapes
 lang/string-index
 lang/string-interpolation
 lang/string-methods
+lang/string-overloads
 lang/switch
 lang/switch-param
 lang/ternary

@@ -93,6 +93,7 @@ pub mod startup;
 mod streams;
 mod strict_mode;
 mod string_compare;
+mod string_methods;
 mod string_search;
 #[cfg(unix)]
 mod switch_process;
@@ -10492,6 +10493,14 @@ fn lookup(
 }
 
 fn bitwise_values(left: &Value, right: &Value, op: &str) -> Result<Value, RuntimeError> {
+    // Flags of the same enum keep their type, so `Split` still sees options.
+    if let (Some(a), Some(b)) = (
+        string_methods::split_bits(left),
+        string_methods::split_bits(right),
+    ) && let Value::Int32(bits) = ops::bitwise(&Value::Int32(a), &Value::Int32(b), op)?
+    {
+        return Ok(string_methods::split_options(bits));
+    }
     if let Some(bits) = wildcards::typed_options(left) {
         let right = wildcards::typed_options(right).map_or_else(|| convert_int32(right), Ok)?;
         let result = ops::bitwise(&Value::Int32(bits), &Value::Int32(right), op)?;
@@ -11323,6 +11332,11 @@ fn static_member(
         ("string", "empty") => Ok(Value::String("".into())),
         ("timespan", "zero") => Ok(timespan_value(0)),
         ("math", "pi") => Ok(Value::Double(std::f64::consts::PI)),
+        ("stringsplitoptions", member)
+            if let Some(value) = string_methods::split_options_member(member) =>
+        {
+            Ok(value)
+        }
         ("math", "e") => Ok(Value::Double(std::f64::consts::E)),
         _ => Err(RuntimeError::NotImplemented {
             feature: "this static member",
@@ -11899,34 +11913,8 @@ fn invoke_static(
                 .is_none_or(|value| value.is_null_like() || value.to_string().trim().is_empty());
             Ok(Value::Bool(empty))
         }
-        ("string", "concat") => Ok(Value::String(
-            arguments
-                .iter()
-                .map(ToString::to_string)
-                .collect::<String>()
-                .into(),
-        )),
-        ("string", "join") => {
-            let Some(separator) = arguments.first() else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "Join with no separator",
-                });
-            };
-            let separator = separator.to_string();
-            let values: Vec<Value> = if arguments.len() == 2 {
-                flatten_value(arguments[1].clone())
-            } else {
-                arguments[1..].to_vec()
-            };
-            Ok(Value::String(
-                values
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(&separator)
-                    .into(),
-            ))
-        }
+        ("string", "concat") => string_methods::concat(arguments),
+        ("string", "join") => string_methods::join(arguments),
         _ => Err(RuntimeError::NotImplemented {
             feature: "this static method",
         }),
@@ -12087,6 +12075,44 @@ fn cast_to(type_name: &str, value: Value) -> Result<Value, RuntimeError> {
         return Ok(Value::array(
             items
                 .map(|item| cast_to("byte", item))
+                .collect::<Result<_, _>>()?,
+        ));
+    }
+    if let Some(element) = type_name.strip_suffix("[]")
+        && matches!(
+            normalize_type(element).as_str(),
+            "int"
+                | "int32"
+                | "long"
+                | "int64"
+                | "double"
+                | "char"
+                | "bool"
+                | "boolean"
+                | "int16"
+                | "short"
+                | "uint16"
+                | "ushort"
+                | "uint32"
+                | "uint"
+                | "uint64"
+                | "ulong"
+                | "sbyte"
+        )
+    {
+        if value.is_null_like() {
+            return Ok(value);
+        }
+        let element = normalize_type(element);
+        // `[char[]]'abc'` is the string's characters.
+        let items = match value {
+            Value::String(text) if element == "char" => text.units().map(Value::Char).collect(),
+            value => flatten_value(value),
+        };
+        return Ok(Value::array(
+            items
+                .into_iter()
+                .map(|item| cast_to(&element, item))
                 .collect::<Result<_, _>>()?,
         ));
     }
@@ -12659,105 +12685,21 @@ fn string_method(text: &PsString, name: &str, arguments: &[Value]) -> Result<Val
         "tolowerinvariant" => globalization::case_method(text, "ToLowerInvariant", arguments),
         "normalize" => globalization::normalization(text, "Normalize", arguments),
         "isnormalized" => globalization::normalization(text, "IsNormalized", arguments),
-        "split" => {
-            let needle = needle_units(arguments.first())?;
-            let mut parts = Vec::new();
-            let mut start = 0;
-            if needle.is_empty() {
-                parts.push(PsString::from_units(units.clone()));
-            } else {
-                while let Some(at) = find_units(&units[start..], &needle) {
-                    parts.push(PsString::from_units(units[start..start + at].to_vec()));
-                    start += at + needle.len();
-                }
-                parts.push(PsString::from_units(units[start..].to_vec()));
-            }
-            Ok(Value::array(parts.into_iter().map(Value::String).collect()))
-        }
+        "split" => string_methods::split(&units, arguments),
         "startswith" => string_search::affix(text, arguments, true),
         "endswith" => string_search::affix(text, arguments, false),
-        "trim" | "trimstart" | "trimend" => {
-            let mut start = 0;
-            let mut end = units.len();
-            if !name.eq_ignore_ascii_case("trimend") {
-                while start < end {
-                    let ch = char::from_u32(u32::from(units[start]))
-                        .unwrap_or(char::REPLACEMENT_CHARACTER);
-                    if !ch.is_whitespace() {
-                        break;
-                    }
-                    start += 1;
-                }
-            }
-            if !name.eq_ignore_ascii_case("trimstart") {
-                while end > start {
-                    let ch = char::from_u32(u32::from(units[end - 1]))
-                        .unwrap_or(char::REPLACEMENT_CHARACTER);
-                    if !ch.is_whitespace() {
-                        break;
-                    }
-                    end -= 1;
-                }
-            }
-            Ok(Value::String(PsString::from_units(
-                units[start..end].to_vec(),
-            )))
+        method @ ("trim" | "trimstart" | "trimend") => {
+            string_methods::trim(&units, method, arguments)
         }
-        "padleft" | "padright" => {
-            let width = int_argument(arguments.first())?;
-            let fill = match arguments.get(1) {
-                Some(Value::Char(unit)) => *unit,
-                Some(Value::String(text)) => text.unit(0).unwrap_or(b' ' as u16),
-                None => b' ' as u16,
-                _ => {
-                    return Err(RuntimeError::NotImplemented {
-                        feature: "this PadLeft/PadRight fill",
-                    });
-                }
-            };
-            let width = usize::try_from(width).unwrap_or(0);
-            if units.len() >= width {
-                return Ok(Value::String(PsString::from_units(units)));
-            }
-            let padding = vec![fill; width - units.len()];
-            let mut result = Vec::with_capacity(width);
-            if name.eq_ignore_ascii_case("padleft") {
-                result.extend(padding);
-                result.extend(units);
-            } else {
-                result.extend(units);
-                result.extend(padding);
-            }
-            Ok(Value::String(PsString::from_units(result)))
+        method @ ("padleft" | "padright") => {
+            string_methods::pad(&units, method == "padleft", arguments)
         }
-        "insert" => {
-            let at = arguments.first().map_or(Ok(0), convert_int32)? as usize;
-            let insert = needle_units(arguments.get(1))?;
-            let at = at.min(units.len());
-            let mut result = Vec::with_capacity(units.len() + insert.len());
-            result.extend_from_slice(&units[..at]);
-            result.extend(insert);
-            result.extend_from_slice(&units[at..]);
-            Ok(Value::String(PsString::from_units(result)))
-        }
-        "remove" => {
-            let at = arguments.first().map_or(Ok(0), convert_int32)? as usize;
-            let count = match arguments.get(1) {
-                Some(value) => convert_int32(value)? as usize,
-                None => units.len().saturating_sub(at),
-            };
-            let at = at.min(units.len());
-            let end = (at + count).min(units.len());
-            let mut result = Vec::with_capacity(units.len() - (end - at));
-            result.extend_from_slice(&units[..at]);
-            result.extend_from_slice(&units[end..]);
-            Ok(Value::String(PsString::from_units(result)))
-        }
-        "replace" => {
-            let old = needle_units(arguments.first())?;
-            let new = needle_units(arguments.get(1))?;
-            Ok(Value::String(replace_units(&units, &old, &new)))
-        }
+        "insert" => string_methods::insert(&units, arguments),
+        "remove" => string_methods::remove(&units, arguments),
+        "replace" => string_methods::replace(&units, arguments),
+        "tochararray" if arguments.is_empty() => Ok(Value::array(
+            units.iter().copied().map(Value::Char).collect(),
+        )),
         _ => Err(RuntimeError::NotImplemented {
             feature: "this string method",
         }),
@@ -12786,7 +12728,7 @@ fn object_method(
             globalization::CULTURE_TYPE | globalization::FORM_TYPE | globalization::COMPARISON_TYPE
             | preferences::TYPE | preferences::ARGUMENT_TYPE | "System.Management.Automation.ErrorRecord" | "System.Management.Automation.ErrorCategoryInfo"
             | "System.Management.Automation.ErrorCategory" | "System.Management.Automation.ScopedItemOptions"
-            | "System.Guid" | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
+            | "System.Guid" | string_methods::SPLIT_OPTIONS | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
         ))));
         if text_type && let Some((_, text)) = entries.iter().find(|(key, _)| key == "__Text") {
             return Ok(text.clone());
@@ -12984,43 +12926,6 @@ fn int_argument(value: Option<&Value>) -> Result<i32, RuntimeError> {
         feature: "method argument missing",
     })?;
     convert_int32(value)
-}
-
-fn needle_units(value: Option<&Value>) -> Result<Vec<u16>, RuntimeError> {
-    match value {
-        Some(Value::Char(unit)) => Ok(vec![*unit]),
-        Some(Value::String(text)) => Ok(text.units().collect()),
-        _ => Err(RuntimeError::NotImplemented {
-            feature: "string method argument",
-        }),
-    }
-}
-
-fn find_units(haystack: &[u16], needle: &[u16]) -> Option<usize> {
-    if needle.is_empty() {
-        return Some(0);
-    }
-    haystack
-        .windows(needle.len())
-        .position(|window| window == needle)
-}
-
-fn replace_units(haystack: &[u16], needle: &[u16], replacement: &[u16]) -> PsString {
-    if needle.is_empty() {
-        return PsString::from_units(haystack.to_vec());
-    }
-    let mut result = Vec::new();
-    let mut at = 0;
-    while at < haystack.len() {
-        if haystack[at..].starts_with(needle) {
-            result.extend_from_slice(replacement);
-            at += needle.len();
-        } else {
-            result.push(haystack[at]);
-            at += 1;
-        }
-    }
-    PsString::from_units(result)
 }
 
 /// Member enumeration: `$array.Name` yields `Name` from every element.

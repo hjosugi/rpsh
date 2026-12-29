@@ -1,0 +1,38 @@
+rpsh-golden-v2
+exit=0
+string-separator [a][b-c]
+char-array [a][b][c]
+chars [a][b][c]
+string-array [a][b][c]
+count [a][b,c]
+count-zero 
+count-word ! MethodArgumentConversionInvalidCastArgument: Cannot convert argument "count", with value: ";", for "Split" to type "System.Int32": "Cannot convert value ";" to type "System.Int32". Error: "The input string ';' was not in a correct format.""
+count-negative ! ArgumentOutOfRangeException: Exception calling "Split" with "2" argument(s): "count ('-1') must be a non-negative value. (Parameter 'count')
+Actual value was -1."
+remove-empty [a][b]
+trim-entries [a][b]
+flags [a][b , c]
+white [a][b][c]
+split-type [String[]]
+trim [a][a][a]
+trim-ends [axx][xxa][a]
+trim-word ! MethodArgumentConversionInvalidCastArgument: Cannot convert argument "trimChars", with value: "xy", for "Trim" to type "System.Char": "Cannot convert value "xy" to type "System.Char". Error: "String must be exactly one character long.""
+replace-mode [bbb]
+replace-null [ac]
+replace-empty ! ArgumentException: Exception calling "Replace" with "2" argument(s): "The value cannot be an empty string. (Parameter 'oldValue')"
+insert-range ! ArgumentOutOfRangeException: Exception calling "Insert" with "2" argument(s): "startIndex ('5') must be less than or equal to '1'. (Parameter 'startIndex')
+Actual value was 5."
+remove-all [abc]
+remove-range ! ArgumentOutOfRangeException: Exception calling "Remove" with "1" argument(s): "startIndex cannot be larger than length of string. (Parameter 'startIndex')"
+remove-count ! ArgumentOutOfRangeException: Exception calling "Remove" with "2" argument(s): "count ('5') must be less than or equal to '2'. (Parameter 'count')
+Actual value was 5."
+pad-negative ! ArgumentOutOfRangeException: Exception calling "PadLeft" with "1" argument(s): "totalWidth ('-1') must be a non-negative value. (Parameter 'totalWidth')
+Actual value was -1."
+join ! ArgumentOutOfRangeException: Exception calling "Join" with "4" argument(s): "startIndex ('2') must be less than or equal to '-2'. (Parameter 'startIndex')
+Actual value was 2."
+join-null ! ArgumentNullException: Exception calling "Join" with "2" argument(s): "Value cannot be null. (Parameter 'values')"
+concat [ab][a1.5]
+typed-int [3]
+typed-char [3][H][i]
+typed-double [0.25]
+typed-bad ! InvalidCastFromStringToInteger: Cannot convert value "x" to type "System.Int32". Error: "The input string 'x' was not in a correct format."
