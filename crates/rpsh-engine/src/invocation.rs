@@ -191,6 +191,7 @@ impl Engine {
             local.set_strict_version(Some(module.unwrap_or(0)));
         }
         let caller = std::mem::replace(&mut self.variables, local);
+        let in_method = std::mem::replace(&mut self.in_method, false);
         let slots = std::mem::replace(&mut self.strict.local_slots, child);
         let in_string = std::mem::replace(&mut self.strict.in_string, false);
         let try_depth = std::mem::replace(&mut self.strict.try_depth, 0);
@@ -216,6 +217,7 @@ impl Engine {
         }
         self.trap = caller_trap;
         self.trap_depth -= trapped;
+        self.in_method = in_method;
         self.strict.local_slots = slots;
         self.strict.in_string = in_string;
         self.strict.try_depth = try_depth;
@@ -231,7 +233,7 @@ impl Engine {
                 self.last_failed = false;
             }
             Flow::Normal => self.last_failed = false,
-            Flow::Break(_) | Flow::Continue(_) => {}
+            // `break` and `continue` go on to the caller's loop.
             flow => return Ok(flow),
         }
         Ok(Flow::Normal)

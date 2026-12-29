@@ -359,6 +359,11 @@ impl Variables {
         self.visible_scope(key).is_some()
     }
 
+    /// Whether the current scope itself holds the variable.
+    pub(super) fn is_local(&self, key: &str) -> bool {
+        self.entries.binding(key).is_some()
+    }
+
     pub(super) fn get_scoped(&self, name: &str, key: &str) -> Option<Value> {
         match self.scope(name) {
             Some(i) => self

@@ -136,6 +136,25 @@ impl Parser<'_> {
         )
     }
 
+    /// A statement that ends with its own block, as in `if ($a) { } 'next'`,
+    /// needs no separator before the next one.
+    fn ends_statement(&self, statement: &Statement) -> bool {
+        self.at_statement_end()
+            || (matches!(
+                statement,
+                Statement::Function { .. }
+                    | Statement::Switch { .. }
+                    | Statement::If { .. }
+                    | Statement::While { .. }
+                    | Statement::For { .. }
+                    | Statement::Foreach { .. }
+                    | Statement::Try { .. }
+                    | Statement::Class { .. }
+                    | Statement::Enum { .. }
+                    | Statement::Trap { .. }
+            ) && self.tokens[self.pos.saturating_sub(1)].kind == TokenKind::RCurly)
+    }
+
     fn chain_operator(&self) -> Option<ChainOperator> {
         match self.peek().kind {
             TokenKind::AndAnd => Some(ChainOperator::AndAnd),
@@ -217,8 +236,9 @@ impl Parser<'_> {
             let leading_param =
                 statements.is_empty() && matches!(statement, Statement::Param { .. });
             unnamed |= !leading_param;
+            let ended = self.ends_statement(&statement);
             statements.push(statement);
-            if !self.at_statement_end() && !leading_param {
+            if !ended && !leading_param {
                 return self.refuse(SYNTAX_ERRORS);
             }
         }
@@ -532,8 +552,10 @@ impl Parser<'_> {
                 return self.refuse(SYNTAX_ERRORS);
             }
             self.nodes = 0;
-            statements.push(self.statement()?);
-            if !self.at_statement_end() {
+            let statement = self.statement()?;
+            let ended = self.ends_statement(&statement);
+            statements.push(statement);
+            if !ended {
                 return self.refuse(SYNTAX_ERRORS);
             }
         }
@@ -595,8 +617,10 @@ impl Parser<'_> {
                 return self.refuse(SYNTAX_ERRORS);
             }
             self.nodes = 0;
-            statements.push(self.statement()?);
-            if !self.at_statement_end() {
+            let statement = self.statement()?;
+            let ended = self.ends_statement(&statement);
+            statements.push(statement);
+            if !ended {
                 return self.refuse(SYNTAX_ERRORS);
             }
         }

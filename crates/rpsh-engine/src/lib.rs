@@ -144,6 +144,8 @@ pub struct Engine {
     trap: Option<Vec<Statement>>,
     /// How many callers wait for an error instead of letting the script go on.
     error_propagates: u32,
+    /// In a class method, `return` gives the value instead of writing it.
+    in_method: bool,
     /// How many enclosing blocks have a `trap` for it.
     trap_depth: u32,
     /// The `-ErrorAction` of the command that is running.
@@ -822,9 +824,11 @@ impl Engine {
         let saved_capture = self.capture.take();
         self.capture = Some(Vec::new());
         let slots = std::mem::replace(&mut self.strict.local_slots, true);
+        let in_method = std::mem::replace(&mut self.in_method, true);
         self.error_propagates += 1;
         let flow = self.exec_block(&definition.body, &mut capture_sink());
         self.error_propagates -= 1;
+        self.in_method = in_method;
         self.strict.local_slots = slots;
         let mut outputs = self.capture.take().unwrap_or_default();
         self.capture = saved_capture;
@@ -1231,7 +1235,7 @@ impl Engine {
                 let result = self.exec_block(body, out);
                 self.error_propagates -= 1;
                 self.strict.try_depth -= 1;
-                let result = match result {
+                let mut result = match result {
                     Err(EngineError::Script(error)) => {
                         match catches.iter().find(|clause| {
                             clause.types.is_empty()
@@ -1244,6 +1248,13 @@ impl Engine {
                     other => other,
                 };
                 if let Some(finally) = finally {
+                    // A returned value is written before `finally` runs.
+                    if !self.in_method
+                        && let Ok(Flow::Return(value)) = &mut result
+                        && let Some(value) = value.take()
+                    {
+                        self.write_value(value, out)?;
+                    }
                     let flow = self.exec_block(finally, out)?;
                     if !matches!(flow, Flow::Normal) {
                         return Ok(flow);
@@ -1614,6 +1625,9 @@ impl Engine {
             text.lines()
                 .map(|line| Value::String(line.into()))
                 .collect()
+        } else if matches!(value, Value::Null) {
+            // `$null` is one input; no output at all is none.
+            vec![value]
         } else {
             flatten_value(value)
         };

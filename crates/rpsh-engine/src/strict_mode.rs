@@ -763,6 +763,11 @@ impl Engine {
     /// The old value of `+=` and `??=`. PowerShell checks it only where the
     /// variable is looked up dynamically.
     pub(super) fn read_for_assignment(&self, name: &str) -> Result<Value, EngineError> {
+        // `+=` in a child scope starts from that scope's own variable, which
+        // is null until assigned, even under strict mode.
+        if !name.contains(':') && self.variables.nested && !self.variables.is_local(name) {
+            return Ok(Value::Null);
+        }
         if self.strict.local_slots {
             return Ok(
                 lookup(name, &self.variables, !self.last_failed, &self.functions)

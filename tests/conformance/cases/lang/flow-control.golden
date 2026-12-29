@@ -1,0 +1,34 @@
+rpsh-golden-v2
+exit=0
+1
+end
+1
+no
+2
+no
+3
+no
+end2
+1
+end3
+n
+end4
+j1
+j2
+ret
+k1
+out
+end5
+1
+fin
+a
+2
+fin2
+i1
+f3
+i2
+f3
+5 6
+after throw
+after in fn
+end

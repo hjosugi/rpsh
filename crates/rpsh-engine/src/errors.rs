@@ -558,7 +558,23 @@ impl Engine {
         &mut self,
         error: &mut ScriptException,
     ) -> Result<bool, EngineError> {
-        if self.trap_depth > 0 || error.explicit_throw || error.terminating {
+        if self.trap_depth > 0 {
+            return Ok(false);
+        }
+        // `SilentlyContinue` and `Ignore` go on even past `throw`, though not
+        // past `-ErrorAction Stop`.
+        if error.explicit_throw {
+            let silent = self
+                .variables
+                .get("ErrorActionPreference")
+                .is_some_and(|preference| {
+                    let preference = preference.to_string();
+                    preference.eq_ignore_ascii_case("SilentlyContinue")
+                        || preference.eq_ignore_ascii_case("Ignore")
+                });
+            return Ok(silent && self.error_propagates == 0 && !self.job_host);
+        }
+        if error.terminating {
             return Ok(false);
         }
         self.report_handled_error(error)

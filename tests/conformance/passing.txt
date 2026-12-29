@@ -159,6 +159,7 @@ lang/error-continue
 lang/error-history
 lang/error-stop
 lang/fixtures/invocation-file with spaces
+lang/flow-control
 lang/format-operator
 lang/function
 lang/function-basic
@@ -189,6 +190,7 @@ lang/parenthesized-argument
 lang/pipeline-basic
 lang/psobject
 lang/psvariable-objects
+lang/scope-compound
 lang/scopes
 lang/scriptblock
 lang/scriptblock-clean-errors
