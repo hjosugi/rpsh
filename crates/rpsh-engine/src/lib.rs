@@ -154,6 +154,8 @@ pub struct Engine {
     capture: Option<Vec<Value>>,
     /// The active `trap` block of the function being run.
     trap: Option<Vec<Statement>>,
+    /// How many pipelines are being run for their value.
+    collecting: u32,
     /// How many callers wait for an error instead of letting the script go on.
     error_propagates: u32,
     /// The `-ErrorVariable` lists of the cmdlets now running.
@@ -1761,8 +1763,10 @@ impl Engine {
     }
 
     fn pipeline_output(&mut self, commands: &[PipelineCommand]) -> Result<Vec<Value>, EngineError> {
-        self.collect_pipeline(commands, None)
-            .map(|(values, _)| values)
+        self.collecting += 1;
+        let result = self.collect_pipeline(commands, None);
+        self.collecting -= 1;
+        result.map(|(values, _)| values)
     }
 
     fn collect_pipeline(
@@ -1968,17 +1972,53 @@ impl Engine {
                         _ => None,
                     })
                 };
-                let begin = block_for("begin").transpose()?;
-                let process = block_for("process").transpose()?;
-                let end = block_for("end").transpose()?;
+                let mut begin = block_for("begin").transpose()?;
+                let mut process = block_for("process").transpose()?;
+                let mut end = block_for("end").transpose()?;
+                // `-InputObject` is one object, even when it is a collection.
+                let given = arguments.source.iter().find_map(|argument| match argument {
+                    CommandArgument::Parameter { name, value, .. }
+                        if name.eq_ignore_ascii_case("inputobject") =>
+                    {
+                        value.as_ref()
+                    }
+                    _ => None,
+                });
+                let given = match given {
+                    Some(expression) if pipeline.is_none() => {
+                        Some([self.eval_expression(expression)?])
+                    }
+                    _ => None,
+                };
+                let pipeline = given.as_ref().map_or(pipeline, |value| Some(&value[..]));
+                let input = given.as_ref().map_or(input, |value| &value[..]);
+                let blocks = arguments
+                    .source
+                    .iter()
+                    .filter_map(|argument| script_block_argument(std::slice::from_ref(argument)))
+                    .map(|script| invocation::single_clause(script, "ForEach-Object"))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let named_blocks = begin.is_some() || process.is_some() || end.is_some();
+                // Unnamed blocks are the process block; of two the first is
+                // the begin block, and of three the last is the end block.
+                match blocks[..] {
+                    [] => {}
+                    [only] if process.is_none() => process = Some(only),
+                    [first, second] if !named_blocks => {
+                        (begin, process) = (Some(first), Some(second));
+                    }
+                    [first, second, third] if !named_blocks => {
+                        (begin, process, end) = (Some(first), Some(second), Some(third));
+                    }
+                    _ => {
+                        return Err(RuntimeError::NotImplemented {
+                            feature: "this many ForEach-Object script blocks",
+                        }
+                        .into());
+                    }
+                }
                 if begin.is_some() || process.is_some() || end.is_some() {
                     return self.foreach_blocks(begin, process, end, pipeline).map(Some);
-                }
-                if let Some(script) = script_block_argument(arguments.source) {
-                    let script = invocation::single_clause(script, "ForEach-Object")?;
-                    return self
-                        .foreach_blocks(None, Some(script), None, pipeline)
-                        .map(Some);
                 }
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let mut positional = positional.into_iter();
@@ -2131,7 +2171,8 @@ impl Engine {
                         self.strict.local_slots = slots;
                         return Err(error);
                     }
-                    if captured.first().is_some_and(ops::is_true) {
+                    // Several results are an array, which is true.
+                    if captured.len() > 1 || captured.first().is_some_and(ops::is_true) {
                         outputs.push(item.clone());
                     }
                 }
@@ -3949,7 +3990,32 @@ impl Engine {
                 ))
             }
             "out-null" => Ok(Some(Vec::new())),
-            "out-host" | "out-default" => Ok(Some(input.to_vec())),
+            "out-host" | "out-default" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let values = match function_drive::option(&named, &["inputobject"]) {
+                    Some(value) if input.is_empty() => vec![value.clone()],
+                    _ => input.to_vec(),
+                };
+                if self.capture.is_none() && self.collecting == 0 {
+                    return Ok(Some(values));
+                }
+                // Inside an assignment or a function whose output is kept,
+                // the text still goes to the host and nothing is returned.
+                let objects = values.iter().any(|value| matches!(value, Value::Object(_)));
+                let text = if objects {
+                    format_host_stream(&values)
+                } else {
+                    values
+                        .iter()
+                        .flat_map(|value| flatten_value(value.clone()))
+                        .map(|value| format!("{value}\n"))
+                        .collect()
+                };
+                if !text.is_empty() {
+                    self.show_host(text)?;
+                }
+                Ok(Some(Vec::new()))
+            }
             "join-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
                 let input_object = named

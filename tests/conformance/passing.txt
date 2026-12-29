@@ -38,6 +38,7 @@ cmdlets/file-hash
 cmdlets/file-item-members
 cmdlets/file-items
 cmdlets/files
+cmdlets/foreach-blocks
 cmdlets/format-custom
 cmdlets/format-hex
 cmdlets/format-list-table

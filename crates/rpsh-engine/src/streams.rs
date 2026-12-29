@@ -381,7 +381,7 @@ impl Engine {
 
     /// Show text on the host. With a real console it appears at once;
     /// otherwise it waits for the next write to the caller's output.
-    fn show_host(&mut self, text: String) -> Result<(), EngineError> {
+    pub(super) fn show_host(&mut self, text: String) -> Result<(), EngineError> {
         if self.job_host {
             self.job_messages = true;
             return Ok(());

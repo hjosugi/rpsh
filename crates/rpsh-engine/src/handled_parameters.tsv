@@ -23,7 +23,7 @@ export-alias	Append,As,Description,Force,LiteralPath,Name,NoClobber,PassThru,Pat
 export-clixml	Depth,Encoding,Force,InputObject,LiteralPath,NoClobber,Path	
 export-csv	Append,Delimiter,Encoding,Force,IncludeTypeInformation,LiteralPath,NoHeader,Path,QuoteFields,UseQuotes	
 export-modulemember	Alias,Cmdlet,Function,Variable	
-foreach-object	ArgumentList,Begin,End,MemberName,Process	
+foreach-object	ArgumentList,Begin,End,InputObject,MemberName,Process	
 format-custom	Depth,InputObject,Property	
 format-hex	Count,Encoding,InputObject,LiteralPath,Offset,Path	
 format-list	Force,InputObject,Property	
@@ -78,9 +78,9 @@ new-object	ArgumentList,Property,TypeName
 new-temporarydirectory	Confirm,Prefix,WhatIf	
 new-timespan	Days,End,Hours,Milliseconds,Minutes,Seconds,Start	
 new-variable	Confirm,Force,Name,Option,PassThru,Value,WhatIf	
-out-default		
+out-default	InputObject	
 out-file	Append,Confirm,Encoding,FilePath,Force,InputObject,LiteralPath,NoClobber,NoNewline,WhatIf,Width	lp,nooverwrite,path,pspath
-out-host		
+out-host	InputObject	
 out-null	InputObject	
 out-string	InputObject,NoNewline,Stream,Width	
 pop-location		
