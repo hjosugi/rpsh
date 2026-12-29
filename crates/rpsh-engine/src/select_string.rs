@@ -4,7 +4,7 @@ use super::command_arguments::PreparedArguments;
 use super::function_drive::option;
 use super::{Engine, EngineError, flatten_value, hidden_type, ops};
 use rpsh_runtime::{RuntimeError, Value, regex::Regex};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(super) const TYPE_NAME: &str = "Microsoft.PowerShell.Commands.MatchInfo";
 const STREAM: &str = "InputStream";
@@ -66,15 +66,14 @@ pub(super) fn view(found: &Value) -> String {
     if path == STREAM {
         return lines(found, None);
     }
-    let relative = std::env::current_dir()
-        .ok()
-        .and_then(|here| {
-            Path::new(&path)
-                .strip_prefix(here)
-                .ok()
-                .map(|rest| rest.to_string_lossy().into_owned())
-        })
-        .unwrap_or(path);
+    let relative = {
+        let here = super::location::path();
+        if here.is_empty() || !path.starts_with(&here) {
+            path
+        } else {
+            path[here.len()..].trim_start_matches('/').to_owned()
+        }
+    };
     lines(found, Some(&relative))
 }
 

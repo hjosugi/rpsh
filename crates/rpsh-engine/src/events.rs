@@ -762,13 +762,15 @@ impl Engine {
         let (subscription, id) = (self.events.subscribed, self.events.job_count);
 
         let name = format!("__DynamicModule_{}", super::new_guid_v7());
-        let base = std::env::current_dir()
-            .map_err(|_| refuse("an event action without a current directory"))?;
-        let path = base.join(super::closure::dynamic_name());
+        let base = super::location::path();
+        if base.is_empty() {
+            return Err(refuse("an event action without a current directory"));
+        }
+        let path = std::path::Path::new(&base).join(super::closure::dynamic_name());
         let described = description(
             &name,
             &path.to_string_lossy(),
-            &base.to_string_lossy(),
+            &base,
             &Exports::default(),
             &Meta::default(),
         );

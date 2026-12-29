@@ -2,7 +2,9 @@
 
 use super::command_arguments::PreparedArguments;
 use super::function_drive::option;
-use super::{ArgumentBinding, Engine, EngineError, errors, expand_glob, flatten_value, ops};
+use super::{
+    ArgumentBinding, Engine, EngineError, errors, expand_glob, flatten_value, fs_paths, ops,
+};
 use rpsh_runtime::{RuntimeError, Value};
 use std::path::Path;
 
@@ -214,8 +216,10 @@ impl Engine {
             pipeline,
             "Resolve-Path with these paths",
         )?;
-        let here =
-            std::env::current_dir().map_err(|_| refused("Resolve-Path without a location"))?;
+        let here = super::location::path();
+        if here.is_empty() {
+            return Err(refused("Resolve-Path without a location"));
+        }
         let mut outputs = Vec::new();
         for path in paths {
             let mut found = if path.contains(['*', '?']) {
@@ -226,15 +230,20 @@ impl Engine {
             found.sort();
             for path in found {
                 // The path stays as written through links; only `.` and `..`
-                // are removed.
-                let Ok(resolved) = std::fs::canonicalize(&path) else {
+                // are removed. The canonical lookup only tells that it exists.
+                if std::fs::canonicalize(&path).is_err() {
                     self.report_missing_path("Resolve-Path", &path)?;
                     continue;
-                };
+                }
+                let resolved = fs_paths::full_path(&path);
+                let resolved = Path::new(&resolved);
                 outputs.push(if relative {
-                    text(&relative_to(&here, &resolved))
+                    text(&relative_to(Path::new(&here), resolved))
                 } else {
-                    Value::object(vec![("Path".to_owned(), text(&resolved.to_string_lossy()))])
+                    Value::object(vec![(
+                        "Path".to_owned(),
+                        text(resolved.to_string_lossy().as_ref()),
+                    )])
                 });
             }
         }

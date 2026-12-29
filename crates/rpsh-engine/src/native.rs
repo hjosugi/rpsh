@@ -340,7 +340,7 @@ fn spawn_failure(path: &Path, error: io::Error) -> EngineError {
         .file_name()
         .unwrap_or(path.as_os_str())
         .to_string_lossy();
-    let directory = std::env::current_dir().unwrap_or_default();
+    let directory = std::path::PathBuf::from(super::location::path());
     let reason = error.to_string();
     let reason = reason.split(" (os error ").next().unwrap_or(&reason);
     RuntimeError::Script {

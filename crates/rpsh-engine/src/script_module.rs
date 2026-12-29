@@ -569,10 +569,12 @@ impl Engine {
         };
         let name =
             name.unwrap_or_else(|| format!("__DynamicModule_{}", super::closure::dynamic_name()));
-        let base = std::env::current_dir()
-            .map_err(|_| refuse("New-Module without a current directory"))?;
-        let path = base.join(super::closure::dynamic_name());
-        let (path, base) = (path.to_string_lossy(), base.to_string_lossy());
+        let base = super::location::path();
+        if base.is_empty() {
+            return Err(refuse("New-Module without a current directory"));
+        }
+        let path = std::path::Path::new(&base).join(super::closure::dynamic_name());
+        let (path, base) = (path.to_string_lossy().into_owned(), base.clone());
         let meta = Meta::default();
         let empty = description(&name, &path, &base, &Exports::default(), &meta);
         let module = self.new_script_module(empty);

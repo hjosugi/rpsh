@@ -168,13 +168,13 @@ pub(super) fn provider_path(command: (&str, &str), input: &str) -> Result<String
         while let Some(stripped) = rest.strip_prefix("./") {
             rest = stripped;
         }
-        let Ok(current) = std::env::current_dir() else {
+        // Relative paths go from the location as PowerShell spells it, not
+        // from the process directory the kernel reports through links.
+        let current = super::location::path();
+        if current.is_empty() {
             return Err(refuse("a relative path without a current directory"));
-        };
-        let Some(current) = current.to_str() else {
-            return Err(refuse("a current directory that is not UTF-8"));
-        };
-        (current.to_owned(), rest.to_owned())
+        }
+        (current, rest.to_owned())
     };
     if rest.is_empty() {
         return Ok(normalize(&base));

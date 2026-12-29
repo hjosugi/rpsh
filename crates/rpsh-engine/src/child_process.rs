@@ -570,10 +570,13 @@ impl Engine {
                 }
                 path
             }
-            None => std::env::current_dir()
-                .ok()
-                .and_then(|path| path.to_str().map(ToOwned::to_owned))
-                .ok_or_else(|| refuse("a current directory that is not UTF-8"))?,
+            None => {
+                let path = super::location::path();
+                if path.is_empty() {
+                    return Err(refuse("a current directory that is not UTF-8"));
+                }
+                path
+            }
         };
         let full = |name: &str| -> Result<Option<String>, EngineError> {
             text(name)?
