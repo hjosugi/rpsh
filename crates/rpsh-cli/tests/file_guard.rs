@@ -38,6 +38,10 @@ const CALLS: &[&str] = &[
     "Clear-Content f.txt -WhatIf",
     "Clear-Content *.txt -Exclude f.txt",
     "'changed' | Out-File f.txt -Confirm",
+    "[pscustomobject]@{ a = 1 } | Export-Csv f.txt -WhatIf",
+    "[pscustomobject]@{ a = 1 } | Export-Csv f.txt -NoClobber",
+    "[pscustomobject]@{ a = 1 } | Export-Csv f.txt -Confirm",
+    "'changed' | Tee-Object f.txt -WhatIf",
 ];
 
 fn unchanged(root: &Path) -> bool {

@@ -4976,7 +4976,9 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "tee-object" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, file_guard::writer_binding)?;
+                self.check_file_command(&file_guard::TEE_OBJECT, &positional, &mut named)?;
                 let items: Vec<Value> = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
@@ -5173,7 +5175,9 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "export-csv" => {
-                let (positional, named) = self.evaluate_arguments(arguments)?;
+                let (positional, mut named) =
+                    self.evaluate_arguments_matching(arguments, file_guard::writer_binding)?;
+                self.check_file_command(&file_guard::EXPORT_CSV, &positional, &mut named)?;
                 let path = named
                     .iter()
                     .find(|(name, _)| {

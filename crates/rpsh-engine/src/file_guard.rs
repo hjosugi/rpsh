@@ -10,7 +10,9 @@ use std::{
 
 use rpsh_runtime::{RuntimeError, Value, ops};
 
-use super::{Engine, EngineError, expand_glob, flatten_value, fs_paths, function_drive};
+use super::{
+    ArgumentBinding, Engine, EngineError, expand_glob, flatten_value, fs_paths, function_drive,
+};
 
 pub(super) struct FileCommand {
     name: &'static str,
@@ -21,17 +23,23 @@ pub(super) struct FileCommand {
     named: &'static [&'static str],
     /// Parameters that take one value, never an array.
     single: &'static [&'static str],
+    /// Whether the arm expands `*` and `?` in its path.
+    globs: bool,
     refusal: &'static str,
 }
 
 macro_rules! file_command {
-    ($constant:ident, $name:literal, $class:literal, $positions:expr, $named:expr, $single:expr) => {
+    (
+        $constant:ident, $name:literal, $class:literal,
+        $positions:expr, $named:expr, $single:expr, $globs:literal
+    ) => {
         pub(super) const $constant: FileCommand = FileCommand {
             name: $name,
             class: concat!("Microsoft.PowerShell.Commands.", $class),
             positions: $positions,
             named: $named,
             single: $single,
+            globs: $globs,
             refusal: concat!("this use of ", $name),
         };
     };
@@ -43,7 +51,8 @@ file_command!(
     "RemoveItemCommand",
     &["Path"],
     &["LiteralPath", "Recurse", "Force"],
-    &[]
+    &[],
+    true
 );
 file_command!(
     RENAME_ITEM,
@@ -51,7 +60,8 @@ file_command!(
     "RenameItemCommand",
     &["Path", "NewName"],
     &["LiteralPath", "Force"],
-    &["Path", "LiteralPath", "NewName"]
+    &["Path", "LiteralPath", "NewName"],
+    false
 );
 file_command!(
     MOVE_ITEM,
@@ -59,7 +69,8 @@ file_command!(
     "MoveItemCommand",
     &["Path", "Destination"],
     &["LiteralPath", "Force"],
-    &["Destination"]
+    &["Destination"],
+    true
 );
 file_command!(
     COPY_ITEM,
@@ -67,7 +78,8 @@ file_command!(
     "CopyItemCommand",
     &["Path", "Destination"],
     &["LiteralPath", "Recurse", "Force"],
-    &["Destination"]
+    &["Destination"],
+    true
 );
 file_command!(
     NEW_ITEM,
@@ -82,7 +94,8 @@ file_command!(
         "Target",
         "Force"
     ],
-    &["Path", "LiteralPath", "Name"]
+    &["Path", "LiteralPath", "Name"],
+    false
 );
 file_command!(
     SET_CONTENT,
@@ -96,7 +109,8 @@ file_command!(
         "Force",
         "Encoding"
     ],
-    &[]
+    &[],
+    true
 );
 file_command!(
     ADD_CONTENT,
@@ -104,7 +118,8 @@ file_command!(
     "AddContentCommand",
     &["Path", "Value"],
     &["LiteralPath", "NoNewline", "Force", "Encoding"],
-    &[]
+    &[],
+    true
 );
 file_command!(
     CLEAR_CONTENT,
@@ -112,7 +127,8 @@ file_command!(
     "ClearContentCommand",
     &["Path"],
     &["LiteralPath", "Force"],
-    &[]
+    &[],
+    true
 );
 file_command!(
     SET_ITEM,
@@ -120,12 +136,73 @@ file_command!(
     "SetItemCommand",
     &["Path", "Value"],
     &["LiteralPath", "Force"],
-    &[]
+    &[],
+    false
 );
+
+file_command!(
+    EXPORT_CSV,
+    "Export-Csv",
+    "ExportCsvCommand",
+    &["Path"],
+    &[
+        "LiteralPath",
+        "Delimiter",
+        "NoHeader",
+        "IncludeTypeInformation",
+        "NoTypeInformation",
+        "UseQuotes",
+        "QuoteFields",
+        "Append",
+        "Force",
+        "Encoding"
+    ],
+    &["Path", "LiteralPath"],
+    false
+);
+file_command!(
+    TEE_OBJECT,
+    "Tee-Object",
+    "TeeObjectCommand",
+    &["FilePath"],
+    &[
+        "LiteralPath",
+        "Variable",
+        "InputObject",
+        "Append",
+        "Encoding"
+    ],
+    &["FilePath", "LiteralPath"],
+    false
+);
+
+/// Binding for the two writers whose arms treat every parameter as named.
+pub(super) fn writer_binding(name: &str) -> ArgumentBinding {
+    if known(
+        &[
+            "NoHeader",
+            "IncludeTypeInformation",
+            "NoTypeInformation",
+            "NoClobber",
+        ],
+        name,
+    ) {
+        ArgumentBinding::Switch
+    } else {
+        function_drive::binding(name)
+    }
+}
 
 /// Switches that change nothing when they are given as `$false`.
 const SWITCHES: &[&str] = &[
-    "WhatIf", "Confirm", "Verbose", "Debug", "Force", "Recurse", "PassThru",
+    "WhatIf",
+    "Confirm",
+    "Verbose",
+    "Debug",
+    "Force",
+    "Recurse",
+    "PassThru",
+    "NoClobber",
 ];
 
 fn refuse(feature: &'static str) -> EngineError {
@@ -259,7 +336,7 @@ impl Engine {
                 *name = "ItemType".to_owned();
             }
         }
-        let path_named = function_drive::option(named, &["Path", "LiteralPath"]);
+        let path_named = function_drive::option(named, &["Path", "FilePath", "LiteralPath"]);
         let paths: Vec<String> = path_named
             .or_else(|| positional.first())
             .map(|value| flatten_value(value.clone()))
@@ -292,6 +369,7 @@ impl Engine {
             if !read
                 || known(command.single, name) && value.sequence().is_some()
                 || name.eq_ignore_ascii_case("Encoding")
+                    && command.name != "Tee-Object"
                     && !known(&["utf8", "utf8NoBOM", "default"], &value.to_string())
             {
                 return Err(refuse(command.refusal));
@@ -299,7 +377,7 @@ impl Engine {
         }
         let open = command.positions.iter().copied().filter(|position| {
             function_drive::option(named, &[position]).is_none()
-                && !(*position == "Path" && path_named.is_some())
+                && !(matches!(*position, "Path" | "FilePath") && path_named.is_some())
         });
         let assigned: Vec<(&str, &Value)> = open.zip(positional).collect();
         if assigned.len() < positional.len()
@@ -312,6 +390,9 @@ impl Engine {
         let literal = function_drive::option(named, &["LiteralPath"]).is_some();
         for path in &paths {
             check_path(path, literal)?;
+            if !command.globs && path.contains(['*', '?']) && !provider_drive(path) {
+                return Err(refuse(command.refusal));
+            }
         }
         for name in ["Destination", "NewName", "Name"] {
             let value = function_drive::option(named, &[name]).or_else(|| {
