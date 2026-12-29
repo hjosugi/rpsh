@@ -159,11 +159,11 @@ fn run_source_with(
         }
     };
     // PowerShell.Exiting follows the script and any error it ended with.
-    if code != EXIT_NOT_IMPLEMENTED {
-        if let Err(error) = engine.finish(&mut out).and_then(|()| Ok(out.flush()?)) {
-            eprintln!("{NOT_IMPLEMENTED_MARKER}{error}");
-            return EXIT_NOT_IMPLEMENTED;
-        }
+    if code != EXIT_NOT_IMPLEMENTED
+        && let Err(error) = engine.finish(&mut out).and_then(|()| Ok(out.flush()?))
+    {
+        eprintln!("{NOT_IMPLEMENTED_MARKER}{error}");
+        return EXIT_NOT_IMPLEMENTED;
     }
     code
 }
