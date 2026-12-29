@@ -1,0 +1,21 @@
+rpsh-golden-v2
+exit=0
+== binding
+! AmbiguousParameterSet,Microsoft.PowerShell.Commands.SetPSDebugCommand | InvalidArgument: (:) [Set-PSDebug], ParameterBindingException | Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.
+! ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetPSDebugCommand | InvalidData: (:) [Set-PSDebug], ParameterBindingValidationException | Cannot validate argument on parameter 'Trace'. The 3 argument is greater than the maximum allowed range of 2. Supply an argument that is less than or equal to 2 and then try the command again.
+! ParameterArgumentValidationError,Microsoft.PowerShell.Commands.SetPSDebugCommand | InvalidData: (:) [Set-PSDebug], ParameterBindingValidationException | Cannot validate argument on parameter 'Trace'. The -1 argument is less than the minimum allowed range of 0. Supply an argument that is greater than or equal to 0 and then try the command again.
+! AmbiguousParameterSet,Microsoft.PowerShell.Commands.SetPSDebugCommand | InvalidArgument: (:) [Set-PSDebug], ParameterBindingException | Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.
+! AmbiguousParameterSet,Microsoft.PowerShell.Commands.SetPSDebugCommand | InvalidArgument: (:) [Set-PSDebug], ParameterBindingException | Parameter set cannot be resolved using the specified named parameters. One or more parameters issued cannot be used together or an insufficient number of parameters were provided.
+== strict
+True
+on VariableIsUndefined
+in-string=
+2
+child-off lax
+off lax
+from-function VariableIsUndefined
+strict-false lax
+cleared-strict-mode lax
+then-strict-mode-off lax
+with-trace-0 VariableIsUndefined
+trace-0-keeps-it VariableIsUndefined

@@ -2966,6 +2966,7 @@ impl Engine {
                 self.history_cmdlet(&lower, arguments, pipeline).map(Some)
             }
             "invoke-history" => self.invoke_history(arguments, pipeline).map(Some),
+            "set-psdebug" => self.set_ps_debug(arguments, input).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9358,6 +9359,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Add-History",
     "Clear-History",
     "Invoke-History",
+    "Set-PSDebug",
     "Get-Content",
     "Get-Culture",
     "Get-Item",

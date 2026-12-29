@@ -7,8 +7,8 @@ use rpsh_syntax::{CommandArgument, Expr, ExprKind, Statement};
 
 use super::cmdlet::{self, binding_error};
 use super::{
-    Engine, EngineError, PreparedArguments, ScriptException, convert_int32, environment, errors,
-    hidden_type, index_value, is_hidden, lookup, member, strip_scope,
+    CallArgument, Engine, EngineError, PreparedArguments, ScriptException, convert_int32,
+    environment, errors, hidden_type, history, index_value, is_hidden, lookup, member, strip_scope,
 };
 
 const IMPLEMENTATION: &str = "Microsoft.PowerShell.Commands.SetStrictModeCommand";
@@ -28,6 +28,21 @@ static SET_STRICT_MODE: Signature =
 
 /// Variables pwsh defines that rpsh does not. Reading one under strict mode
 /// must not claim it is unset.
+static SET_PS_DEBUG: Signature = Signature::new(
+    "Set-PSDebug",
+    "Microsoft.PowerShell.Core",
+    &[
+        Parameter::new("Trace", ParameterType::Int32).in_sets(&["on"]),
+        Parameter::new("Step", ParameterType::Switch).in_sets(&["on"]),
+        Parameter::new("Strict", ParameterType::Switch).in_sets(&["on"]),
+        Parameter::new("Off", ParameterType::Switch).in_sets(&["off"]),
+    ],
+)
+.implementation(
+    "Microsoft.PowerShell.Commands.SetPSDebugCommand",
+    "https://go.microsoft.com/fwlink/?LinkID=2096959",
+);
+
 const PREDEFINED: &[&str] = &[
     "^",
     "$",
@@ -622,6 +637,71 @@ impl Engine {
         };
         self.strict.used = true;
         self.variables.set_strict_version(version);
+        Ok(Vec::new())
+    }
+
+    /// Only the strict mode half: tracing and stepping are refused.
+    pub(super) fn set_ps_debug(
+        &mut self,
+        arguments: &PreparedArguments<'_>,
+        input: &[Value],
+    ) -> Result<Vec<Value>, EngineError> {
+        if !input.is_empty() {
+            return Err(refuse("Set-PSDebug with pipeline input"));
+        }
+        // Without one of these no parameter set is chosen, and upstream says
+        // so before it looks at anything else on the line.
+        let chooses_set = arguments.for_binding().any(|argument| {
+            matches!(&argument, CallArgument::Parameter { name, .. }
+                if ["trace", "step", "strict", "off"]
+                    .iter()
+                    .any(|known| known.starts_with(&name.to_ascii_lowercase())))
+        });
+        if !chooses_set {
+            return Err(binding_error(&SET_PS_DEBUG, "AmbiguousParameterSet", &[""]));
+        }
+        let call = cmdlet::bind(&SET_PS_DEBUG, arguments)?;
+        if call
+            .common
+            .iter()
+            .any(|(name, _)| !any_of(name, &["ErrorAction", "Verbose", "Debug"]))
+        {
+            return Err(refuse("this Set-PSDebug parameter"));
+        }
+        let trace = call
+            .bound
+            .get("Trace")
+            .map(|value| history::number(&SET_PS_DEBUG, "Trace", value, 0, 2))
+            .transpose()?;
+        let off = call.bound.get("Off");
+        let on = ["Trace", "Step", "Strict"]
+            .iter()
+            .any(|name| call.bound.get(name).is_some());
+        if off.is_some() == on {
+            return Err(binding_error(&SET_PS_DEBUG, "AmbiguousParameterSet", &[""]));
+        }
+        if trace.is_some_and(|level| level > 0)
+            || call
+                .bound
+                .get("Step")
+                .is_some_and(rpsh_runtime::ops::is_true)
+        {
+            return Err(refuse("script tracing and stepping"));
+        }
+        if self.active_module.is_some() {
+            return Err(refuse("Set-PSDebug in a module"));
+        }
+        let strict = if off.is_some_and(rpsh_runtime::ops::is_true) {
+            Some(None)
+        } else {
+            call.bound
+                .get("Strict")
+                .map(|value| rpsh_runtime::ops::is_true(value).then_some(1))
+        };
+        if let Some(version) = strict {
+            self.strict.used = true;
+            self.variables.set_global_strict_version(version);
+        }
         Ok(Vec::new())
     }
 

@@ -209,7 +209,7 @@ fn no_history_for_id(signature: &Signature, id: &str, number: i64) -> Value {
 }
 
 /// An integer argument, checked against the parameter's `ValidateRange`.
-fn number(
+pub(super) fn number(
     signature: &Signature,
     parameter: &str,
     value: &Value,

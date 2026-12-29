@@ -74,6 +74,7 @@ cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
 cmdlets/select-wait
+cmdlets/set-psdebug
 cmdlets/set-strictmode
 cmdlets/sort-options
 cmdlets/start-process

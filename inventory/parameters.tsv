@@ -400,10 +400,10 @@ Save-Help	Module	System.Management.Automation.PSModuleInfo[]	LiteralPath,Path	Na
 Save-Help	Scope	Microsoft.PowerShell.Commands.UpdateHelpScope	*		linux-x64	todo
 Save-Help	UICulture	System.Globalization.CultureInfo[]	*		linux-x64	todo
 Save-Help	UseDefaultCredentials	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Set-PSDebug	Off	System.Management.Automation.SwitchParameter	off		linux-x64	todo
+Set-PSDebug	Off	System.Management.Automation.SwitchParameter	off		linux-x64	partial
 Set-PSDebug	Step	System.Management.Automation.SwitchParameter	on		linux-x64	todo
-Set-PSDebug	Strict	System.Management.Automation.SwitchParameter	on		linux-x64	todo
-Set-PSDebug	Trace	System.Int32	on		linux-x64	todo
+Set-PSDebug	Strict	System.Management.Automation.SwitchParameter	on		linux-x64	partial
+Set-PSDebug	Trace	System.Int32	on		linux-x64	partial
 Set-StrictMode	Off	System.Management.Automation.SwitchParameter	Off		linux-x64	partial
 Set-StrictMode	Version	System.Version	Version	v	linux-x64	partial
 Start-Job	ArgumentList	System.Object[]	ComputerName,FilePathComputerName,LiteralFilePathComputerName	Args	linux-x64	todo

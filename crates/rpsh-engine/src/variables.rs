@@ -253,6 +253,10 @@ impl Variables {
         self.entries.strict = version;
     }
 
+    pub(super) fn set_global_strict_version(&mut self, version: Option<u8>) {
+        self.frame_mut(0).strict = version;
+    }
+
     pub(super) fn local_strict_version(&self) -> Option<u8> {
         self.entries.strict
     }
