@@ -10065,12 +10065,14 @@ fn lookup(
         );
     }
     match name {
-        "null" => return Some(Value::Null),
-        "true" => return Some(Value::Bool(true)),
-        "false" => return Some(Value::Bool(false)),
+        _ if name.eq_ignore_ascii_case("null") => return Some(Value::Null),
+        _ if name.eq_ignore_ascii_case("true") => return Some(Value::Bool(true)),
+        _ if name.eq_ignore_ascii_case("false") => return Some(Value::Bool(false)),
         "?" => return Some(Value::Bool(last_success)),
         "_" => return variables.get("_").or(Some(Value::Null)),
-        "PSItem" => return variables.get("_").or(Some(Value::Null)),
+        _ if name.eq_ignore_ascii_case("PSItem") => {
+            return variables.get("_").or(Some(Value::Null));
+        }
         _ => {}
     }
     if let Some(rest) = environment::drive_name(name) {
@@ -10148,6 +10150,28 @@ fn ps_version_table() -> Value {
 }
 
 fn automatic_variable(name: &str) -> Option<Value> {
+    // Variable names are case-insensitive; match on the upstream spelling.
+    const SPELLINGS: &[&str] = &[
+        "PSStyle",
+        "ErrorView",
+        "OutputEncoding",
+        "PSApplicationOutputEncoding",
+        "Host",
+        "WhatIfPreference",
+        "PSVersionTable",
+        "IsLinux",
+        "IsWindows",
+        "IsMacOS",
+        "IsCoreCLR",
+        "PSEdition",
+        "PID",
+        "HOME",
+    ];
+    let name = SPELLINGS
+        .iter()
+        .find(|spelling| name.eq_ignore_ascii_case(spelling))
+        .copied()
+        .unwrap_or(name);
     match name {
         key if key.eq_ignore_ascii_case("PSHOME") => Some(Value::String(
             environment::ps_home().to_string_lossy().as_ref().into(),
