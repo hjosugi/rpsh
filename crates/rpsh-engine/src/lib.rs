@@ -32,6 +32,7 @@ mod expression;
 mod fs_paths;
 mod format_hex;
 mod format_views;
+mod format_wide;
 mod function_drive;
 mod functions;
 mod get_command;
@@ -2921,6 +2922,7 @@ impl Engine {
                 .test_connection(arguments, input, pipeline.is_some())
                 .map(Some),
             "format-hex" => self.format_hex(arguments, pipeline).map(Some),
+            "format-wide" => self.format_wide(arguments, pipeline).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9253,6 +9255,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Rename-ItemProperty",
     "Convert-Path",
     "Format-Hex",
+    "Format-Wide",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",

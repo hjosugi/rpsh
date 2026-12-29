@@ -1,0 +1,156 @@
+rpsh-golden-v2
+exit=0
+--- default property
+[]
+[zk                   ]
+[]
+[]
+[nm                   ]
+[]
+[]
+[i                    ]
+[]
+[]
+[xn                   ]
+[]
+[]
+[1                    ]
+[]
+[]
+[                     b]
+[]
+[]
+[n1                   o2]
+[n3                   ]
+[]
+[]
+[zzz                  aaa]
+[]
+[]
+[cname                ]
+[]
+[]
+[a                    b]
+[]
+--- cells
+[]
+[{1, 2, 3}            ]
+[]
+[]
+[{1, a, $null, 4…}]
+[]
+[]
+[{}]
+[]
+[]
+[]
+[0.666666666666667]
+[True]
+[c]
+[]
+[]
+[@{a=1; b=2}          ]
+[]
+[]
+[a…                   c]
+[]
+--- columns
+[]
+[item1         item2         item3]
+[item4         item5         ]
+[]
+[]
+[item1]
+[item2]
+[item3]
+[item4]
+[item5]
+[]
+[]
+[i… i i i i         ]
+[]
+[]
+[item1                                    item2]
+[item3                                    item4]
+[item5                                    ]
+[]
+[]
+[item1                                   item2]
+[item3                                   item4]
+[item5                                   ]
+[]
+[]
+[item1  item2  item3  item4  item5  ]
+[]
+[]
+[item1  item2]
+[item3  item4]
+[item5  ]
+[]
+[]
+[abc                  defghijklmnop]
+[]
+[]
+[xxxxxxxxxxxxxxxxxxxxxxxxx1]
+[xxxxxxxxxxxxxxxxxxxxxxxxx2]
+[xxxxxxxxxxxxxxxxxxxxxxxxx3]
+[]
+[]
+[averyveryver… b             ]
+[]
+--- property
+[]
+[1                    ]
+[]
+[]
+[2                    ]
+[]
+[]
+[                     ]
+[]
+[]
+[100                  200]
+[300                  ]
+[]
+[]
+[3                    ]
+[]
+[]
+[abc                  ]
+[]
+--- out of band
+1
+2
+3
+alpha
+beta
+[s1]
+[]
+[n3                   ]
+[]
+[]
+[io                   ]
+[]
+[]
+--- host
+
+one                                     two
+three                                   
+
+
+item1                      item2                      item3
+item4                      item5                      
+
+
+item1                                   item2
+item3                                   item4
+item5                                   
+
+--- errors
+FormatCannotSpecifyAutosizeAndColumns,Microsoft.PowerShell.Commands.FormatWideCommand
+Cmdlet parameters AutoSize and Column are mutually exclusive.
+InvalidArgument: (:) [Format-Wide], InvalidDataException
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.FormatWideCommand
+Cannot validate argument on parameter 'Column'. The 0 argument is less than the minimum allowed range of 1. Supply an argument that is greater than or equal to 1 and then try the command again.
+DictionaryKeyUnknownType,Microsoft.PowerShell.Commands.FormatWideCommand
+Cannot convert System.Object[] to one of the following types {System.String, System.Management.Automation.ScriptBlock}.

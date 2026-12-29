@@ -151,3 +151,40 @@ pub fn row(columns: &[Column], width: usize, values: &[String], out: &mut String
         .collect();
     line(&row_cells, out);
 }
+
+/// The grid `Format-Wide` draws: `columns` equal columns, the first ones one
+/// cell wider when the width does not divide. Zero columns sizes them to the
+/// longest value. `None` if the columns do not fit.
+pub fn wide_grid(values: &[String], columns: usize, width: usize) -> Option<String> {
+    let columns = match columns {
+        0 => {
+            let longest = values.iter().map(|value| cells(value)).max()?;
+            ((width + 1) / (longest.max(1) + 1)).max(1)
+        }
+        given => given,
+    };
+    let room = width.checked_sub(columns - 1)?;
+    if room < columns {
+        return None;
+    }
+    let size = |index: usize| room / columns + usize::from(index < room % columns);
+    let mut out = String::new();
+    for row in values.chunks(columns) {
+        for index in 0..columns {
+            let value = row.get(index).map_or("", String::as_str);
+            let value = match value.split_once('\n') {
+                Some((first, _)) => truncate(&format!("{first}…"), size(index)),
+                None => truncate(value, size(index)),
+            };
+            if index > 0 {
+                out.push(' ');
+            }
+            out.push_str(&value);
+            if index + 1 < columns {
+                out.push_str(&" ".repeat(size(index).saturating_sub(cells(&value))));
+            }
+        }
+        out.push('\n');
+    }
+    Some(out)
+}
