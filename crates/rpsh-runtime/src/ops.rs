@@ -190,12 +190,74 @@ fn double_operands(left: &Value, right: &Value, operation: impl FnOnce(f64, f64)
     ))
 }
 
+fn is_null(value: &Value) -> bool {
+    matches!(value, Value::Null | Value::AutomationNull)
+}
+
+/// The text `number` could not be converted from, in PowerShell's words.
+fn not_a_number(text: &str) -> RuntimeError {
+    RuntimeError::Script {
+        id: "InvalidCastFromStringToInteger",
+        category: "InvalidArgument: (:) [], RuntimeException".to_owned(),
+        exception_type: "System.Management.Automation.RuntimeException",
+        message: format!(
+            "Cannot convert value \"{text}\" to type \"System.Int32\". Error: \"The input string '{text}' was not in a correct format.\""
+        ),
+    }
+}
+
+/// `*` has no meaning for a `Boolean` or `Char` on the left.
+fn undefined_multiplication(left: &Value, right: &Value) -> RuntimeError {
+    let name = |value: &Value| match value {
+        Value::Bool(_) => Some("System.Boolean"),
+        Value::Char(_) => Some("System.Char"),
+        Value::Int32(_) => Some("System.Int32"),
+        Value::Int64(_) => Some("System.Int64"),
+        Value::Double(_) => Some("System.Double"),
+        _ => None,
+    };
+    let (Some(left_name), Some(right_name)) = (name(left), name(right)) else {
+        return RuntimeError::NotImplemented {
+            feature: MIXED_OPERANDS,
+        };
+    };
+    let text = match left {
+        Value::Bool(true) => "True".to_owned(),
+        Value::Bool(false) => "False".to_owned(),
+        other => other.to_string(),
+    };
+    let short = left_name.trim_start_matches("System.");
+    RuntimeError::Script {
+        id: "NotADefinedOperationForType",
+        category: format!("InvalidOperation: ({text}:{short}) [], RuntimeException"),
+        exception_type: "System.Management.Automation.RuntimeException",
+        message: format!("The operation '[{left_name}] * [{right_name}]' is not defined."),
+    }
+}
+
+/// How many times `*` repeats a string or an array.
+fn repetitions(value: &Value) -> Result<usize, RuntimeError> {
+    let times = match numeric_of(value) {
+        Some(Value::Double(number)) => number.round_ties_even() as i128,
+        Some(number) => int_value(&number).unwrap_or_default(),
+        None => match value.base_value() {
+            Value::String(text) => return Err(not_a_number(&text.to_string_lossy())),
+            _ => return refuse(MIXED_OPERANDS),
+        },
+    };
+    usize::try_from(times).map_err(|_| RuntimeError::NotImplemented {
+        feature: "negative repetition",
+    })
+}
+
 /// A numeric operand, converting a string the way `LanguagePrimitives` does
 /// for arithmetic: `1 + '2'` is `3`.
 fn numeric_of(value: &Value) -> Option<Value> {
     let value = value.base_value();
     match value {
         Value::Null | Value::AutomationNull => Some(Value::Int32(0)),
+        Value::Bool(flag) => Some(Value::Int32(i32::from(*flag))),
+        Value::Char(unit) => Some(Value::Int32(i32::from(*unit))),
         Value::String(text) => parse_number_text(&text.to_string_lossy()),
         Value::Int32(_)
         | Value::Int64(_)
@@ -249,22 +311,30 @@ fn integer_literal(value: i128) -> Option<Value> {
 fn numeric_pair(left: &Value, right: &Value) -> Result<(Value, Value), RuntimeError> {
     match (numeric_of(left), numeric_of(right)) {
         (Some(left), Some(right)) => Ok((left, right)),
-        _ => refuse(MIXED_OPERANDS),
+        (None, _) => Err(unconvertible(left)),
+        (_, None) => Err(unconvertible(right)),
+    }
+}
+
+fn unconvertible(value: &Value) -> RuntimeError {
+    match value.base_value() {
+        Value::String(text) => not_a_number(&text.to_string_lossy()),
+        _ => RuntimeError::NotImplemented {
+            feature: MIXED_OPERANDS,
+        },
     }
 }
 
 /// Binary `+`. A `Char` is a string in addition upstream, and a string on the
 /// left concatenates: `'1' + 2` is `"12"`.
 pub fn add(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
-    if matches!(left, Value::Null | Value::AutomationNull)
-        && matches!(right, Value::Null | Value::AutomationNull)
-    {
-        return Ok(Value::Null);
-    }
-    if matches!(left, Value::Null | Value::AutomationNull)
-        && let Value::String(text) = right
-    {
-        return Ok(Value::String(text.clone()));
+    // `$null + x` is `x` itself, whatever it is.
+    if is_null(left) {
+        return Ok(if is_null(right) {
+            Value::Null
+        } else {
+            right.clone()
+        });
     }
     if let Some(items) = left.sequence() {
         let mut result = items.to_vec();
@@ -276,7 +346,7 @@ pub fn add(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
         }
         return Ok(Value::array(result));
     }
-    if matches!(left, Value::String(_) | Value::Char(_)) || matches!(right, Value::Char(_)) {
+    if matches!(left, Value::String(_) | Value::Char(_)) {
         return Ok(Value::String(
             left.base_value()
                 .to_ps_string()
@@ -309,22 +379,23 @@ pub fn subtract(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
 /// `'ab' * 3` is `"ababab"`.
 pub fn multiply(left: &Value, right: &Value) -> Result<Value, RuntimeError> {
     let (left, right) = (left.base_value(), right.base_value());
-    if let (Some(items), Value::Int32(times)) = (left.sequence(), right) {
-        let times = usize::try_from(*times).map_err(|_| RuntimeError::NotImplemented {
-            feature: "negative array repetition",
-        })?;
+    if is_null(left) {
+        return Ok(Value::Null);
+    }
+    if matches!(left, Value::Bool(_) | Value::Char(_)) {
+        return Err(undefined_multiplication(left, right));
+    }
+    if let Some(items) = left.sequence() {
+        let times = repetitions(right)?;
         let mut result = Vec::with_capacity(items.len() * times);
         for _ in 0..times {
             result.extend(items.iter().cloned());
         }
         return Ok(Value::array(result));
     }
-    if let (Value::String(text), Value::Int32(times)) = (left, right) {
-        let times = usize::try_from(*times).map_err(|_| RuntimeError::NotImplemented {
-            feature: "negative string repetition",
-        })?;
+    if let Value::String(text) = left {
         return Ok(Value::String(PsString::from(
-            text.to_string_lossy().repeat(times),
+            text.to_string_lossy().repeat(repetitions(right)?),
         )));
     }
     let (left, right) = numeric_pair(left, right)?;
@@ -497,6 +568,14 @@ fn compare_enum(
     })
 }
 
+fn is_negative(value: &Value) -> bool {
+    match value {
+        Value::Double(number) => *number < 0.0,
+        Value::Decimal(_) | Value::BigInteger(_) => value.to_string().starts_with('-'),
+        other => int_value(other).is_some_and(|number| number < 0),
+    }
+}
+
 fn compare_scalar(
     left: &Value,
     right: &Value,
@@ -537,6 +616,29 @@ fn compare_scalar(
             _ => refuse("ordering comparison on objects"),
         };
     }
+    // The right operand is converted to the left one's type: a number takes a
+    // boolean as 0 or 1, and a character and a number compare as numbers.
+    let numeric = |value: &Value| int_value(value).is_some() || matches!(value, Value::Double(_));
+    match (left, right) {
+        (Value::Bool(flag), other) if numeric(other) || matches!(other, Value::String(_)) => {
+            let other = Value::Int32(i32::from(is_true(other)));
+            let flag = Value::Int32(i32::from(*flag));
+            return compare_scalar(&flag, &other, op, case_sensitive);
+        }
+        (number, Value::Bool(flag)) if numeric(number) => {
+            let flag = Value::Int32(i32::from(*flag));
+            return compare_scalar(number, &flag, op, case_sensitive);
+        }
+        (Value::Char(unit), other) if numeric(other) => {
+            let unit = Value::Int32(i32::from(*unit));
+            return compare_scalar(&unit, other, op, case_sensitive);
+        }
+        (number, Value::Char(unit)) if numeric(number) => {
+            let unit = Value::Int32(i32::from(*unit));
+            return compare_scalar(number, &unit, op, case_sensitive);
+        }
+        _ => {}
+    }
     if let Value::Char(unit) = left {
         let left = Value::String(PsString::from_units(vec![*unit]));
         return compare_scalar(&left, right, op, case_sensitive);
@@ -547,8 +649,21 @@ fn compare_scalar(
     }
     let ordering = match (left, right) {
         (Value::Null | Value::AutomationNull, Value::Null | Value::AutomationNull) => 0,
-        (Value::Null | Value::AutomationNull, _) => -1,
-        (_, Value::Null | Value::AutomationNull) => 1,
+        // A negative number sorts before `$null`, everything else after it.
+        (Value::Null | Value::AutomationNull, other) => {
+            if is_negative(other) {
+                1
+            } else {
+                -1
+            }
+        }
+        (other, Value::Null | Value::AutomationNull) => {
+            if is_negative(other) {
+                -1
+            } else {
+                1
+            }
+        }
         (Value::Int32(a), Value::Int32(b)) => a.cmp(b) as i8,
         (Value::String(a), b) => {
             let b = b.to_ps_string();

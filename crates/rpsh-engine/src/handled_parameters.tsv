@@ -77,7 +77,7 @@ new-module	ArgumentList,AsCustomObject,Name,ReturnResult,ScriptBlock
 new-object	ArgumentList,Property,TypeName	
 new-temporarydirectory	Confirm,Prefix,WhatIf	
 new-timespan	Days,End,Hours,Milliseconds,Minutes,Seconds,Start	
-new-variable	Confirm,Force,Name,PassThru,Value,WhatIf	
+new-variable	Confirm,Force,Name,Option,PassThru,Value,WhatIf	
 out-default		
 out-file	Append,Confirm,Encoding,FilePath,Force,InputObject,LiteralPath,NoClobber,NoNewline,WhatIf,Width	lp,nooverwrite,path,pspath
 out-host		
@@ -105,7 +105,7 @@ set-item	Confirm,Force,LiteralPath,PassThru,Path,Value,WhatIf
 set-itemproperty	LiteralPath,Name,Path,Value	
 set-location	Confirm,LiteralPath,PassThru,Path,StackName,WhatIf	
 set-strictmode	Off,Version	
-set-variable	Confirm,Force,Name,PassThru,Value,WhatIf	
+set-variable	Confirm,Force,Name,Option,PassThru,Value,WhatIf	
 split-path	Extension,IsAbsolute,Leaf,LeafBase,LiteralPath,NoQualifier,Parent,Path,Qualifier,Resolve	
 start-job	ArgumentList,Name,ScriptBlock	
 start-process	ArgumentList,Environment,FilePath,NoNewWindow,PassThru,RedirectStandardError,RedirectStandardInput,RedirectStandardOutput,Verb,Wait,WindowStyle,WorkingDirectory	

@@ -1,0 +1,96 @@
+rpsh-golden-v2
+exit=0
+null
+String:
+null
+null
+RuntimeException | Attempted to divide by zero.
+null
+Int32:-3
+null
+Int32:0
+String:3
+String:abab
+InvalidCastFromStringToInteger | Cannot convert value "x" to type "System.Int32". Error: "The input string 'x' was not in a correct format."
+String:ababab
+String:
+Double:1.5
+Double:2.5
+arr[2]:1,1
+NotADefinedOperationForType | The operation '[System.Boolean] * [System.Int32]' is not defined.
+Int32:0
+Int32:1
+Int32:0
+Int32:2
+NotADefinedOperationForType | The operation '[System.Char] * [System.Int32]' is not defined.
+Int32:96
+Int32:-96
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:False
+Boolean:False
+Boolean:True
+Boolean:False
+Boolean:True
+Boolean:False
+Boolean:False
+Boolean:True
+Boolean:True
+Boolean:True
+null
+arr[2]:0,1
+Int32:194
+Int32:98
+String:a1
+Int32:2
+NotADefinedOperationForType | The operation '[System.Boolean] * [System.Boolean]' is not defined.
+Double:48.5
+Int32:1
+Double:3.5
+String:
+String:2
+String:2
+Int32:2
+Boolean:True
+InvalidCastFromStringToInteger | Cannot convert value "a" to type "System.Int32". Error: "The input string 'a' was not in a correct format."
+InvalidCastFromStringToInteger | Cannot convert value "a" to type "System.Int32". Error: "The input string 'a' was not in a correct format."
+InvalidCastFromStringToInteger | Cannot convert value "x" to type "System.Int32". Error: "The input string 'x' was not in a correct format."
+NotADefinedOperationForType | The operation '[System.Boolean] * [System.Int32]' is not defined.
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:False
+Boolean:False
+null
+null
+Int32:0
+Int32:-3
+Int32:3
+Int32:0
+String:2,3
+null
+Int32:0
+null
+String:1,2
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:False
+Boolean:False
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:True
+Boolean:False
+Boolean:True
+Boolean:True
+Boolean:False
+Boolean:True
+Boolean:False
+Int32:1
+Int32:0

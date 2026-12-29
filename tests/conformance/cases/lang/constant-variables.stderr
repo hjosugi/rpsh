@@ -1,0 +1,6 @@
+Set-Variable: <case>/constant-variables.ps1:13
+Line |
+  13 |  Set-Variable c 3; "after c=$c"
+     |  ~~~~~~~~~~~~~~~~
+     | Cannot overwrite variable c because it is read-only or constant.
+

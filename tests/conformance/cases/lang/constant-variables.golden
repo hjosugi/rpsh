@@ -1,0 +1,28 @@
+rpsh-golden-v2
+exit=0
+VariableNotWritable | WriteError: (PID:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable PID because it is read-only or constant.
+VariableNotWritable | WriteError: (HOME:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable HOME because it is read-only or constant.
+VariableNotWritable | WriteError: (PID:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable PID because it is read-only or constant.
+VariableNotWritable | WriteError: (true:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable true because it is read-only or constant.
+VariableNotWritable | WriteError: (false:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable false because it is read-only or constant.
+VariableNotWritable | WriteError: (c:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable c because it is read-only or constant.
+VariableNotWritable | WriteError: (r:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable r because it is read-only or constant.
+after c=1
+VariableNotWritable,Microsoft.PowerShell.Commands.SetVariableCommand | WriteError: (r:String) [Set-Variable], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable r because it is read-only or constant.
+r=4
+VariableNotWritable | WriteError: (r:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable r because it is read-only or constant.
+VariableNotRemovable,Microsoft.PowerShell.Commands.RemoveVariableCommand | WriteError: (r:String) [Remove-Variable], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot remove variable r because it is constant or read-only. If the variable is read-only, try the operation again specifying the Force option.
+VariableNotRemovable,Microsoft.PowerShell.Commands.RemoveVariableCommand | WriteError: (c:String) [Remove-Variable], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot remove variable c because it is constant or read-only. If the variable is read-only, try the operation again specifying the Force option.
+VariableNotWritable,Microsoft.PowerShell.Commands.ClearVariableCommand | WriteError: (c:String) [Clear-Variable], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable c because it is read-only or constant.
+r=[]
+Constant
+VariableAlreadyExists,Microsoft.PowerShell.Commands.NewVariableCommand | ResourceExists: (x:String) [New-Variable], SessionStateException | SessionStateException | A variable with name 'x' already exists.
+x=1
+x=3
+local
+VariableNotWritable | WriteError: (c:String) [], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable c because it is read-only or constant.
+c=1
+VariableNotWritable,Microsoft.PowerShell.Commands.SetVariableCommand | WriteError: (c:String) [Set-Variable], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Cannot overwrite variable c because it is read-only or constant.
+VariableCannotBeMadeConstant,Microsoft.PowerShell.Commands.SetVariableCommand | WriteError: (x:String) [Set-Variable], SessionStateUnauthorizedAccessException | SessionStateUnauthorizedAccessException | Existing variable x cannot be made constant. Variables can be made constant only at creation time.
+ReadOnly
+2

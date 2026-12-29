@@ -408,6 +408,14 @@ impl ScriptException {
         {
             return name.to_string();
         }
+        // ConciseView names the category, unless it is `NotSpecified`, whose
+        // value of zero counts as none.
+        if let Ok(category) = member(&self.record, "CategoryInfo")
+            && let Ok(kind) = member(&category, "Category")
+            && kind.to_string() != "NotSpecified"
+        {
+            return kind.to_string();
+        }
         ty.rsplit('.').next().unwrap_or("Exception").into()
     }
 

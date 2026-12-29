@@ -73,6 +73,7 @@ mod secure_string;
 mod test_connection;
 use process_control::Control;
 mod progress;
+mod protected_variables;
 mod proxy_command;
 mod ps_variable;
 mod read_host;
@@ -1429,6 +1430,9 @@ impl Engine {
             }
             self.variables.insert("Error".into(), value);
             return Ok(());
+        }
+        if let Some(protection) = self.protection(name) {
+            return Err(protected_variables::not_writable(&protection.name).into());
         }
         let (key, value) = if let Some(canonical) = preferences::variable_name(key) {
             (canonical, preferences::assignment(canonical, &value)?)
@@ -4970,6 +4974,13 @@ impl Engine {
                     let value = lookup(name, &self.variables, !self.last_failed, &self.functions)?;
                     Some(if value_only {
                         value
+                    } else if let Some((_, constant)) = self.variables.protection(name, key) {
+                        let (label, bits) = if constant {
+                            ("Constant", 2)
+                        } else {
+                            ("ReadOnly", 1)
+                        };
+                        ps_variable::with_options(key, value, label, bits)
                     } else if let Some(canonical) = preferences::variable_name(key) {
                         preferences::variable_info(canonical, value)
                     } else {
@@ -5029,6 +5040,16 @@ impl Engine {
                     if !self.variable_should_process(verb, &name, Some(&value), &named)? {
                         continue;
                     }
+                    let option = protected_variables::requested(&named)?;
+                    if !self.allow_variable_change(verb, &name, &named)?
+                        || option == Some(true) && !self.allow_constant(verb, &name)?
+                    {
+                        continue;
+                    }
+                    // `-Force` writes a read-only variable, which stays so.
+                    let key = strip_scope(&name).to_owned();
+                    let kept = self.variables.protection(&name, &key).map(|(_, c)| c);
+                    self.variables.protect(&name, &key, None);
                     let named_object = self.variables.cmdlet_object(&name, strip_scope(&name));
                     let assignment = if let Some(object) = &named_object {
                         ps_variable::set_value(object, value.clone()).map_err(EngineError::from)
@@ -5056,6 +5077,11 @@ impl Engine {
                         }
                         other => other,
                     })?;
+                    let options_given = named
+                        .iter()
+                        .any(|(name, _)| name.eq_ignore_ascii_case("Option"));
+                    let protect = if options_given { option } else { kept };
+                    self.variables.protect(&name, &key, protect);
                     if pass_thru {
                         let key = strip_scope(&name);
                         let key = encoding::variable_name(key).unwrap_or(key);
@@ -5089,11 +5115,15 @@ impl Engine {
                             .collect();
                         keys.sort_by_key(|key| key.to_ascii_lowercase());
                         for key in keys {
-                            if self.variable_should_process("Clear", &key, None, &named)? {
+                            if self.variable_should_process("Clear", &key, None, &named)?
+                                && self.allow_variable_change("Clear", &key, &named)?
+                            {
                                 self.variables.insert(key, Value::Null);
                             }
                         }
-                    } else if self.variable_should_process("Clear", &name, None, &named)? {
+                    } else if self.variable_should_process("Clear", &name, None, &named)?
+                        && self.allow_variable_change("Clear", &name, &named)?
+                    {
                         self.variables
                             .insert(strip_scope(&name).to_owned(), Value::Null);
                     }
@@ -5115,11 +5145,15 @@ impl Engine {
                             .collect();
                         keys.sort_by_key(|key| key.to_ascii_lowercase());
                         for key in keys {
-                            if self.variable_should_process("Remove", &key, None, &named)? {
+                            if self.variable_should_process("Remove", &key, None, &named)?
+                                && self.allow_variable_change("Remove", &key, &named)?
+                            {
                                 self.variables.remove(&key);
                             }
                         }
-                    } else if self.variable_should_process("Remove", &name, None, &named)? {
+                    } else if self.variable_should_process("Remove", &name, None, &named)?
+                        && self.allow_variable_change("Remove", &name, &named)?
+                    {
                         let key = strip_scope(&name);
                         self.variables.remove_scoped(&name, key);
                     }
@@ -7883,17 +7917,20 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         };
     }
     if let Some(items) = target.sequence() {
-        let at =
-            |index: &Value| -> Result<Value, RuntimeError> {
-                let index = convert_int32(index)?;
-                Ok(array_list::position(index, items.len())
-                    .map_or(Value::Null, |at| items[at].clone()))
-            };
+        let at = |index: &Value| -> Result<Option<Value>, RuntimeError> {
+            let index = convert_int32(index)?;
+            Ok(array_list::position(index, items.len()).map(|at| items[at].clone()))
+        };
         return match index.sequence() {
-            Some(indices) => Ok(Value::array(
-                indices.iter().map(at).collect::<Result<_, _>>()?,
-            )),
-            None => at(index),
+            // A slice leaves out the indexes past either end.
+            Some(indices) => {
+                let mut found = Vec::new();
+                for index in indices.iter() {
+                    found.extend(at(index)?);
+                }
+                Ok(Value::array(found))
+            }
+            None => Ok(at(index)?.unwrap_or(Value::Null)),
         };
     }
     match (target, index) {

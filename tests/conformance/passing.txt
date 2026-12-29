@@ -155,6 +155,7 @@ lang/class
 lang/comparison-basic
 lang/comparison-filter
 lang/comparison-insensitive
+lang/constant-variables
 lang/division
 lang/dotnet-random
 lang/double-format
@@ -192,6 +193,7 @@ lang/numeric-literals
 lang/numeric-promotion
 lang/object-list
 lang/object-references
+lang/operator-nulls
 lang/operators
 lang/parameter-binding
 lang/parenthesized-argument

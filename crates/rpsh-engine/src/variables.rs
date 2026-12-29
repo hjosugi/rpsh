@@ -71,6 +71,9 @@ struct Scope {
     strict: Option<u8>,
     /// The type each `[type]$name` variable keeps, by lowercase name.
     types: HashMap<String, String>,
+    /// The read-only and constant variables, by lowercase name: the declared
+    /// name and whether it is a constant.
+    protected: HashMap<String, (String, bool)>,
 }
 
 #[derive(Clone, Debug)]
@@ -140,6 +143,9 @@ impl Scope {
     fn discard(&mut self, key: &str) -> Option<Value> {
         if !self.types.is_empty() {
             self.types.remove(&key.to_ascii_lowercase());
+        }
+        if !self.protected.is_empty() {
+            self.protected.remove(&key.to_ascii_lowercase());
         }
         let key = self.stored_key(key)?.clone();
         self.remove(&key).map(|s| s.value())
@@ -445,6 +451,26 @@ impl Variables {
             return None;
         }
         frame.put(key, value)
+    }
+
+    /// What keeps the variable a write to `name` would reach from changing.
+    pub(super) fn protection(&self, name: &str, key: &str) -> Option<(String, bool)> {
+        let i = self.scope(name).unwrap_or(self.parents.len());
+        let protected = &self.frame(i).protected;
+        if protected.is_empty() {
+            return None;
+        }
+        protected.get(&key.to_ascii_lowercase()).cloned()
+    }
+
+    /// Makes a variable read-only or constant, or frees it.
+    pub(super) fn protect(&mut self, name: &str, key: &str, constant: Option<bool>) {
+        let i = self.scope(name).unwrap_or(self.parents.len());
+        let protected = &mut self.frame_mut(i).protected;
+        match constant {
+            Some(constant) => protected.insert(key.to_ascii_lowercase(), (key.into(), constant)),
+            None => protected.remove(&key.to_ascii_lowercase()),
+        };
     }
 
     /// The type the variable an assignment to `name` writes must keep.
