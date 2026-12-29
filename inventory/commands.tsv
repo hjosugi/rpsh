@@ -195,7 +195,7 @@ Microsoft.PowerShell.Utility	Import-Alias	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Import-Clixml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Import-Csv	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Import-LocalizedData	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Import-PowerShellDataFile	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Import-PowerShellDataFile	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Import-PSSession	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Invoke-Expression	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Invoke-RestMethod	Cmdlet	linux-x64	todo

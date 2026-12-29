@@ -1,0 +1,14 @@
+rpsh-golden-v2
+exit=0
+System.Collections.Hashtable
+x
+3
+True
+True
+-5
+1.5
+CouldNotParseAsPowerShellDataFileNoHashtableRoot,Microsoft.PowerShell.Commands.ImportPowerShellDataFileCommand
+System.InvalidOperationException,Microsoft.PowerShell.Commands.ImportPowerShellDataFileCommand
+Cannot generate a PowerShell object for a ScriptBlock evaluating dynamic expressions. Dynamic expression: @{ A = $env:HOME }.
+PathNotFound,Microsoft.PowerShell.Commands.ImportPowerShellDataFileCommand
+ReadWriteMultipleFilesNotSupported,Microsoft.PowerShell.Commands.ImportPowerShellDataFileCommand

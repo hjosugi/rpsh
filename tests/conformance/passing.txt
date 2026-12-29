@@ -38,6 +38,7 @@ cmdlets/group-object-options
 cmdlets/help-topics
 cmdlets/help-topics-fr
 cmdlets/hidden
+cmdlets/import-powershelldatafile
 cmdlets/item-props
 cmdlets/json
 cmdlets/json-pretty
@@ -80,6 +81,7 @@ contract/version-table
 expr/char-static
 expr/convert-static
 expr/datetime-cast
+expr/hashtable-lines
 expr/int-arithmetic
 expr/math-static
 expr/path-static

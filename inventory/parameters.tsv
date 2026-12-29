@@ -1387,8 +1387,8 @@ Import-LocalizedData	BindingVariable	System.String	*	Variable	linux-x64	todo
 Import-LocalizedData	FileName	System.String	*		linux-x64	todo
 Import-LocalizedData	SupportedCommand	System.String[]	*		linux-x64	todo
 Import-LocalizedData	UICulture	System.String	*		linux-x64	todo
-Import-PowerShellDataFile	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	todo
-Import-PowerShellDataFile	Path	System.String[]	ByPath		linux-x64	todo
+Import-PowerShellDataFile	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	partial
+Import-PowerShellDataFile	Path	System.String[]	ByPath		linux-x64	partial
 Import-PowerShellDataFile	SkipLimitCheck	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Import-PSSession	AllowClobber	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Import-PSSession	ArgumentList	System.Object[]	*	Args	linux-x64	todo

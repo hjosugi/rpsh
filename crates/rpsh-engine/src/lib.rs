@@ -18,6 +18,7 @@ mod closure;
 mod cmdlet;
 mod command_arguments;
 mod content;
+mod data_file;
 mod encoding;
 mod enum_table;
 mod environment;
@@ -2857,6 +2858,7 @@ impl Engine {
                 Ok(Some(outputs))
             }
             "get-itempropertyvalue" => self.get_item_property_value(arguments).map(Some),
+            "import-powershelldatafile" => self.import_powershell_data_file(arguments).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9124,6 +9126,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Variable",
     "Get-Verb",
     "Import-Alias",
+    "Import-PowerShellDataFile",
     "Import-Module",
     "Invoke-Expression",
     "Join-Path",
