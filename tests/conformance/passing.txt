@@ -154,7 +154,9 @@ lang/double-format
 lang/dsc-boundary
 lang/element-assignment
 lang/enum
+lang/error-continue
 lang/error-history
+lang/error-stop
 lang/fixtures/invocation-file with spaces
 lang/format-operator
 lang/function

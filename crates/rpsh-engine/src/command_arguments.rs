@@ -28,6 +28,24 @@ pub(super) struct PreparedArguments<'a> {
 }
 
 impl PreparedArguments<'_> {
+    /// The value given to `-ErrorAction`, if any.
+    pub(super) fn error_action(&self) -> Option<String> {
+        self.expanded
+            .iter()
+            .find_map(|(_, argument)| match argument {
+                CallArgument::Parameter {
+                    name,
+                    value: Some(value),
+                    ..
+                } if name.eq_ignore_ascii_case("ErrorAction")
+                    || name.eq_ignore_ascii_case("ea") =>
+                {
+                    Some(value.to_string())
+                }
+                _ => None,
+            })
+    }
+
     pub(super) fn for_binding(&self) -> impl Iterator<Item = CallArgument> + '_ {
         self.expanded.iter().filter_map(|(source, value)| {
             let end =

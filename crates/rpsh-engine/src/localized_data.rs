@@ -253,7 +253,7 @@ impl Engine {
         for statement in statements {
             check_data(statement)?;
         }
-        let mut outputs = self.collect_statements(statements)?;
+        let mut outputs = self.collect_statements(statements, false)?;
         let data = match outputs.len() {
             0 => Value::Null,
             1 => outputs.pop().unwrap_or(Value::Null),

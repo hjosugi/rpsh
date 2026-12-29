@@ -313,7 +313,9 @@ impl Engine {
                 self.bind_parameters(params, &positional[supplied.len()..], &supplied)?;
             }
             let slots = std::mem::replace(&mut self.strict.local_slots, true);
+            self.error_propagates += 1;
             let flow = self.exec_block(body, &mut capture_sink());
+            self.error_propagates -= 1;
             self.strict.local_slots = slots;
             match flow? {
                 Flow::Normal | Flow::Return(None) => Ok(()),

@@ -852,7 +852,9 @@ impl Engine {
             .push(entry.command_line.to_string_lossy() + "\n");
         self.history.invoking.push(entry.id);
         let saved = self.capture.replace(Vec::new());
+        self.error_propagates += 1;
         let flow = self.exec_block(&script.statements, &mut super::capture_sink());
+        self.error_propagates -= 1;
         let outputs = std::mem::replace(&mut self.capture, saved).unwrap_or_default();
         self.history.invoking.pop();
         match flow {

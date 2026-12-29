@@ -1,0 +1,6 @@
+ParentContainsErrorRecordException: <case>/error-stop.ps1:9
+Line |
+   9 |  function s2 { $ErrorActionPreference = 'Stop'; 1/0; "in" }
+     |                                                 ~~~
+     | Attempted to divide by zero.
+

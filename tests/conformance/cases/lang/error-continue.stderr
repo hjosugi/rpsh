@@ -1,0 +1,13 @@
+Get-Item: <case>/error-continue.ps1:19
+Line |
+  19 |  (Get-Item ./nothing-here); "after"
+     |   ~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path
+     | '<case>/nothing-here' because it does not exist.
+
+Exception: <case>/error-continue.ps1:23
+Line |
+  23 |    throw "oops"
+     |    ~~~~~~~~~~~~
+     | oops
+

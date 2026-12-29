@@ -142,6 +142,12 @@ pub struct Engine {
     capture: Option<Vec<Value>>,
     /// The active `trap` block of the function being run.
     trap: Option<Vec<Statement>>,
+    /// How many callers wait for an error instead of letting the script go on.
+    error_propagates: u32,
+    /// How many enclosing blocks have a `trap` for it.
+    trap_depth: u32,
+    /// The `-ErrorAction` of the command that is running.
+    command_error_action: Option<String>,
     /// The active catch or trap for a bare rethrow.
     current_exception: Option<ScriptException>,
     /// Objects written to the host, formatted as one table at the end.
@@ -711,7 +717,9 @@ impl Engine {
                 local.insert("this".to_owned(), object.clone());
                 self.variables = local;
                 let slots = std::mem::replace(&mut self.strict.local_slots, true);
+                self.error_propagates += 1;
                 let flow = self.exec_block(&constructor.body, &mut capture_sink());
+                self.error_propagates -= 1;
                 self.strict.local_slots = slots;
                 if let Value::Object(entries) = self.variables.get("this").unwrap_or(Value::Null) {
                     object = Value::Object(entries);
@@ -738,7 +746,9 @@ impl Engine {
             local.insert("this".to_owned(), object.clone());
             self.variables = local;
             let slots = std::mem::replace(&mut self.strict.local_slots, true);
+            self.error_propagates += 1;
             let flow = self.exec_block(&constructor.body, &mut capture_sink());
+            self.error_propagates -= 1;
             self.strict.local_slots = slots;
             if let Value::Object(entries) = self.variables.get("this").unwrap_or(Value::Null) {
                 object = Value::Object(entries);
@@ -785,7 +795,9 @@ impl Engine {
         let saved_capture = self.capture.take();
         self.capture = Some(Vec::new());
         let slots = std::mem::replace(&mut self.strict.local_slots, true);
+        self.error_propagates += 1;
         let flow = self.exec_block(&definition.body, &mut capture_sink());
+        self.error_propagates -= 1;
         self.strict.local_slots = slots;
         let mut outputs = self.capture.take().unwrap_or_default();
         self.capture = saved_capture;
@@ -811,6 +823,47 @@ impl Engine {
         statements: &[Statement],
         out: &mut dyn Write,
     ) -> Result<Flow, EngineError> {
+        self.exec_statements(statements, out, true)
+    }
+
+    /// `continues` is false for the pipeline of a `( )`, whose error ends the
+    /// statement around it.
+    fn exec_statements(
+        &mut self,
+        statements: &[Statement],
+        out: &mut dyn Write,
+        continues: bool,
+    ) -> Result<Flow, EngineError> {
+        // A trap serves its whole statement block, wherever it is written.
+        let mut traps = statements.iter().filter_map(|statement| match statement {
+            Statement::Trap { body, .. } => Some(body),
+            _ => None,
+        });
+        let Some(body) = traps.next() else {
+            return self.run_statements(statements, out, continues, false);
+        };
+        if traps.next().is_some() {
+            return Err(RuntimeError::NotImplemented {
+                feature: "more than one trap in a block",
+            }
+            .into());
+        }
+        let outer = self.trap.replace(body.clone());
+        // Blocks and calls inside this one hand their errors up to it.
+        self.trap_depth += 1;
+        let result = self.run_statements(statements, out, continues, true);
+        self.trap_depth -= 1;
+        self.trap = outer;
+        result
+    }
+
+    fn run_statements(
+        &mut self,
+        statements: &[Statement],
+        out: &mut dyn Write,
+        continues: bool,
+        traps: bool,
+    ) -> Result<Flow, EngineError> {
         for statement in statements {
             let caller_span = self.statement_span.replace(statement.span());
             let result = self.exec_statement(statement, out);
@@ -822,14 +875,29 @@ impl Engine {
             match result {
                 Ok(Flow::Normal) => {}
                 Err(EngineError::Control(signal)) => return Ok(signal.0),
-                Err(EngineError::Script(error)) if self.trap.is_some() => {
+                Err(EngineError::Script(mut error)) if traps => {
                     let trap = self.trap.take().expect("active trap");
                     let flow = self.handle_exception(&error, &trap, out);
                     self.trap = Some(trap);
-                    if matches!(flow?, Flow::Continue(_)) {
-                        continue;
+                    // $? stays false however the trap body went.
+                    self.last_failed = true;
+                    match flow? {
+                        Flow::Continue(_) => {}
+                        Flow::Break(_) => {
+                            return Err(EngineError::Script(error.terminating()));
+                        }
+                        Flow::Normal => {
+                            if !continues || !self.report_handled_error(&mut error)? {
+                                return Err(EngineError::Script(error));
+                            }
+                        }
+                        other => return Ok(other),
                     }
-                    return Ok(Flow::Normal);
+                }
+                Err(EngineError::Script(mut error)) => {
+                    if !continues || !self.report_statement_error(&mut error)? {
+                        return Err(EngineError::Script(error));
+                    }
                 }
                 result => return result,
             }
@@ -1132,7 +1200,9 @@ impl Engine {
                 ..
             } => {
                 self.strict.try_depth += 1;
+                self.error_propagates += 1;
                 let result = self.exec_block(body, out);
+                self.error_propagates -= 1;
                 self.strict.try_depth -= 1;
                 let result = match result {
                     Err(EngineError::Script(error)) => {
@@ -1216,10 +1286,8 @@ impl Engine {
                 );
                 Ok(Flow::Normal)
             }
-            Statement::Trap { body, .. } => {
-                self.trap = Some(body.clone());
-                Ok(Flow::Normal)
-            }
+            // Set up when its block was entered.
+            Statement::Trap { .. } => Ok(Flow::Normal),
             Statement::Throw { value, .. } => {
                 let error = match value {
                     None if let Some(current) = &self.current_exception => current.rethrow(),
@@ -1232,7 +1300,7 @@ impl Engine {
                         errors::thrown(value)
                     }
                 };
-                Err(EngineError::Script(error))
+                Err(EngineError::Script(error.terminating()))
             }
             Statement::Return { value, .. } => {
                 let value = match value {
@@ -1818,8 +1886,14 @@ impl Engine {
             self.run_event_actions()?;
         }
         let outer_errors = std::mem::take(&mut self.cmdlet_has_errors);
-        let result = self.run_builtin(name, arguments, pipeline);
+        let action = arguments.error_action();
+        let outer_action = std::mem::replace(&mut self.command_error_action, action.clone());
+        let mut result = self.run_builtin(name, arguments, pipeline);
+        self.command_error_action = outer_action;
         let had_errors = std::mem::replace(&mut self.cmdlet_has_errors, outer_errors);
+        if let Some(action) = action {
+            result = result.map_err(|error| errors::with_error_action(error, &action));
+        }
         let outputs = result?;
         if outputs.is_some() {
             self.last_failed = had_errors || name.eq_ignore_ascii_case("Write-Error");
@@ -1875,7 +1949,7 @@ impl Engine {
                     .map(|(_, value)| value)
                     .cloned()
                     .or_else(|| self.variables.get("ErrorActionPreference"));
-                if action.is_some_and(|value| {
+                if action.as_ref().is_some_and(|value| {
                     matches!(
                         value.to_string().to_ascii_lowercase().as_str(),
                         "silentlycontinue" | "ignore"
@@ -1883,6 +1957,8 @@ impl Engine {
                 }) {
                     return Ok(Some(Vec::new()));
                 }
+                let stop =
+                    action.is_some_and(|value| value.to_string().eq_ignore_ascii_case("stop"));
                 let no_enumerate = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("noenumerate") && ops::is_true(value)
                 });
@@ -1903,21 +1979,22 @@ impl Engine {
                 }
                 // The error stream does not feed the pipeline: each value
                 // becomes a record that the plain-output path displays.
-                Ok(Some(
-                    outputs
-                        .into_iter()
-                        .map(|value| {
-                            let text = value.to_string();
-                            error_record(
-                                "Microsoft.PowerShell.Commands.WriteErrorException",
-                                "NotSpecified: (:) [Write-Error], WriteErrorException",
-                                "Microsoft.PowerShell.Commands.WriteErrorException",
-                                &text,
-                                &text,
-                            )
-                        })
-                        .collect(),
-                ))
+                let mut records = outputs.into_iter().map(|value| {
+                    let text = value.to_string();
+                    error_record(
+                        "Microsoft.PowerShell.Commands.WriteErrorException",
+                        "NotSpecified: (:) [Write-Error], WriteErrorException",
+                        "Microsoft.PowerShell.Commands.WriteErrorException",
+                        &text,
+                        &text,
+                    )
+                });
+                if stop && let Some(record) = records.next() {
+                    return Err(EngineError::Script(
+                        ScriptException::new(record).terminating(),
+                    ));
+                }
+                Ok(Some(records.collect()))
             }
             "foreach-object" => {
                 let block_for = |wanted: &str| {
@@ -2723,14 +2800,10 @@ impl Engine {
                     matches.sort_by_key(ToString::to_string);
                     return Ok(Some(matches));
                 }
-                let resolved = std::fs::canonicalize(&path).map_err(|_| RuntimeError::Script {
-                    id: "PathNotFound,Microsoft.PowerShell.Commands.ResolvePathCommand",
-                    category: format!(
-                        "ObjectNotFound: ({path}:String) [Resolve-Path], ItemNotFoundException"
-                    ),
-                    exception_type: "System.Management.Automation.ItemNotFoundException",
-                    message: format!("Cannot find path '{path}' because it does not exist."),
-                })?;
+                let Ok(resolved) = std::fs::canonicalize(&path) else {
+                    self.report_missing_path("Resolve-Path", &path)?;
+                    return Ok(Some(Vec::new()));
+                };
                 Ok(Some(vec![Value::object(vec![(
                     "Path".to_owned(),
                     Value::String(resolved.to_string_lossy().to_string().into()),
@@ -2863,14 +2936,10 @@ impl Engine {
                 }
                 let readonly = ops::is_true(&value);
                 for path in paths {
-                    let metadata = std::fs::metadata(&path).map_err(|_| RuntimeError::Script {
-                        id: "PathNotFound,Microsoft.PowerShell.Commands.SetItemPropertyCommand",
-                        category: format!(
-                            "ObjectNotFound: ({path}:String) [Set-ItemProperty], ItemNotFoundException"
-                        ),
-                        exception_type: "System.Management.Automation.ItemNotFoundException",
-                        message: format!("Cannot find path '{path}' because it does not exist."),
-                    })?;
+                    let Ok(metadata) = std::fs::metadata(&path) else {
+                        self.report_missing_path("Set-ItemProperty", &path)?;
+                        continue;
+                    };
                     let mut permissions = metadata.permissions();
                     permissions.set_readonly(readonly);
                     std::fs::set_permissions(&path, permissions).map_err(|_| {
@@ -2911,17 +2980,8 @@ impl Engine {
                     };
                     for path in matched {
                         if !std::path::Path::new(&path).exists() {
-                            return Err(RuntimeError::Script {
-                                id: "PathNotFound,Microsoft.PowerShell.Commands.GetItemPropertyCommand",
-                                category: format!(
-                                    "ObjectNotFound: ({path}:String) [Get-ItemProperty], ItemNotFoundException"
-                                ),
-                                exception_type: "System.Management.Automation.ItemNotFoundException",
-                                message: format!(
-                                    "Cannot find path '{path}' because it does not exist."
-                                ),
-                            }
-                            .into());
+                            self.report_missing_path("Get-ItemProperty", &path)?;
+                            continue;
                         }
                         let value = item_value(&path);
                         if !names.is_empty()
@@ -3027,7 +3087,15 @@ impl Engine {
                         continue;
                     }
                     if let Some(item) = self.provider_item(&path) {
-                        outputs.push(item?);
+                        match item {
+                            Ok(item) => outputs.push(item),
+                            Err(RuntimeError::Script { id, .. })
+                                if id.starts_with("PathNotFound,") =>
+                            {
+                                self.report_missing_path("Get-Item", &path)?;
+                            }
+                            Err(error) => return Err(error.into()),
+                        }
                         continue;
                     }
                     let path = expand_home(&path);
@@ -3038,17 +3106,8 @@ impl Engine {
                         continue;
                     }
                     if !std::path::Path::new(&path).exists() {
-                        return Err(RuntimeError::Script {
-                            id: "PathNotFound,Microsoft.PowerShell.Commands.GetItemCommand",
-                            category: format!(
-                                "ObjectNotFound: ({path}:String) [Get-Item], ItemNotFoundException"
-                            ),
-                            exception_type: "System.Management.Automation.ItemNotFoundException",
-                            message: format!(
-                                "Cannot find path '{path}' because it does not exist."
-                            ),
-                        }
-                        .into());
+                        self.report_missing_path("Get-Item", &path)?;
+                        continue;
                     }
                     outputs.push(item_value(&path));
                 }
@@ -3085,14 +3144,9 @@ impl Engine {
                 if !self.may_place(&file_guard::RENAME_ITEM, &path, &target, &named)? {
                     return Ok(Some(Vec::new()));
                 }
-                std::fs::rename(&path, &target).map_err(|_| RuntimeError::Script {
-                    id: "PathNotFound,Microsoft.PowerShell.Commands.RenameItemCommand",
-                    category: format!(
-                        "ObjectNotFound: ({path}:String) [Rename-Item], ItemNotFoundException"
-                    ),
-                    exception_type: "System.Management.Automation.ItemNotFoundException",
-                    message: format!("Cannot find path '{path}' because it does not exist."),
-                })?;
+                if std::fs::rename(&path, &target).is_err() {
+                    self.report_missing_path("Rename-Item", &path)?;
+                }
                 Ok(Some(Vec::new()))
             }
             "new-object" => {
@@ -6149,15 +6203,7 @@ impl Engine {
                 if let Some(path) = path
                     && std::env::set_current_dir(&path).is_err()
                 {
-                    return Err(RuntimeError::Script {
-                        id: "PathNotFound,Microsoft.PowerShell.Commands.SetLocationCommand",
-                        category: format!(
-                            "ObjectNotFound: ({path}:String) [Set-Location], ItemNotFoundException"
-                        ),
-                        exception_type: "System.Management.Automation.ItemNotFoundException",
-                        message: format!("Cannot find path '{path}' because it does not exist."),
-                    }
-                    .into());
+                    self.report_missing_path("Set-Location", &path)?;
                 }
                 Ok(Some(Vec::new()))
             }
@@ -7141,7 +7187,38 @@ impl Engine {
     }
 
     fn eval_group(&mut self, statements: &[Statement]) -> Result<Value, EngineError> {
-        let mut outputs = self.collect_statements(statements)?;
+        self.eval_collected(statements, false)
+    }
+
+    /// `$( )` holds statements, so one that fails does not stop the next.
+    fn eval_statement_list(&mut self, expr: &Expr) -> Result<Value, EngineError> {
+        match &expr.kind {
+            ExprKind::Group(statements) => self.eval_collected(statements, true),
+            _ => {
+                let result = self.eval_expression(expr);
+                let Err(error) = result else {
+                    return result;
+                };
+                match self.record_exception(error, self.statement_span.unwrap_or(expr.span)) {
+                    EngineError::Script(mut error) => {
+                        if self.report_statement_error(&mut error)? {
+                            Ok(Value::AutomationNull)
+                        } else {
+                            Err(EngineError::Script(error))
+                        }
+                    }
+                    other => Err(other),
+                }
+            }
+        }
+    }
+
+    fn eval_collected(
+        &mut self,
+        statements: &[Statement],
+        continues: bool,
+    ) -> Result<Value, EngineError> {
+        let mut outputs = self.collect_statements(statements, continues)?;
         Ok(match outputs.len() {
             0 => Value::AutomationNull,
             1 => outputs.pop().unwrap_or(Value::Null),
@@ -7149,9 +7226,13 @@ impl Engine {
         })
     }
 
-    fn collect_statements(&mut self, statements: &[Statement]) -> Result<Vec<Value>, EngineError> {
+    fn collect_statements(
+        &mut self,
+        statements: &[Statement],
+        continues: bool,
+    ) -> Result<Vec<Value>, EngineError> {
         let saved = self.capture.replace(Vec::new());
-        let flow = self.exec_block(statements, &mut capture_sink());
+        let flow = self.exec_statements(statements, &mut capture_sink(), continues);
         let outputs = std::mem::replace(&mut self.capture, saved).unwrap_or_default();
         flow?;
         Ok(outputs)
@@ -8278,7 +8359,21 @@ fn expand_glob(pattern: &str) -> Vec<String> {
     matches
 }
 
+/// Whether PowerShell ships a command of this name on Linux.
+fn ships_with_powershell(name: &str) -> bool {
+    include_str!("../../../inventory/commands.tsv")
+        .lines()
+        .filter_map(|line| line.split('\t').nth(1))
+        .any(|command| command.eq_ignore_ascii_case(name))
+}
+
 fn command_not_found(name: &str) -> RuntimeError {
+    // Going on past a command rpsh lacks would skip its effect.
+    if ships_with_powershell(name) {
+        return RuntimeError::NotImplemented {
+            feature: "a PowerShell command rpsh does not have yet",
+        };
+    }
     RuntimeError::Script {
         id: "CommandNotFoundException",
         category: format!("ObjectNotFound: ({name}:String) [], CommandNotFoundException"),
@@ -8511,8 +8606,10 @@ fn calculated_property_value(
         feature: "Select-Object calculated property source",
     })?;
     let body = invocation::single_clause(ast, "Select-Object")?;
-    let outputs =
-        engine.foreach_blocks(None, Some(body), None, Some(std::slice::from_ref(item)))?;
+    engine.error_propagates += 1;
+    let outputs = engine.foreach_blocks(None, Some(body), None, Some(std::slice::from_ref(item)));
+    engine.error_propagates -= 1;
+    let outputs = outputs?;
     Ok(match outputs.len() {
         0 => Value::Null,
         1 => outputs.into_iter().next().unwrap(),

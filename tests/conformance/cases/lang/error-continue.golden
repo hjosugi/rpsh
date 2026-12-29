@@ -1,0 +1,30 @@
+rpsh-golden-v2
+exit=0
+top
+after False
+top
+out False
+top
+5
+top
+top
+after
+top
+top
+top
+caught
+fin
+top
+top
+top
+top
+after False
+top
+after
+after
+top
+silent True
+trapped
+resumed
+top
+end

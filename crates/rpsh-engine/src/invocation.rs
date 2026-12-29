@@ -195,6 +195,9 @@ impl Engine {
         let in_string = std::mem::replace(&mut self.strict.in_string, false);
         let try_depth = std::mem::replace(&mut self.strict.try_depth, 0);
         let caller_trap = self.trap.take();
+        // A caller's trap takes the errors of what it calls.
+        let trapped = u32::from(caller_trap.is_some());
+        self.trap_depth += trapped;
         if child {
             self.functions.enter_scope(call.path.is_some());
             self.aliases.enter_scope();
@@ -212,6 +215,7 @@ impl Engine {
             self.variables.restore_invocation(caller);
         }
         self.trap = caller_trap;
+        self.trap_depth -= trapped;
         self.strict.local_slots = slots;
         self.strict.in_string = in_string;
         self.strict.try_depth = try_depth;

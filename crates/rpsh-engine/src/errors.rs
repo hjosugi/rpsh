@@ -259,6 +259,10 @@ pub struct ScriptException {
     span: Option<Span>,
     recorded: bool,
     explicit_throw: bool,
+    /// Ends the script, not only its statement: `throw` or `-ErrorAction Stop`.
+    terminating: bool,
+    /// `-ErrorAction SilentlyContinue` hides what would be shown.
+    quiet: bool,
 }
 
 /// Greedy word wrap; a word longer than the width keeps its own line.
@@ -307,7 +311,15 @@ impl ScriptException {
             span: None,
             recorded: false,
             explicit_throw: false,
+            terminating: false,
+            quiet: false,
         }
+    }
+
+    /// What `throw` raises ends the script unless something catches it.
+    pub(super) fn terminating(mut self) -> Self {
+        self.terminating = true;
+        self
     }
 
     /// A cmdlet that lets an error from a script through adds its own name.
@@ -479,7 +491,115 @@ fn exception_field(record: &Value) -> Option<&Value> {
         .map(|(_, value)| value)
 }
 
+/// A command's `-ErrorAction` also governs the error that ends it.
+pub(super) fn with_error_action(error: EngineError, action: &str) -> EngineError {
+    let stop = action.eq_ignore_ascii_case("stop");
+    let quiet = ["silentlycontinue", "ignore"]
+        .iter()
+        .any(|name| action.eq_ignore_ascii_case(name));
+    if !stop && !quiet {
+        return error;
+    }
+    let mut script = match error {
+        EngineError::Script(script) => script,
+        EngineError::Runtime(error) => match catchable(&error) {
+            Some(record) => ScriptException::new(record),
+            None => return EngineError::Runtime(error),
+        },
+        other => return other,
+    };
+    script.terminating |= stop;
+    script.quiet |= quiet;
+    EngineError::Script(script)
+}
+
 impl Engine {
+    /// A missing path is reported and the command goes on with its other paths.
+    pub(super) fn report_missing_path(
+        &mut self,
+        command: &str,
+        path: &str,
+    ) -> Result<(), EngineError> {
+        let path = if path.contains(':') {
+            path.to_owned()
+        } else {
+            std::path::absolute(path)
+                .map_or_else(|_| path.to_owned(), |p| p.to_string_lossy().into_owned())
+        };
+        let class = command.replace('-', "");
+        let message = format!("Cannot find path '{path}' because it does not exist.");
+        let record = error_record(
+            &format!("PathNotFound,Microsoft.PowerShell.Commands.{class}Command"),
+            &format!("ObjectNotFound: ({path}:String) [{command}], ItemNotFoundException"),
+            "System.Management.Automation.ItemNotFoundException",
+            &message,
+            &message,
+        );
+        let action = self
+            .command_error_action
+            .clone()
+            .or_else(|| {
+                self.variables
+                    .get("ErrorActionPreference")
+                    .map(|value| value.to_string())
+            })
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if action == "ignore" {
+            return Ok(());
+        }
+        self.emit_error(record, action != "silentlycontinue")
+    }
+
+    /// An error that ends only its statement is shown, and the next statement
+    /// runs, unless something above waits for it: `try`, `trap`, a class
+    /// method, `throw` or a `Stop` preference. Returns whether to go on.
+    pub(super) fn report_statement_error(
+        &mut self,
+        error: &mut ScriptException,
+    ) -> Result<bool, EngineError> {
+        if self.trap_depth > 0 || error.explicit_throw || error.terminating {
+            return Ok(false);
+        }
+        self.report_handled_error(error)
+    }
+
+    /// Shows an error and goes on. A `trap` that neither continues nor breaks
+    /// ends here too, even for `throw`.
+    pub(super) fn report_handled_error(
+        &mut self,
+        error: &mut ScriptException,
+    ) -> Result<bool, EngineError> {
+        if self.error_propagates > 0 || self.job_host {
+            return Ok(false);
+        }
+        let preference = self
+            .variables
+            .get("ErrorActionPreference")
+            .map_or_else(|| "continue".into(), |v| v.to_string().to_ascii_lowercase());
+        let show = match preference.as_str() {
+            "continue" => !error.quiet,
+            "silentlycontinue" | "ignore" => false,
+            // A caller's preference must not let the script go on.
+            _ => {
+                error.terminating = true;
+                return Ok(false);
+            }
+        };
+        if show {
+            let line = match (&self.script_text, self.source_file.as_ref()) {
+                (Some(source), Some(path)) => error.diagnostic(
+                    &source.to_string_lossy(),
+                    Some(Path::new(&path.to_string_lossy())),
+                ),
+                _ => error.to_string(),
+            };
+            let mut stderr = std::io::stderr().lock();
+            self.write_host(&mut stderr, format_args!("{line}\n"))?;
+        }
+        Ok(true)
+    }
+
     pub(super) fn check_error_variable(
         &self,
         command: &str,
@@ -550,6 +670,20 @@ impl Engine {
     /// ConsoleHost's ConciseView shows it. The record does not enter the
     /// pipeline.
     pub(super) fn emit_error(&mut self, record: Value, display: bool) -> Result<(), EngineError> {
+        let stop = self
+            .command_error_action
+            .clone()
+            .or_else(|| {
+                self.variables
+                    .get("ErrorActionPreference")
+                    .map(|value| value.to_string())
+            })
+            .is_some_and(|action| action.eq_ignore_ascii_case("stop"));
+        if stop && display {
+            return Err(EngineError::Script(
+                ScriptException::new(record).terminating(),
+            ));
+        }
         self.remember_error(&record);
         self.last_failed = true;
         self.cmdlet_has_errors = true;

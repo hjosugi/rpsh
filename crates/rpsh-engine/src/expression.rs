@@ -19,9 +19,8 @@ impl Engine {
             }
             ExprKind::String(s) | ExprKind::Bareword(s) => Value::String(s.as_str().into()),
             ExprKind::Variable(name) => self.read_variable(name)?,
-            ExprKind::Paren(inner) | ExprKind::Subexpression(inner) => {
-                return self.eval_expression(inner);
-            }
+            ExprKind::Paren(inner) => return self.eval_expression(inner),
+            ExprKind::Subexpression(inner) => return self.eval_statement_list(inner),
             ExprKind::ExpandableString(parts) | ExprKind::ExpandableBareword(parts) => {
                 let mut text = Vec::new();
                 for part in parts {
@@ -38,7 +37,7 @@ impl Engine {
                         }
                         StringPart::Subexpression(e) => {
                             let outer = std::mem::replace(&mut self.strict.in_string, true);
-                            let value = self.eval_expression(e);
+                            let value = self.eval_statement_list(e);
                             self.strict.in_string = outer;
                             value?
                         }
@@ -49,7 +48,7 @@ impl Engine {
             }
             ExprKind::Group(statements) => return self.eval_group(statements),
             ExprKind::ArrayExpression(statements) => {
-                Value::array(self.collect_statements(statements)?)
+                Value::array(self.collect_statements(statements, true)?)
             }
             ExprKind::Array(elements)
             | ExprKind::MethodArguments(elements)

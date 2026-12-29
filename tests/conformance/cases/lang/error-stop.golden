@@ -1,0 +1,7 @@
+rpsh-golden-v2
+exit=1
+caught boom
+caught w
+caught item
+rethrown
+quiet False

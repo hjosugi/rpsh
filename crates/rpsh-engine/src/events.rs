@@ -502,7 +502,10 @@ impl Engine {
             if !block.named_blocks.is_empty() || !body.parameters.is_empty() {
                 return Err(refuse("an event action with parameters or named blocks"));
             }
-            let flow = engine.exec_block(&block.statements, &mut host)?;
+            engine.error_propagates += 1;
+            let flow = engine.exec_block(&block.statements, &mut host);
+            engine.error_propagates -= 1;
+            let flow = flow?;
             engine.flush_host(&mut host)?;
             Ok(flow)
         });

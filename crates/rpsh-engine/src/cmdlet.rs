@@ -673,7 +673,7 @@ impl Engine {
         let action = self.error_action(named);
         self.cmdlet_has_errors = true;
         match action.as_str() {
-            "stop" => return Err(EngineError::Script(error)),
+            "stop" => return Err(EngineError::Script(error.terminating())),
             "ignore" => return Ok(None),
             "silentlycontinue" => {}
             "continue" => writeln!(io::stderr().lock(), "{error}")?,
