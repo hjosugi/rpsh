@@ -236,9 +236,10 @@ fn property(entries: &[(String, Value)], name: &str) -> String {
 /// Format-Table and Format-List have their own views of modules, which are
 /// not rendered here.
 pub(super) fn check_default_view(input: &[Value], unselected: bool) -> Result<(), EngineError> {
-    if unselected && input.iter().any(is_module) {
+    let special = |value: &Value| is_module(value) || super::events::view_type(value).is_some();
+    if unselected && input.iter().any(special) {
         return Err(refuse(
-            "Format-Table or Format-List of a module without properties",
+            "Format-Table or Format-List of this object without properties",
         ));
     }
     Ok(())
@@ -317,15 +318,27 @@ impl Engine {
     /// pwsh switches to a list when other objects join a table of modules,
     /// which is not rendered here.
     pub(super) fn check_module_mix(&self, value: &Value) -> Result<(), EngineError> {
+        for item in flatten_value(value.clone()) {
+            super::events::check_view(&item)?;
+        }
         let Some(first) = self.host_objects.first() else {
             return Ok(());
         };
-        let modules = is_module(first);
+        let kind = |value: &Value| {
+            if is_module(value) {
+                Some(ScriptModule::TYPE)
+            } else {
+                super::events::view_type(value)
+            }
+        };
+        let expected = kind(first);
         let mixed = flatten_value(value.clone())
             .iter()
-            .any(|item| !matches!(item, Value::String(_)) && is_module(item) != modules);
+            .any(|item| !matches!(item, Value::String(_)) && kind(item) != expected);
         if mixed {
-            return Err(refuse("formatting modules together with other objects"));
+            return Err(refuse(
+                "formatting these objects together with other objects",
+            ));
         }
         Ok(())
     }

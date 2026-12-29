@@ -45,6 +45,26 @@ pub fn module_table(items: &[CommandTableItem<5>], width: usize) -> String {
     )
 }
 
+/// The built-in PSEventJob view. Command uses the columns left.
+pub fn job_table(items: &[CommandTableItem<7>], width: usize) -> String {
+    fixed_table(
+        items,
+        width,
+        [
+            "Id",
+            "Name",
+            "PSJobTypeName",
+            "State",
+            "HasMoreData",
+            "Location",
+            "Command",
+        ],
+        [6, 15, 15, 13, 15, 20, width],
+        false,
+        false,
+    )
+}
+
 /// HelpInfoShort's built-in four-column view. Synopsis uses the remaining columns.
 pub fn help_table(items: &[CommandTableItem], width: usize) -> String {
     fixed_table(

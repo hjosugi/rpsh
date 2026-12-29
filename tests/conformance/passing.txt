@@ -19,6 +19,9 @@ cmdlets/csv-quoting
 cmdlets/default-formatting
 cmdlets/dot-source
 cmdlets/dot-source-fixture
+cmdlets/event-job-view
+cmdlets/event-queue
+cmdlets/event-subscription
 cmdlets/export-import-alias
 cmdlets/file-hash
 cmdlets/files

@@ -124,7 +124,7 @@ fn run_source_with(
         engine.run_command_text(source, &mut out)
     };
     let flushed = out.flush();
-    match (result, flushed) {
+    let code = match (result, flushed) {
         (Ok(code), Ok(())) => code,
         (Err(EngineError::Io(error)), _) | (Ok(_), Err(error)) => {
             eprintln!("rpsh: cannot write output: {error}");
@@ -138,5 +138,13 @@ fn run_source_with(
             eprintln!("{NOT_IMPLEMENTED_MARKER}{error}");
             EXIT_NOT_IMPLEMENTED
         }
+    };
+    // PowerShell.Exiting follows the script and any error it ended with.
+    if code != EXIT_NOT_IMPLEMENTED {
+        if let Err(error) = engine.finish(&mut out).and_then(|()| Ok(out.flush()?)) {
+            eprintln!("{NOT_IMPLEMENTED_MARKER}{error}");
+            return EXIT_NOT_IMPLEMENTED;
+        }
     }
+    code
 }

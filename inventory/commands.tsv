@@ -26,7 +26,7 @@ Microsoft.PowerShell.Core	Get-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-ExperimentalFeature	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-Help	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Get-History	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Core	Get-Job	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Get-Job	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Get-Module	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Get-PSHostProcessInfo	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Get-PSSession	Cmdlet	linux-x64	todo
@@ -44,7 +44,7 @@ Microsoft.PowerShell.Core	New-PSTransportOption	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Out-Default	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Out-Host	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Out-Null	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Core	Receive-Job	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Receive-Job	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Register-ArgumentCompleter	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Remove-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Remove-Module	Cmdlet	linux-x64	partial
@@ -170,8 +170,8 @@ Microsoft.PowerShell.Utility	Get-Alias	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Culture	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Date	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-Error	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-Event	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Get-EventSubscriber	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Get-Event	Cmdlet	linux-x64	partial
+Microsoft.PowerShell.Utility	Get-EventSubscriber	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-FileHash	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Get-FormatData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Get-Host	Cmdlet	linux-x64	todo
@@ -204,7 +204,7 @@ Microsoft.PowerShell.Utility	Join-String	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Measure-Command	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Measure-Object	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-Alias	Cmdlet	linux-x64	partial
-Microsoft.PowerShell.Utility	New-Event	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	New-Event	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	New-Guid	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	New-Object	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	New-TemporaryDirectory	Cmdlet	linux-x64	partial
@@ -214,10 +214,10 @@ Microsoft.PowerShell.Utility	New-Variable	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Out-File	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Out-String	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Read-Host	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Register-EngineEvent	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Register-EngineEvent	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Register-ObjectEvent	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-Alias	Cmdlet	linux-x64	partial
-Microsoft.PowerShell.Utility	Remove-Event	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Remove-Event	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Remove-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Remove-Variable	Cmdlet	linux-x64	todo
@@ -238,12 +238,12 @@ Microsoft.PowerShell.Utility	Tee-Object	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Test-Json	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Trace-Command	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Unblock-File	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Unregister-Event	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Unregister-Event	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Update-FormatData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Update-List	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Update-TypeData	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Wait-Debugger	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	Wait-Event	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	Wait-Event	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Write-Debug	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Write-Error	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Write-Host	Cmdlet	linux-x64	todo

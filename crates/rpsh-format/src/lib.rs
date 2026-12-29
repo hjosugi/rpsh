@@ -23,5 +23,7 @@
 mod command;
 mod flow;
 
-pub use command::{CommandTableItem, command_table, help_table, module_table, variable_table};
+pub use command::{
+    CommandTableItem, command_table, help_table, job_table, module_table, variable_table,
+};
 pub use flow::{wraps_words, write_field};

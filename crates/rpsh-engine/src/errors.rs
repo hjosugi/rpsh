@@ -552,6 +552,13 @@ impl Engine {
         if !display {
             return Ok(());
         }
+        // The reference keeps an action's errors on its job.
+        if self.events.running() {
+            return Err(rpsh_runtime::RuntimeError::NotImplemented {
+                feature: "an error in an event action",
+            }
+            .into());
+        }
         let mut stderr = std::io::stderr().lock();
         let line = match (
             &self.script_text,

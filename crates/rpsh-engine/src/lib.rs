@@ -23,6 +23,7 @@ mod encoding;
 mod enum_table;
 mod environment;
 mod errors;
+mod events;
 mod expression;
 mod function_drive;
 mod functions;
@@ -132,6 +133,7 @@ pub struct Engine {
     loading: Vec<script_module::Loading>,
     /// Every script module of the session with what it exports.
     created_modules: Vec<(rpsh_runtime::ScriptModule, script_module::Exports)>,
+    events: events::Events,
     /// Locations saved by Push-Location.
     locations: Vec<std::path::PathBuf>,
     /// True when a typed host value was written, so the format stream gets a
@@ -557,6 +559,9 @@ impl Engine {
                 Ok(flow)
             }
         });
+        if matches!(flow, Ok(_) | Err(EngineError::Script(_))) {
+            self.run_event_actions()?;
+        }
         self.flush_host(out)?;
         self.host_list_started = false;
         if self.host_text {
@@ -1032,6 +1037,9 @@ impl Engine {
                 let value = self.eval_expression(collection)?;
                 let mut items = input::Iteration::new(value);
                 while let Some(item) = items.next_value()? {
+                    if self.events.has_pending() {
+                        self.run_event_actions()?;
+                    }
                     self.assign_variable(name, item)?;
                     match self.exec_block(body, out)? {
                         Flow::Normal => {}
@@ -1471,6 +1479,9 @@ impl Engine {
         let previous = self.variables.get("_");
         let mut result = Flow::Normal;
         'items: for item in items {
+            if self.events.has_pending() {
+                self.run_event_actions()?;
+            }
             self.variables.insert("_".to_owned(), item.clone());
             let mut matched = false;
             for clause in clauses.iter().filter(|clause| clause.label.is_some()) {
@@ -1657,6 +1668,14 @@ impl Engine {
         commands: &[PipelineCommand],
         mut host: Option<&mut dyn Write>,
     ) -> Result<(Vec<Value>, Flow), EngineError> {
+        if commands.len() > 1
+            && self.events.has_pending()
+            && commands
+                .iter()
+                .any(|command| !matches!(command, PipelineCommand::Expression(_)))
+        {
+            self.run_event_actions()?;
+        }
         let stages: Vec<_> = commands
             .iter()
             .map(|command| self.pipeline_stage(command))
@@ -1745,6 +1764,11 @@ impl Engine {
         arguments: &PreparedArguments<'_>,
         pipeline: Option<&[Value]>,
     ) -> Result<Option<Vec<Value>>, EngineError> {
+        // A later pipeline stage starts before the earlier ones finish, so it
+        // does not run the actions of events they raise.
+        if pipeline.is_none() && self.events.has_pending() {
+            self.run_event_actions()?;
+        }
         let outer_errors = std::mem::take(&mut self.cmdlet_has_errors);
         let result = self.run_builtin(name, arguments, pipeline);
         let had_errors = std::mem::replace(&mut self.cmdlet_has_errors, outer_errors);
@@ -4575,6 +4599,15 @@ impl Engine {
             "remove-module" => self.remove_module(arguments, pipeline).map(Some),
             "import-module" => self.import_module(arguments, pipeline).map(Some),
             "new-module" => self.new_module(arguments).map(Some),
+            "new-event" => self.new_event(arguments).map(Some),
+            "get-event" => self.get_event(arguments).map(Some),
+            "remove-event" => self.remove_event(arguments, pipeline).map(Some),
+            "wait-event" => self.wait_event(arguments).map(Some),
+            "register-engineevent" => self.register_engine_event(arguments).map(Some),
+            "get-eventsubscriber" => self.get_event_subscriber(arguments).map(Some),
+            "unregister-event" => self.unregister_event(arguments, pipeline).map(Some),
+            "get-job" => self.get_job(arguments).map(Some),
+            "receive-job" => self.receive_job(arguments, pipeline).map(Some),
             "new-modulemanifest" => self.new_module_manifest(arguments).map(Some),
             "test-modulemanifest" => self.test_module_manifest(arguments, pipeline).map(Some),
             "export-modulemember" => self.export_module_member(arguments).map(Some),
@@ -6219,6 +6252,9 @@ impl Engine {
             }
             "out-string" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;
+                for value in input {
+                    events::check_view(value)?;
+                }
                 let width = named
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("width"))
@@ -7096,6 +7132,9 @@ impl Engine {
         out: &mut dyn Write,
     ) -> Result<Flow, EngineError> {
         loop {
+            if self.events.has_pending() {
+                self.run_event_actions()?;
+            }
             if let Some(condition) = condition {
                 let value = self.eval_expression(condition)?;
                 if !ops::is_true(&value) {
@@ -7225,12 +7264,15 @@ impl Engine {
                 || ps_variable::is_instance(first)
         }) {
             self.check_module_mix(&value)?;
-            self.host_objects.extend(flatten_value(value));
+            let items = flatten_value(value).into_iter().map(events::snapshot);
+            self.host_objects.extend(items);
             return Ok(());
         }
-        if script_module::is_module(&value) && uses_command_table(&value) {
+        if (script_module::is_module(&value) || events::view_type(&value).is_some())
+            && uses_command_table(&value)
+        {
             self.check_module_mix(&value)?;
-            self.host_objects.push(value);
+            self.host_objects.push(events::snapshot(value));
             return Ok(());
         }
         if let Value::Object(entries) = &value {
@@ -8122,6 +8164,7 @@ fn mark_format(
         .map(|item| match item {
             Value::Object(entries) => {
                 let mut entries = entries.as_ref().clone();
+                events::freeze_job(&mut entries);
                 if ps_variable::is_instance(item) {
                     for (key, slot) in &mut entries {
                         if matches!(key.as_str(), "Value" | "Attributes") {
@@ -8131,7 +8174,9 @@ fn mark_format(
                     }
                 }
                 entries.push(("__Format".to_owned(), Value::String(kind.into())));
-                if properties.is_some() && script_module::is_module(item) {
+                if properties.is_some()
+                    && (script_module::is_module(item) || events::view_type(item).is_some())
+                {
                     // The selected properties replace the module's own text.
                     entries.retain(|(key, _)| key != "__Text");
                 }
@@ -8265,7 +8310,9 @@ fn is_command_info(value: &Value) -> bool {
 }
 
 fn uses_command_table(first: &Value) -> bool {
-    (is_command_info(first) || script_module::is_module(first))
+    (is_command_info(first)
+        || script_module::is_module(first)
+        || events::view_type(first).is_some())
         && format_marker(first).as_deref() != Some("List")
         && format_table_properties(first).is_empty()
 }
@@ -8273,6 +8320,9 @@ fn uses_command_table(first: &Value) -> bool {
 fn format_command_table(first: &Value, input: &[Value], width: usize) -> String {
     if script_module::is_module(first) {
         return script_module::table(input, width);
+    }
+    if events::view_type(first).is_some() {
+        return events::format_view(input, width);
     }
     let flag = |name| matches!(first, Value::Object(entries) if entries.iter().any(|(key, value)| key == name && ops::is_true(value)));
     let items: Vec<_> = input
@@ -9033,6 +9083,15 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Export-ModuleMember",
     "New-Module",
     "New-ModuleManifest",
+    "New-Event",
+    "Get-Event",
+    "Remove-Event",
+    "Wait-Event",
+    "Register-EngineEvent",
+    "Get-EventSubscriber",
+    "Unregister-Event",
+    "Get-Job",
+    "Receive-Job",
     "Test-ModuleManifest",
     "Export-Alias",
     "ForEach-Object",
@@ -12315,6 +12374,12 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
         } else {
             Value::ScriptBlock(text.clone())
         });
+    }
+
+    if let Value::Object(entries) = value
+        && let Some(result) = events::job_property(entries, name)
+    {
+        return Ok(result);
     }
 
     if let Some(result) = globalization::culture_property(value, name) {

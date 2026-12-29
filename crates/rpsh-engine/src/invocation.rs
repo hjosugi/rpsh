@@ -168,6 +168,9 @@ impl Engine {
         input: Option<Vec<Value>>,
         out: &mut dyn std::io::Write,
     ) -> Result<Flow, EngineError> {
+        if input.is_none() && self.events.has_pending() {
+            self.run_event_actions()?;
+        }
         let function = &call.function;
         let child = call.operator == InvocationOperator::Ampersand;
         let mut local = if child {

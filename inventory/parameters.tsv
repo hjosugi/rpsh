@@ -101,10 +101,10 @@ Get-Job	ChildJobState	System.Management.Automation.JobState	CommandParameterSet,
 Get-Job	Command	System.String[]	CommandParameterSet		linux-x64	todo
 Get-Job	Filter	System.Collections.Hashtable	FilterParameterSet		linux-x64	todo
 Get-Job	HasMoreData	System.Boolean	CommandParameterSet,InstanceIdParameterSet,NameParameterSet,SessionIdParameterSet,StateParameterSet		linux-x64	todo
-Get-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	todo
+Get-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	partial
 Get-Job	IncludeChildJob	System.Management.Automation.SwitchParameter	CommandParameterSet,InstanceIdParameterSet,NameParameterSet,SessionIdParameterSet,StateParameterSet		linux-x64	todo
 Get-Job	InstanceId	System.Guid[]	InstanceIdParameterSet		linux-x64	todo
-Get-Job	Name	System.String[]	NameParameterSet		linux-x64	todo
+Get-Job	Name	System.String[]	NameParameterSet		linux-x64	partial
 Get-Job	Newest	System.Int32	CommandParameterSet,InstanceIdParameterSet,NameParameterSet,SessionIdParameterSet,StateParameterSet		linux-x64	todo
 Get-Job	State	System.Management.Automation.JobState	StateParameterSet		linux-x64	todo
 Get-Module	All	System.Management.Automation.SwitchParameter	Available,Loaded		linux-x64	todo
@@ -355,12 +355,12 @@ Out-Null	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
 Receive-Job	AutoRemoveJob	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Receive-Job	ComputerName	System.String[]	ComputerName	Cn	linux-x64	todo
 Receive-Job	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Receive-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	todo
+Receive-Job	Id	System.Int32[]	SessionIdParameterSet		linux-x64	partial
 Receive-Job	InstanceId	System.Guid[]	InstanceIdParameterSet		linux-x64	todo
-Receive-Job	Job	System.Management.Automation.Job[]	ComputerName,Location,Session		linux-x64	todo
-Receive-Job	Keep	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Receive-Job	Job	System.Management.Automation.Job[]	ComputerName,Location,Session		linux-x64	partial
+Receive-Job	Keep	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Receive-Job	Location	System.String[]	Location		linux-x64	todo
-Receive-Job	Name	System.String[]	NameParameterSet		linux-x64	todo
+Receive-Job	Name	System.String[]	NameParameterSet		linux-x64	partial
 Receive-Job	NoRecurse	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Receive-Job	Session	System.Management.Automation.Runspaces.PSSession[]	Session		linux-x64	todo
 Receive-Job	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	todo
@@ -1302,11 +1302,11 @@ Get-Date	UnixTimeSeconds	System.Int64	UnixTimeSecondsAndFormat,UnixTimeSecondsAn
 Get-Date	Year	System.Int32	*		linux-x64	todo
 Get-Error	InputObject	System.Management.Automation.PSObject	Error		linux-x64	todo
 Get-Error	Newest	System.Int32	Newest	Last	linux-x64	todo
-Get-Event	EventIdentifier	System.Int32	ById	Id	linux-x64	todo
-Get-Event	SourceIdentifier	System.String	BySource		linux-x64	todo
-Get-EventSubscriber	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Get-EventSubscriber	SourceIdentifier	System.String	BySource		linux-x64	todo
-Get-EventSubscriber	SubscriptionId	System.Int32	ById	Id	linux-x64	todo
+Get-Event	EventIdentifier	System.Int32	ById	Id	linux-x64	partial
+Get-Event	SourceIdentifier	System.String	BySource		linux-x64	partial
+Get-EventSubscriber	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Get-EventSubscriber	SourceIdentifier	System.String	BySource		linux-x64	partial
+Get-EventSubscriber	SubscriptionId	System.Int32	ById	Id	linux-x64	partial
 Get-FileHash	Algorithm	System.String	*		linux-x64	todo
 Get-FileHash	InputStream	System.IO.Stream	StreamParameterSet		linux-x64	todo
 Get-FileHash	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
@@ -1520,10 +1520,10 @@ New-Alias	Option	System.Management.Automation.ScopedItemOptions	*		linux-x64	tod
 New-Alias	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	done
 New-Alias	Scope	System.String	*		linux-x64	todo
 New-Alias	Value	System.String	*		linux-x64	done
-New-Event	EventArguments	System.Management.Automation.PSObject[]	*		linux-x64	todo
-New-Event	MessageData	System.Management.Automation.PSObject	*		linux-x64	todo
-New-Event	Sender	System.Management.Automation.PSObject	*		linux-x64	todo
-New-Event	SourceIdentifier	System.String	*		linux-x64	todo
+New-Event	EventArguments	System.Management.Automation.PSObject[]	*		linux-x64	partial
+New-Event	MessageData	System.Management.Automation.PSObject	*		linux-x64	partial
+New-Event	Sender	System.Management.Automation.PSObject	*		linux-x64	partial
+New-Event	SourceIdentifier	System.String	*		linux-x64	partial
 New-Guid	Empty	System.Management.Automation.SwitchParameter	Empty		linux-x64	done
 New-Guid	InputObject	System.String	InputObject		linux-x64	done
 New-Object	ArgumentList	System.Object[]	Net	Args	linux-x64	partial
@@ -1562,11 +1562,11 @@ Out-String	Width	System.Int32	*		linux-x64	todo
 Read-Host	AsSecureString	System.Management.Automation.SwitchParameter	AsSecureString		linux-x64	todo
 Read-Host	MaskInput	System.Management.Automation.SwitchParameter	AsString		linux-x64	todo
 Read-Host	Prompt	System.Object	*		linux-x64	todo
-Register-EngineEvent	Action	System.Management.Automation.ScriptBlock	*		linux-x64	todo
+Register-EngineEvent	Action	System.Management.Automation.ScriptBlock	*		linux-x64	partial
 Register-EngineEvent	Forward	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Register-EngineEvent	MaxTriggerCount	System.Int32	*		linux-x64	todo
-Register-EngineEvent	MessageData	System.Management.Automation.PSObject	*		linux-x64	todo
-Register-EngineEvent	SourceIdentifier	System.String	*		linux-x64	todo
+Register-EngineEvent	MaxTriggerCount	System.Int32	*		linux-x64	partial
+Register-EngineEvent	MessageData	System.Management.Automation.PSObject	*		linux-x64	partial
+Register-EngineEvent	SourceIdentifier	System.String	*		linux-x64	partial
 Register-EngineEvent	SupportEvent	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Register-ObjectEvent	Action	System.Management.Automation.ScriptBlock	*		linux-x64	todo
 Register-ObjectEvent	EventName	System.String	*		linux-x64	todo
@@ -1579,8 +1579,8 @@ Register-ObjectEvent	SupportEvent	System.Management.Automation.SwitchParameter	*
 Remove-Alias	Force	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Remove-Alias	Name	System.String[]	*		linux-x64	done
 Remove-Alias	Scope	System.String	*		linux-x64	todo
-Remove-Event	EventIdentifier	System.Int32	ByIdentifier		linux-x64	todo
-Remove-Event	SourceIdentifier	System.String	BySource		linux-x64	todo
+Remove-Event	EventIdentifier	System.Int32	ByIdentifier		linux-x64	partial
+Remove-Event	SourceIdentifier	System.String	BySource		linux-x64	partial
 Remove-PSBreakpoint	Breakpoint	System.Management.Automation.Breakpoint[]	Breakpoint		linux-x64	todo
 Remove-PSBreakpoint	Id	System.Int32[]	Id		linux-x64	todo
 Remove-PSBreakpoint	Runspace	System.Management.Automation.Runspaces.Runspace	Id	RunspaceId	linux-x64	todo
@@ -1739,9 +1739,9 @@ Trace-Command	Option	System.Management.Automation.PSTraceSourceOptions	*		linux-
 Trace-Command	PSHost	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Unblock-File	LiteralPath	System.String[]	ByLiteralPath	PSPath,LP	linux-x64	todo
 Unblock-File	Path	System.String[]	ByPath		linux-x64	todo
-Unregister-Event	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Unregister-Event	SourceIdentifier	System.String	BySource		linux-x64	todo
-Unregister-Event	SubscriptionId	System.Int32	ById		linux-x64	todo
+Unregister-Event	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Unregister-Event	SourceIdentifier	System.String	BySource		linux-x64	partial
+Unregister-Event	SubscriptionId	System.Int32	ById		linux-x64	partial
 Update-FormatData	AppendPath	System.String[]	FileSet	PSPath,Path	linux-x64	todo
 Update-FormatData	PrependPath	System.String[]	FileSet		linux-x64	todo
 Update-List	Add	System.Object[]	AddRemoveSet		linux-x64	done
@@ -1769,8 +1769,8 @@ Update-TypeData	TypeConverter	System.Type	DynamicTypeSet		linux-x64	todo
 Update-TypeData	TypeData	System.Management.Automation.Runspaces.TypeData[]	TypeDataSet		linux-x64	todo
 Update-TypeData	TypeName	System.String	DynamicTypeSet		linux-x64	todo
 Update-TypeData	Value	System.Object	DynamicTypeSet		linux-x64	todo
-Wait-Event	SourceIdentifier	System.String	*		linux-x64	todo
-Wait-Event	Timeout	System.Int32	*	TimeoutSec	linux-x64	todo
+Wait-Event	SourceIdentifier	System.String	*		linux-x64	partial
+Wait-Event	Timeout	System.Int32	*	TimeoutSec	linux-x64	partial
 Write-Debug	Message	System.String	*	Msg	linux-x64	todo
 Write-Error	Category	System.Management.Automation.ErrorCategory	NoException,WithException		linux-x64	todo
 Write-Error	CategoryActivity	System.String	*	Activity	linux-x64	todo
