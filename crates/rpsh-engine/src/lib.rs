@@ -4576,6 +4576,7 @@ impl Engine {
             "import-module" => self.import_module(arguments, pipeline).map(Some),
             "new-module" => self.new_module(arguments).map(Some),
             "new-modulemanifest" => self.new_module_manifest(arguments).map(Some),
+            "test-modulemanifest" => self.test_module_manifest(arguments, pipeline).map(Some),
             "export-modulemember" => self.export_module_member(arguments).map(Some),
             "invoke-expression" => {
                 let (positional, _) = self.evaluate_arguments(arguments)?;
@@ -5318,6 +5319,7 @@ impl Engine {
                 let auto_size = named.iter().any(|(name, value)| {
                     name.eq_ignore_ascii_case("autosize") && ops::is_true(value)
                 });
+                script_module::check_default_view(input, property.is_none())?;
                 Ok(Some(mark_format(
                     input,
                     "Table",
@@ -5335,6 +5337,7 @@ impl Engine {
                         .find(|(name, _)| name.eq_ignore_ascii_case("property"))
                         .map(|(_, value)| value.clone()),
                 );
+                script_module::check_default_view(input, property.is_none())?;
                 Ok(Some(mark_format(input, "List", property, false, false)))
             }
             "compare-object" => {
@@ -8111,6 +8114,11 @@ fn mark_format(
 ) -> Vec<Value> {
     input
         .iter()
+        // A module object is formatted through its properties.
+        .map(|item| match item {
+            Value::Module(_) if properties.is_some() => item.base_value(),
+            other => other,
+        })
         .map(|item| match item {
             Value::Object(entries) => {
                 let mut entries = entries.as_ref().clone();
@@ -8123,6 +8131,10 @@ fn mark_format(
                     }
                 }
                 entries.push(("__Format".to_owned(), Value::String(kind.into())));
+                if properties.is_some() && script_module::is_module(item) {
+                    // The selected properties replace the module's own text.
+                    entries.retain(|(key, _)| key != "__Text");
+                }
                 if let Some(properties) = &properties {
                     entries.push(("__TableProperty".to_owned(), properties.clone()));
                 }
@@ -9021,6 +9033,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Export-ModuleMember",
     "New-Module",
     "New-ModuleManifest",
+    "Test-ModuleManifest",
     "Export-Alias",
     "ForEach-Object",
     "Get-Alias",

@@ -19,10 +19,10 @@ use super::{
 /// What a module hands to the session state that imports it.
 #[derive(Debug, Default, Clone)]
 pub(super) struct Exports {
-    functions: Vec<FunctionDef>,
+    pub(super) functions: Vec<FunctionDef>,
     /// A name and the PSVariable object both session states share.
-    variables: Vec<(String, Value)>,
-    aliases: Vec<(String, String)>,
+    pub(super) variables: Vec<(String, Value)>,
+    pub(super) aliases: Vec<(String, String)>,
 }
 
 /// The export declarations of a module whose body is running.
@@ -49,6 +49,11 @@ impl Loaded {
             path: None,
         }
     }
+}
+
+/// The version a module's functions report.
+pub(super) fn module_version(module: &ScriptModule) -> Value {
+    super::member(module.info(), "Version").unwrap_or(Value::Null)
 }
 
 pub(super) fn module_name(module: &ScriptModule) -> String {
@@ -99,8 +104,47 @@ fn dictionary<'a>(entries: impl Iterator<Item = (&'a str, Value)>) -> Value {
     super::mark_hashtable(Value::object(fields), "System.Collections.Hashtable")
 }
 
-/// The `PSModuleInfo` of a script module with no manifest.
-fn description(name: &str, path: &str, base: &str, exports: &Exports) -> Value {
+/// The fields a manifest can set.
+#[derive(Debug, Clone)]
+pub(super) struct Meta {
+    pub(super) version: String,
+    pub(super) guid: String,
+    pub(super) author: String,
+    pub(super) company: String,
+    pub(super) copyright: String,
+    pub(super) description: String,
+    pub(super) private_data: Value,
+    pub(super) root_module: Value,
+    pub(super) script: bool,
+    /// Properties only a manifest that sets them has.
+    pub(super) declared: Vec<(String, Value)>,
+}
+
+impl Default for Meta {
+    fn default() -> Self {
+        Self {
+            version: "0.0".into(),
+            guid: "00000000-0000-0000-0000-000000000000".into(),
+            author: String::new(),
+            company: String::new(),
+            copyright: String::new(),
+            description: String::new(),
+            private_data: Value::Null,
+            root_module: Value::Null,
+            script: true,
+            declared: Vec::new(),
+        }
+    }
+}
+
+/// The `PSModuleInfo` of a module with session state.
+pub(super) fn description(
+    name: &str,
+    path: &str,
+    base: &str,
+    exports: &Exports,
+    meta: &Meta,
+) -> Value {
     let functions = dictionary(
         exports
             .functions
@@ -113,13 +157,24 @@ fn description(name: &str, path: &str, base: &str, exports: &Exports) -> Value {
             .iter()
             .map(|(name, object)| (name.as_str(), object.clone())),
     );
-    let aliases = dictionary(
+    let version = super::version_value(meta.version.clone());
+    let exported_aliases: Vec<_> = exports
+        .aliases
+        .iter()
+        .map(|(alias, definition)| {
+            let info = super::aliases::module_export(alias, definition, name, version.clone());
+            (alias.as_str(), info)
+        })
+        .collect();
+    let commands = dictionary(
         exports
-            .aliases
+            .functions
             .iter()
-            .map(|(name, definition)| (name.as_str(), text(definition))),
+            .map(|function| (function.name.as_str(), function.info()))
+            .chain(exported_aliases.iter().cloned()),
     );
-    Value::object(vec![
+    let aliases = dictionary(exported_aliases.into_iter());
+    let mut module = vec![
         (
             "__TypeName".into(),
             text("System.Management.Automation.PSModuleInfo"),
@@ -127,18 +182,22 @@ fn description(name: &str, path: &str, base: &str, exports: &Exports) -> Value {
         ("__Text".into(), text(name)),
         ("Name".into(), text(name)),
         ("Path".into(), text(path)),
-        ("Description".into(), text("")),
+        ("Description".into(), text(&meta.description)),
         (
             "Guid".into(),
-            super::typed_scalar("System.Guid", "00000000-0000-0000-0000-000000000000"),
+            super::typed_scalar("System.Guid", &meta.guid),
         ),
-        ("Version".into(), super::version_value("0.0".into())),
+        ("Version".into(), super::version_value(meta.version.clone())),
         ("ModuleBase".into(), text(base)),
         (
             "ModuleType".into(),
-            errors::enum_number("System.Management.Automation.ModuleType", "Script", 0),
+            if meta.script {
+                errors::enum_number("System.Management.Automation.ModuleType", "Script", 0)
+            } else {
+                errors::enum_number("System.Management.Automation.ModuleType", "Manifest", 1)
+            },
         ),
-        ("PrivateData".into(), Value::Null),
+        ("PrivateData".into(), meta.private_data.clone()),
         (
             "AccessMode".into(),
             errors::enum_number(
@@ -151,13 +210,15 @@ fn description(name: &str, path: &str, base: &str, exports: &Exports) -> Value {
         ("ExportedCmdlets".into(), dictionary(std::iter::empty())),
         ("ExportedFunctions".into(), functions.clone()),
         ("ExportedVariables".into(), variables),
-        ("ExportedCommands".into(), functions),
-        ("Author".into(), text("")),
-        ("CompanyName".into(), text("")),
-        ("Copyright".into(), text("")),
-        ("RootModule".into(), Value::Null),
+        ("ExportedCommands".into(), commands),
+        ("Author".into(), text(&meta.author)),
+        ("CompanyName".into(), text(&meta.company)),
+        ("Copyright".into(), text(&meta.copyright)),
+        ("RootModule".into(), meta.root_module.clone()),
         ("Prefix".into(), Value::Null),
-    ])
+    ];
+    module.extend(meta.declared.iter().cloned());
+    Value::object(module)
 }
 
 pub(super) fn is_module(value: &Value) -> bool {
@@ -170,6 +231,17 @@ fn property(entries: &[(String, Value)], name: &str) -> String {
         .iter()
         .find(|(key, _)| key == name)
         .map_or_else(String::new, |(_, value)| value.to_string())
+}
+
+/// Format-Table and Format-List have their own views of modules, which are
+/// not rendered here.
+pub(super) fn check_default_view(input: &[Value], unselected: bool) -> Result<(), EngineError> {
+    if unselected && input.iter().any(is_module) {
+        return Err(refuse(
+            "Format-Table or Format-List of a module without properties",
+        ));
+    }
+    Ok(())
 }
 
 /// The default view of module objects.
@@ -235,7 +307,7 @@ fn strings(values: Vec<Value>) -> Vec<String> {
         .collect()
 }
 
-fn matching(patterns: &[String], name: &str) -> bool {
+pub(super) fn matching(patterns: &[String], name: &str) -> bool {
     patterns
         .iter()
         .any(|pattern| ops::wildcard_match(name, pattern, false))
@@ -282,6 +354,12 @@ impl Engine {
                 Some(loading) if loading.explicit => loading.exports.clone(),
                 _ => Exports {
                     functions: engine.functions.module_definitions(),
+                    // A script file exports its aliases too; New-Module does not.
+                    aliases: if path.is_some() {
+                        engine.aliases.module_definitions()
+                    } else {
+                        Vec::new()
+                    },
                     ..Exports::default()
                 },
             };
@@ -467,7 +545,9 @@ impl Engine {
             .map_err(|_| refuse("New-Module without a current directory"))?;
         let path = base.join(super::closure::dynamic_name());
         let (path, base) = (path.to_string_lossy(), base.to_string_lossy());
-        let module = self.new_script_module(description(&name, &path, &base, &Exports::default()));
+        let meta = Meta::default();
+        let empty = description(&name, &path, &base, &Exports::default(), &meta);
+        let module = self.new_script_module(empty);
         let body =
             FunctionDef::from_block_value(&block.bind(ScriptEnvironment::Module(module.clone())))?;
         let (output, exports) = match self.run_module_body(&module, &body, values, None) {
@@ -476,7 +556,7 @@ impl Engine {
             }
             other => other?,
         };
-        module.publish(description(&name, &path, &base, &exports));
+        module.publish(description(&name, &path, &base, &exports, &meta));
         self.install_exports(&module, &exports, false);
         self.created_modules.push((module.clone(), exports));
         Ok(if result {
@@ -694,10 +774,12 @@ impl Engine {
                 return Err(refuse("importing this directory"));
             };
             let stem = stem.to_string_lossy().into_owned();
-            if path.join(format!("{stem}.psd1")).is_file() {
-                return Err(refuse("importing a module manifest"));
-            }
-            path = path.join(format!("{stem}.psm1"));
+            let manifest = path.join(format!("{stem}.psd1"));
+            path = if manifest.is_file() {
+                manifest
+            } else {
+                path.join(format!("{stem}.psm1"))
+            };
         } else if path.extension().is_none() && !path.is_file() {
             let manifest = path.with_extension("psd1");
             path = if manifest.is_file() {
@@ -712,12 +794,12 @@ impl Engine {
         if !path.is_file() {
             return missing(self);
         }
-        match extension.as_deref() {
-            Some("psm1") => {}
+        let manifest = match extension.as_deref() {
+            Some("psm1") => false,
+            Some("psd1") => true,
             Some("ps1") => return self.import_script(&path).map(|()| None),
-            Some("psd1") => return Err(refuse("importing a module manifest")),
             _ => return Err(refuse("importing this kind of file")),
-        }
+        };
         let path = super::localized_data::full_path(&path);
         let name = path
             .file_stem()
@@ -737,26 +819,49 @@ impl Engine {
             }
             self.remove_loaded(&name);
         }
-        let bytes = std::fs::read(&path).map_err(|_| refuse("an unreadable module file"))?;
-        let source = encoding::decode_with_bom(&bytes).into_owned();
-        let mut body = FunctionDef::from_script_block(parse(&source)?);
-        body.file = Some(path.to_string_lossy().as_ref().into());
-        let shown = path.to_string_lossy();
         let base = path
             .parent()
             .map(|parent| parent.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let module = self.new_script_module(description(&name, &shown, &base, &Exports::default()));
-        let result = self.run_module_body(&module, &body, options.arguments.clone(), Some(&path));
-        let (_, exports) = match result {
-            Err(EngineError::Script(failure)) => {
-                return Err(EngineError::Script(failure.with_id_suffix(
-                    ",Microsoft.PowerShell.Commands.ImportModuleCommand",
-                )));
+        let (script, meta, filter) = if manifest {
+            match self.read_manifest(&path, "Import-Module")? {
+                Ok(read) => (read.root.clone(), read.meta.clone(), Some(read)),
+                Err(record) => {
+                    self.cmdlet_result::<()>(Err(terminating(record)), named)?;
+                    return Ok(None);
+                }
             }
-            other => other?,
+        } else {
+            (Some(path.clone()), Meta::default(), None)
         };
-        module.publish(description(&name, &shown, &base, &exports));
+        // A module with a root script reports that file as its path.
+        let shown = script
+            .as_deref()
+            .unwrap_or(path.as_path())
+            .to_string_lossy()
+            .into_owned();
+        let empty = description(&name, &shown, &base, &Exports::default(), &meta);
+        let module = self.new_script_module(empty);
+        let mut exports = Exports::default();
+        if let Some(script) = &script {
+            let bytes = std::fs::read(script).map_err(|_| refuse("an unreadable module file"))?;
+            let source = encoding::decode_with_bom(&bytes).into_owned();
+            let mut body = FunctionDef::from_script_block(parse(&source)?);
+            body.file = Some(script.to_string_lossy().as_ref().into());
+            let arguments = options.arguments.clone();
+            exports = match self.run_module_body(&module, &body, arguments, Some(script)) {
+                Err(EngineError::Script(failure)) => {
+                    return Err(EngineError::Script(failure.with_id_suffix(
+                        ",Microsoft.PowerShell.Commands.ImportModuleCommand",
+                    )));
+                }
+                other => other?.1,
+            };
+        }
+        if let Some(filter) = filter {
+            filter.restrict(&mut exports);
+        }
+        module.publish(description(&name, &shown, &base, &exports, &meta));
         self.install_exports(&module, &exports, options.global);
         self.register_module(&module, Some(path), &exports, !options.unchecked)?;
         self.created_modules.push((module.clone(), exports));

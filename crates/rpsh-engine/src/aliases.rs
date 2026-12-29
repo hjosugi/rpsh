@@ -78,6 +78,24 @@ pub(super) fn available_export(name: &str, module: &'static BuiltinModule) -> Va
     alias_info(name, None, Options::None, Some(module), "")
 }
 
+/// The command object a module lists for an alias it exports.
+pub(super) fn module_export(name: &str, definition: &str, module: &str, version: Value) -> Value {
+    let definition = Some(definition).filter(|definition| !definition.is_empty());
+    let info = alias_info(name, definition, Options::None, None, "");
+    let Value::Object(entries) = info else {
+        return info;
+    };
+    let entries = entries.iter().map(|(key, value)| {
+        let value = match key.as_str() {
+            "Source" | "ModuleName" => Value::String(module.into()),
+            "Version" => version.clone(),
+            _ => value.clone(),
+        };
+        (key.clone(), value)
+    });
+    Value::object(entries.collect())
+}
+
 fn alias_info(
     name: &str,
     definition: Option<&str>,
@@ -304,6 +322,8 @@ impl Aliases {
                 .0
                 .values()
                 .flatten()
+                // Aliases that came with a built-in module are not the module's own.
+                .filter(|alias| alias.module.is_none())
                 .map(|alias| (alias.name.clone(), alias.definition.clone()))
                 .collect();
             all.sort_by_cached_key(|(name, _)| name.to_ascii_lowercase());

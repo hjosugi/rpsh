@@ -167,6 +167,7 @@ lang/variables
 lang/wildcard
 modules/import
 modules/import-many
+modules/module-manifest
 modules/module-session
 modules/new-module
 modules/new-modulemanifest

@@ -1,13 +1,17 @@
-//! New-ModuleManifest. Upstream: `NewModuleManifestCommand`. The file is the
-//! reference's commented template with the supplied values filled in.
+//! New-ModuleManifest, Test-ModuleManifest and the manifest reading that
+//! Import-Module shares with them. Upstream: `NewModuleManifestCommand`,
+//! `TestModuleManifestCommand` and `ModuleCmdletBase.LoadModuleManifest`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rpsh_runtime::{RuntimeError, Value, ops};
+use rpsh_syntax::{ExprKind, Statement, parse};
 
+use super::data_file::{Data, classify};
+use super::script_module::{Exports, Meta, description, matching};
 use super::{
-    ArgumentBinding, Engine, EngineError, PreparedArguments, ScriptException, errors,
-    flatten_value, functions, localized_data::full_path,
+    ArgumentBinding, Engine, EngineError, PreparedArguments, ScriptException, encoding, errors,
+    expand_glob, expand_home, flatten_value, functions, localized_data::full_path,
 };
 
 fn refuse(feature: &'static str) -> EngineError {
@@ -340,7 +344,479 @@ fn specification(value: &Value) -> Result<String, EngineError> {
     ))
 }
 
+const MEMBERS: &[&str] = &[
+    "ModuleToProcess",
+    "NestedModules",
+    "GUID",
+    "Author",
+    "CompanyName",
+    "Copyright",
+    "ModuleVersion",
+    "Description",
+    "PowerShellVersion",
+    "PowerShellHostName",
+    "PowerShellHostVersion",
+    "CLRVersion",
+    "DotNetFrameworkVersion",
+    "ProcessorArchitecture",
+    "RequiredModules",
+    "TypesToProcess",
+    "FormatsToProcess",
+    "ScriptsToProcess",
+    "PrivateData",
+    "RequiredAssemblies",
+    "ModuleList",
+    "FileList",
+    "FunctionsToExport",
+    "VariablesToExport",
+    "AliasesToExport",
+    "CmdletsToExport",
+    "DscResourcesToExport",
+    "CompatiblePSEditions",
+    "HelpInfoURI",
+    "RootModule",
+    "DefaultCommandPrefix",
+];
+
+/// A validated manifest.
+#[derive(Debug, Clone)]
+pub(super) struct Manifest {
+    /// The script the manifest runs, if it names one.
+    pub(super) root: Option<PathBuf>,
+    pub(super) meta: Meta,
+    functions: Option<Vec<String>>,
+    variables: Option<Vec<String>>,
+    aliases: Option<Vec<String>>,
+}
+
+impl Manifest {
+    /// Keep the exports the manifest also names.
+    pub(super) fn restrict(&self, exports: &mut Exports) {
+        if let Some(patterns) = &self.functions {
+            exports
+                .functions
+                .retain(|function| matching(patterns, &function.name));
+        }
+        if let Some(patterns) = &self.variables {
+            exports
+                .variables
+                .retain(|(name, _)| matching(patterns, name));
+        }
+        if let Some(patterns) = &self.aliases {
+            exports.aliases.retain(|(name, _)| matching(patterns, name));
+        }
+    }
+}
+
+fn record(
+    command: &str,
+    id: &str,
+    category: &str,
+    target: &str,
+    exception_type: &str,
+    message: &str,
+) -> Value {
+    let reason = exception_type.rsplit('.').next().unwrap_or(exception_type);
+    let exception = Value::object(vec![
+        ("__TypeName".into(), Value::String(exception_type.into())),
+        ("Message".into(), Value::String(message.into())),
+        ("InnerException".into(), Value::Null),
+    ]);
+    errors::record_with_exception(
+        &format!(
+            "{id},Microsoft.PowerShell.Commands.{}Command",
+            command.replace('-', "")
+        ),
+        &format!("{category}: ({target}:String) [{command}], {reason}"),
+        exception,
+        message,
+        Value::String(target.into()),
+    )
+}
+
+/// The functions static analysis lists for a script without running it.
+fn declared_functions(path: &Path) -> Result<Vec<String>, EngineError> {
+    let bytes = std::fs::read(path).map_err(|_| refuse("an unreadable module file"))?;
+    let script = parse(&encoding::decode_with_bom(&bytes))
+        .map_err(|_| refuse("analysing this module script"))?;
+    let mut names = Vec::new();
+    for statement in &script.statements {
+        match statement {
+            Statement::Function { name, .. } if !name.contains(':') => names.push(name.clone()),
+            Statement::Assign { .. } => {}
+            Statement::Command { name, .. }
+                if name.eq_ignore_ascii_case("Set-Alias")
+                    || name.eq_ignore_ascii_case("New-Alias") => {}
+            _ => return Err(refuse("analysing this module script")),
+        }
+    }
+    names.sort_by_cached_key(|name| name.to_ascii_lowercase());
+    Ok(names)
+}
+
+fn entry<'a>(value: &'a Value, name: &str) -> Option<&'a Value> {
+    let Value::Object(entries) = value else {
+        return None;
+    };
+    entries
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case(name))
+        .map(|(_, value)| value)
+}
+
+/// The module properties `PrivateData.PSData` fills.
+fn gallery_properties(data: &Value) -> Result<Vec<(String, Value)>, EngineError> {
+    let mut properties = Vec::new();
+    if let Some(tags) = entry(data, "Tags") {
+        // The reference lists every tag twice.
+        let once: Vec<_> = flatten_value(tags.clone())
+            .iter()
+            .map(|tag| Value::String(tag.to_string().into()))
+            .collect();
+        let twice = once.iter().chain(&once).cloned().collect::<Vec<_>>();
+        properties.push(("Tags".into(), Value::Array(twice.into())));
+    }
+    for name in ["ProjectUri", "LicenseUri", "IconUri"] {
+        if let Some(value) = entry(data, name) {
+            let uri = canonical_uri(&value.to_string()).ok_or_else(|| refuse("this module URI"))?;
+            properties.push((name.into(), super::typed_scalar("System.Uri", &uri)));
+        }
+    }
+    if let Some(notes) = entry(data, "ReleaseNotes") {
+        properties.push((
+            "ReleaseNotes".into(),
+            Value::String(notes.to_string().into()),
+        ));
+    }
+    Ok(properties)
+}
+
 impl Engine {
+    /// The outer error refuses the file; the inner one is the record the
+    /// cmdlet writes for a manifest that pwsh rejects.
+    pub(super) fn read_manifest(
+        &mut self,
+        path: &Path,
+        command: &str,
+    ) -> Result<Result<Manifest, Value>, EngineError> {
+        let shown = path.to_string_lossy().into_owned();
+        let bytes = std::fs::read(path).map_err(|_| refuse("an unreadable module manifest"))?;
+        let source = encoding::decode_with_bom(&bytes).into_owned();
+        let script = parse(&source).map_err(|_| refuse("this module manifest"))?;
+        let root = match script.single_clause() {
+            Some([Statement::Expression(expr)])
+                if matches!(expr.kind, ExprKind::Object(_))
+                    && matches!(classify(expr), Some(Data::Constant)) =>
+            {
+                expr
+            }
+            _ => return Err(refuse("this module manifest")),
+        };
+        let table = self.eval_expression(root)?;
+        let Value::Object(entries) = &table else {
+            return Err(refuse("this module manifest"));
+        };
+        let entries: Vec<(String, Value)> = super::visible_entries(entries)
+            .into_iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        let invalid: Vec<_> = entries
+            .iter()
+            .filter(|(key, _)| !MEMBERS.iter().any(|known| known.eq_ignore_ascii_case(key)))
+            .map(|(key, _)| format!("'{key}'"))
+            .collect();
+        if !invalid.is_empty() {
+            if invalid.len() > 1 {
+                return Err(refuse("several invalid manifest members"));
+            }
+            let valid: Vec<_> = MEMBERS.iter().map(|name| format!("'{name}'")).collect();
+            return Ok(Err(record(
+                command,
+                "Modules_InvalidManifestMember",
+                "InvalidData",
+                &shown,
+                "System.InvalidOperationException",
+                &format!(
+                    "The '{shown}' module cannot be imported because its manifest contains one or more members that are not valid. The valid manifest members are ({}). Remove the members that are not valid ({}), then try to import the module again.",
+                    valid.join(", "),
+                    invalid.join(", ")
+                ),
+            )));
+        }
+        let get = |name: &str| {
+            entries
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value)
+        };
+        let items = |name: &str| {
+            get(name).map(|value| {
+                flatten_value(value.clone())
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+            })
+        };
+        let text = |name: &str| get(name).map(ToString::to_string).unwrap_or_default();
+        for name in [
+            "NestedModules",
+            "RequiredModules",
+            "TypesToProcess",
+            "FormatsToProcess",
+            "ScriptsToProcess",
+            "RequiredAssemblies",
+            "DefaultCommandPrefix",
+            "PowerShellHostName",
+            "PowerShellHostVersion",
+            "ProcessorArchitecture",
+            "CLRVersion",
+            "DotNetFrameworkVersion",
+            "DscResourcesToExport",
+            "ModuleList",
+            "FileList",
+        ] {
+            if items(name).is_some_and(|items| items.iter().any(|item| !item.is_empty())) {
+                return Err(refuse("this module manifest member"));
+            }
+        }
+        for name in ["FunctionsToExport", "VariablesToExport", "AliasesToExport"] {
+            if get(name).is_some_and(|value| matches!(value, Value::Null)) {
+                return Err(refuse("a null export list in a manifest"));
+            }
+        }
+        let editions = items("CompatiblePSEditions");
+        if let Some(editions) = &editions
+            && !editions
+                .iter()
+                .any(|item| item.eq_ignore_ascii_case("Core"))
+        {
+            return Err(refuse("a manifest for another PSEdition"));
+        }
+        let Some(module_version) = get("ModuleVersion").and_then(|v| version(&v.to_string()))
+        else {
+            return Err(refuse("a manifest without a usable ModuleVersion"));
+        };
+        let mut declared = Vec::new();
+        let required = text("PowerShellVersion");
+        if !required.is_empty() {
+            let Some(required) = version(&required) else {
+                return Err(refuse("this PowerShellVersion"));
+            };
+            let numbers: Vec<i32> = required.split('.').filter_map(|n| n.parse().ok()).collect();
+            if numbers > vec![7, 7, 1] {
+                return Ok(Err(record(
+                    command,
+                    "Modules_InsufficientPowerShellVersion",
+                    "ResourceUnavailable",
+                    &shown,
+                    "System.InvalidOperationException",
+                    &format!(
+                        "The version of PowerShell on this computer is '7.7.1'. The module '{shown}' requires a minimum PowerShell version of '{required}' to run. Verify that you have the minimum required version of PowerShell installed, and then try again."
+                    ),
+                )));
+            }
+            declared.push(("PowerShellVersion".into(), super::version_value(required)));
+        }
+        if let Some(editions) = editions {
+            let editions: Vec<_> = editions
+                .into_iter()
+                .map(|edition| Value::String(edition.into()))
+                .collect();
+            declared.push(("CompatiblePSEditions".into(), Value::Array(editions.into())));
+        }
+        if let Some(uri) = get("HelpInfoURI") {
+            declared.push(("HelpInfoUri".into(), uri.clone()));
+        }
+        if let Some(data) = get("PrivateData").and_then(|data| entry(data, "PSData")) {
+            declared.extend(gallery_properties(data)?);
+        }
+        let identifier = match get("GUID") {
+            Some(value) => guid(&value.to_string()).ok_or_else(|| refuse("this manifest GUID"))?,
+            None => Meta::default().guid,
+        };
+        let directory = path.parent().unwrap_or_else(|| Path::new("/"));
+        let named = match (text("RootModule"), text("ModuleToProcess")) {
+            (root, _) if !root.is_empty() => root,
+            (_, root) => root,
+        };
+        let mut script_path = None;
+        if !named.is_empty() {
+            let mut target = full_path(&directory.join(named.replace('\\', "/")));
+            if target.extension().is_none() {
+                target.set_extension("psm1");
+            }
+            if !target
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("psm1"))
+            {
+                return Err(refuse("this kind of root module"));
+            }
+            if !target.is_file() {
+                if command != "Import-Module" {
+                    return Err(refuse("Test-ModuleManifest with a missing root module"));
+                }
+                let stem = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                return Ok(Err(record(
+                    command,
+                    "Modules_ModuleFileNotFound",
+                    "ResourceUnavailable",
+                    &stem,
+                    "System.Management.Automation.PSInvalidOperationException",
+                    &format!(
+                        "The module to process '{named}', listed in field 'ModuleToProcess/RootModule' of module manifest '{shown}' was not processed because no valid module was found in any module directory."
+                    ),
+                )));
+            }
+            script_path = Some(target);
+        }
+        Ok(Ok(Manifest {
+            meta: Meta {
+                version: module_version,
+                guid: identifier,
+                author: text("Author"),
+                company: text("CompanyName"),
+                copyright: text("Copyright"),
+                description: text("Description"),
+                private_data: get("PrivateData").cloned().unwrap_or(Value::Null),
+                root_module: if named.is_empty() {
+                    Value::Null
+                } else {
+                    Value::String(named.into())
+                },
+                script: script_path.is_some(),
+                declared,
+            },
+            root: script_path,
+            functions: items("FunctionsToExport"),
+            variables: items("VariablesToExport"),
+            aliases: items("AliasesToExport"),
+        }))
+    }
+
+    pub(super) fn test_module_manifest(
+        &mut self,
+        arguments: &PreparedArguments<'_>,
+        pipeline: Option<&[Value]>,
+    ) -> Result<Vec<Value>, EngineError> {
+        let (positional, named) = self.evaluate_arguments(arguments)?;
+        let mut paths: Vec<Value> = pipeline.map_or_else(Vec::new, <[Value]>::to_vec);
+        paths.extend(positional);
+        for (key, value) in &named {
+            match key.to_ascii_lowercase().as_str() {
+                "path" => paths.push(value.clone()),
+                "erroraction" | "ea" => {}
+                _ => return Err(refuse("this Test-ModuleManifest parameter")),
+            }
+        }
+        if paths.is_empty() {
+            return Err(refuse("Test-ModuleManifest without a path"));
+        }
+        let mut outputs = Vec::new();
+        for given in paths {
+            let given = given.to_string();
+            let mut path = expand_home(&given);
+            if path.contains(['*', '?', '[']) {
+                let mut matched = expand_glob(&path);
+                if matched.len() != 1 {
+                    return Err(refuse("a manifest wildcard without one match"));
+                }
+                path = matched.remove(0);
+            }
+            if !Path::new(&path).is_file() {
+                let failure = record(
+                    "Test-ModuleManifest",
+                    "Modules_ModuleNotFound",
+                    "ResourceUnavailable",
+                    &given,
+                    "System.IO.FileNotFoundException",
+                    &format!(
+                        "The specified module '{given}' was not loaded because no valid module file was found in any module directory."
+                    ),
+                );
+                self.cmdlet_result::<()>(
+                    Err(EngineError::Script(ScriptException::new(failure))),
+                    &named,
+                )?;
+                continue;
+            }
+            if !path.to_ascii_lowercase().ends_with(".psd1") {
+                return Err(refuse("Test-ModuleManifest of another kind of file"));
+            }
+            let path = full_path(Path::new(&path));
+            let Ok(manifest) = self.read_manifest(&path, "Test-ModuleManifest")? else {
+                return Err(refuse("Test-ModuleManifest of an invalid manifest"));
+            };
+            outputs.push(self.manifest_module(&path, manifest)?);
+        }
+        Ok(outputs)
+    }
+
+    /// The module object a manifest describes without being loaded.
+    fn manifest_module(
+        &mut self,
+        path: &Path,
+        mut manifest: Manifest,
+    ) -> Result<Value, EngineError> {
+        let wild = |name: &String| name.contains(['*', '?', '[']);
+        let literal = |patterns: &Option<Vec<String>>| {
+            patterns
+                .iter()
+                .flatten()
+                .filter(|name| !wild(name))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        let exact = manifest
+            .functions
+            .as_ref()
+            .is_some_and(|names| !names.iter().any(wild));
+        let mut names = match &manifest.root {
+            Some(root) if !exact => {
+                let mut names = declared_functions(root)?;
+                if let Some(patterns) = &manifest.functions {
+                    names.retain(|name| matching(patterns, name));
+                }
+                names
+            }
+            _ => literal(&manifest.functions),
+        };
+        names.sort_by_cached_key(|name| name.to_ascii_lowercase());
+        let mut exports = Exports::default();
+        for name in names {
+            let body = parse("").map_err(|_| refuse("an empty function body"))?;
+            let mut function = super::FunctionDef::from_script_block(body);
+            function.name = name;
+            exports.functions.push(function);
+        }
+        for name in literal(&manifest.variables) {
+            exports.variables.push((name, Value::Null));
+        }
+        for name in literal(&manifest.aliases) {
+            exports.aliases.push((name, String::new()));
+        }
+        if let Some(root) = &manifest.root {
+            let file = root
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            manifest.meta.root_module = Value::String(file.into());
+        }
+        let name = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let base = path
+            .parent()
+            .map(|parent| parent.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let shown = path.to_string_lossy();
+        let described = description(&name, &shown, &base, &exports, &manifest.meta);
+        Ok(Value::Module(self.new_script_module(described)))
+    }
+
     pub(super) fn new_module_manifest(
         &mut self,
         arguments: &PreparedArguments<'_>,

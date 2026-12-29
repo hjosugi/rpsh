@@ -354,10 +354,12 @@ impl FunctionDef {
             ),
             (
                 "Version".into(),
-                if module_name.is_empty() {
-                    Value::Null
-                } else {
-                    super::version_value("0.0".into())
+                match &self.environment {
+                    rpsh_runtime::ScriptEnvironment::Module(module) => {
+                        super::script_module::module_version(module)
+                    }
+                    _ if module_name.is_empty() => Value::Null,
+                    _ => super::version_value("0.0".into()),
                 },
             ),
             ("Visibility".into(), Value::String("Public".into())),

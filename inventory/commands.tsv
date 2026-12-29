@@ -55,7 +55,7 @@ Microsoft.PowerShell.Core	Set-StrictMode	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Start-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Stop-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Switch-Process	Cmdlet	linux-x64	partial
-Microsoft.PowerShell.Core	Test-ModuleManifest	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Core	Test-ModuleManifest	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Core	Update-Help	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Wait-Job	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Core	Where-Object	Cmdlet	linux-x64	todo
