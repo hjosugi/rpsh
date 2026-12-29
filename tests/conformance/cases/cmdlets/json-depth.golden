@@ -1,0 +1,31 @@
+rpsh-golden-v2
+exit=0
+WARNING: Resulting JSON is truncated as serialization has exceeded the set depth of 2.
+{"a":{"b":{"c":"System.Collections.Hashtable"}}}
+WARNING: Resulting JSON is truncated as serialization has exceeded the set depth of 0.
+{"a":"System.Collections.Hashtable","c":"1 System.Object[]","e":"@{f=1}"}
+WARNING: Resulting JSON is truncated as serialization has exceeded the set depth of 1.
+{"a":{"b":1},"c":[1,"2 System.Object[]"],"e":{"f":1,"g":"x"}}
+WARNING: Resulting JSON is truncated as serialization has exceeded the set depth of 0.
+{"a":"System.Collections.Hashtable","o":"System.Collections.Specialized.OrderedDictionary"}
+WARNING: Resulting JSON is truncated as serialization has exceeded the set depth of 2.
+[1,[2,[3,"4 System.Object[]"]]]
+{"a":{"b":{"c":{"d":1}}}}
+{"d":1.0,"e":-2.0,"f":1E+20,"g":1.5E-07,"h":100.0,"i":0.1,"j":3.0}
+{"s":"a\u2028b\bc\fd<>&'e é"}
+{"s":"\u003c\u003e\u0026\u0027é\n"}
+{"s":"<>&'\u00e9\n"}
+{
+  "list": [
+    1,
+    2
+  ],
+  "v": {
+    "Major": 1,
+    "Minor": 2,
+    "Build": 3,
+    "Revision": -1,
+    "MajorRevision": -1,
+    "MinorRevision": -1
+  }
+}

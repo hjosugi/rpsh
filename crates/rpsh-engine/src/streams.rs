@@ -358,6 +358,27 @@ impl Engine {
         })
     }
 
+    /// A warning from another cmdlet, under its `-WarningAction` or
+    /// `$WarningPreference`.
+    pub(super) fn cmdlet_warning(
+        &mut self,
+        named: &[(String, Value)],
+        text: &str,
+    ) -> Result<(), EngineError> {
+        let action = named
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("warningaction"))
+            .map(|(_, value)| value.clone());
+        let bound = Bound {
+            warning_action: action,
+            ..Bound::default()
+        };
+        if self.stream_action(Writer::Warning, &bound)? == Some(Action::Continue) {
+            self.show_host(format!("WARNING: {text}\n"))?;
+        }
+        Ok(())
+    }
+
     /// Show text on the host. With a real console it appears at once;
     /// otherwise it waits for the next write to the caller's output.
     fn show_host(&mut self, text: String) -> Result<(), EngineError> {

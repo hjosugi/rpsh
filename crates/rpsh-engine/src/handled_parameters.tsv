@@ -9,13 +9,13 @@ compare-object	CaseSensitive,Culture,DifferenceObject,ExcludeDifferent,IncludeEq
 convert-path	Force,LiteralPath,Path	
 convertfrom-clixml	InputObject	
 convertfrom-csv	Delimiter,Header	
-convertfrom-json	AsHashtable	
+convertfrom-json	AsHashtable,InputObject,NoEnumerate	
 convertfrom-securestring	AsPlainText,SecureString	
 convertfrom-stringdata	Delimiter,StringData	
 convertto-clixml	Depth,InputObject	
 convertto-csv	Delimiter,IncludeTypeInformation,NoHeader,QuoteFields,UseQuotes	
 convertto-html	As,Body,Charset,CssUri,Fragment,Head,InputObject,Meta,PostContent,PreContent,Property,Title,Transitional	cu,uri
-convertto-json	AsArray,Compress,InputObject	
+convertto-json	AsArray,Compress,Depth,EscapeHandling,InputObject	
 convertto-securestring	AsPlainText,Force,String	
 convertto-xml	As,Depth,InputObject,NoTypeInformation	
 copy-item	Confirm,Destination,Force,LiteralPath,PassThru,Path,Recurse,WhatIf	

@@ -1,0 +1,15 @@
+rpsh-golden-v2
+exit=0
+item 1
+item 2
+0
+2 2
+2
+2
+3
+Int64
+Int64
+1;2
+1;2
+2
+True

@@ -68,6 +68,8 @@ cmdlets/item-property-changes
 cmdlets/item-props
 cmdlets/join-path
 cmdlets/json
+cmdlets/json-depth
+cmdlets/json-enumerate
 cmdlets/json-pretty
 cmdlets/locations
 cmdlets/measure-command

@@ -58,6 +58,7 @@ mod item_property;
 mod item_property_changes;
 mod jobs;
 mod join_path;
+mod json_write;
 mod localized_data;
 mod location;
 mod manifest;
@@ -6662,44 +6663,55 @@ impl Engine {
             }
             "convertto-json" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
-                let compress = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("compress") && ops::is_true(value)
-                });
+                let option = |wanted: &str| function_drive::option(&named, &[wanted]);
+                let depth = match option("depth") {
+                    None => 2,
+                    Some(value) => convert_int32(value)
+                        .ok()
+                        .and_then(|depth| usize::try_from(depth).ok())
+                        .filter(|depth| *depth <= 100)
+                        .ok_or(RuntimeError::NotImplemented {
+                            feature: "ConvertTo-Json -Depth outside 0 to 100",
+                        })?,
+                };
+                let escape = match option("escapehandling") {
+                    None => json_write::Escape::Default,
+                    Some(value) => json_write::Escape::named(&value.to_string()).ok_or(
+                        RuntimeError::NotImplemented {
+                            feature: "this ConvertTo-Json -EscapeHandling",
+                        },
+                    )?,
+                };
+                let flag = |wanted: &str| option(wanted).is_some_and(ops::is_true);
                 let values = if input.len() > 1 {
                     vec![Value::array(input.to_vec())]
                 } else if !input.is_empty() {
                     input.to_vec()
-                } else if let Some((_, value)) = named
-                    .iter()
-                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
-                {
+                } else if let Some(value) = option("inputobject") {
                     vec![value.clone()]
                 } else {
-                    positional
+                    positional.clone()
                 };
-                let as_array = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("asarray") && ops::is_true(value)
-                });
-                if as_array {
-                    let array = match values.as_slice() {
+                let values = if flag("asarray") {
+                    vec![match values.as_slice() {
                         [value] if value.sequence().is_some() => value.clone(),
                         _ => Value::array(values),
-                    };
-                    let text = if compress {
-                        json_stringify(&array)?
-                    } else {
-                        json_stringify_pretty(&array, 0)?
-                    };
-                    return Ok(Some(vec![Value::String(text.into())]));
-                }
+                    }]
+                } else {
+                    values
+                };
+                let mut writer = json_write::Writer::new(depth, flag("compress"), escape);
                 let mut outputs = Vec::new();
                 for value in values {
-                    let text = if compress {
-                        json_stringify(&value)?
-                    } else {
-                        json_stringify_pretty(&value, 0)?
-                    };
-                    outputs.push(Value::String(text.into()));
+                    outputs.push(Value::String(writer.text(&value)?.into()));
+                }
+                if writer.truncated {
+                    self.cmdlet_warning(
+                        &named,
+                        &format!(
+                            "Resulting JSON is truncated as serialization has exceeded the set depth of {depth}."
+                        ),
+                    )?;
                 }
                 Ok(Some(outputs))
             }
@@ -6805,25 +6817,46 @@ impl Engine {
             }
             "convertfrom-json" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
-                let as_hashtable = named.iter().any(|(name, value)| {
-                    name.eq_ignore_ascii_case("ashashtable") && ops::is_true(value)
-                });
-                let values: Vec<Value> = if input.is_empty() {
-                    positional
-                        .iter()
-                        .flat_map(|value| flatten_value(value.clone()))
-                        .collect()
-                } else {
+                let option = |wanted: &str| function_drive::option(&named, &[wanted]);
+                let flag = |wanted: &str| option(wanted).is_some_and(ops::is_true);
+                let values: Vec<Value> = if !input.is_empty() {
                     input.to_vec()
+                } else if let Some(value) = option("inputobject") {
+                    vec![value.clone()]
+                } else {
+                    positional.clone()
+                };
+                let texts: Vec<String> = values
+                    .iter()
+                    .map(|value| value.to_ps_string().to_string_lossy())
+                    .collect();
+                // Several strings are one document each when the first one is
+                // a document by itself, and otherwise the lines of one.
+                let documents = if texts.len() > 1
+                    && matches!(json_parse(&texts[0]), Ok(value) if !value.is_null_like())
+                {
+                    texts
+                } else if texts.len() > 1 {
+                    vec![texts.join("\n")]
+                } else {
+                    texts
                 };
                 let mut outputs = Vec::new();
-                for item in values {
-                    let value = json_parse(&item.to_string())?;
-                    outputs.push(if as_hashtable {
+                for document in documents {
+                    let value = json_parse(&document)?;
+                    let value = if flag("ashashtable") {
                         mark_json_hashtables(value)
                     } else {
                         value
-                    });
+                    };
+                    match value.sequence() {
+                        Some(items) if !flag("noenumerate") => {
+                            outputs.extend(items.iter().cloned());
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    outputs.push(value);
                 }
                 Ok(Some(outputs))
             }
@@ -8071,151 +8104,6 @@ fn extended_string(value: &Value) -> Option<PsString> {
     })
 }
 
-fn json_stringify(value: &Value) -> Result<String, RuntimeError> {
-    json_compact(value, &mut Vec::new())
-}
-
-/// An object may hold itself. pwsh truncates such a value at `-Depth`, which
-/// rpsh does not do yet, so it is refused. `outer` holds the enclosing objects.
-fn json_enter(object: &Object, outer: &mut Vec<Object>) -> Result<(), RuntimeError> {
-    if outer.iter().any(|seen| seen.same(object)) {
-        return Err(RuntimeError::NotImplemented {
-            feature: "ConvertTo-Json of an object that holds itself",
-        });
-    }
-    outer.push(object.clone());
-    Ok(())
-}
-
-fn json_compact(value: &Value, outer: &mut Vec<Object>) -> Result<String, RuntimeError> {
-    if let Some(text) = extended_string(value) {
-        return Ok(json_quote(&text.to_string_lossy()));
-    }
-    let value = value.base_value();
-    match value {
-        Value::Null | Value::AutomationNull => Ok("null".to_owned()),
-        Value::Bool(value) => Ok(value.to_string()),
-        Value::Char(unit) => {
-            let ch = char::from_u32(u32::from(*unit)).unwrap_or(char::REPLACEMENT_CHARACTER);
-            Ok(json_quote(&ch.to_string()))
-        }
-        Value::Int32(_)
-        | Value::Int64(_)
-        | Value::UInt32(_)
-        | Value::UInt64(_)
-        | Value::Int16(_)
-        | Value::UInt16(_)
-        | Value::Byte(_)
-        | Value::SByte(_)
-        | Value::Double(_) => Ok(value.to_string()),
-        Value::String(text) => Ok(json_quote(&text.to_string_lossy())),
-        Value::Array(items) | Value::StringArray(items) => {
-            let mut parts = Vec::with_capacity(items.len());
-            for item in items.iter() {
-                parts.push(json_compact(item, outer)?);
-            }
-            Ok(format!("[{}]", parts.join(",")))
-        }
-        Value::Object(object) => {
-            json_enter(object, outer)?;
-            let entries = object.entries();
-            refuse_job_json(&entries)?;
-            let mut parts = Vec::with_capacity(entries.len());
-            for (name, value) in entries.iter() {
-                if is_hidden(name) {
-                    continue;
-                }
-                parts.push(format!(
-                    "{}:{}",
-                    json_quote(name),
-                    json_compact(value, outer)?
-                ));
-            }
-            outer.pop();
-            Ok(format!("{{{}}}", parts.join(",")))
-        }
-        _ => Err(RuntimeError::NotImplemented {
-            feature: "ConvertTo-Json for this value",
-        }),
-    }
-}
-
-fn json_stringify_pretty(value: &Value, indent: usize) -> Result<String, RuntimeError> {
-    json_pretty(value, indent, &mut Vec::new())
-}
-
-fn json_pretty(
-    value: &Value,
-    indent: usize,
-    outer: &mut Vec<Object>,
-) -> Result<String, RuntimeError> {
-    if let Some(text) = extended_string(value) {
-        return Ok(json_quote(&text.to_string_lossy()));
-    }
-    if let Value::Object(entries) = value {
-        let entries = entries.entries();
-        refuse_job_json(&entries)?;
-    }
-    let pad = " ".repeat(indent);
-    let inner = " ".repeat(indent + 2);
-    match value {
-        Value::Array(items) | Value::StringArray(items) if !items.is_empty() => {
-            let mut parts = Vec::with_capacity(items.len());
-            for item in items.iter() {
-                parts.push(format!("{inner}{}", json_pretty(item, indent + 2, outer)?));
-            }
-            Ok(format!("[\n{}\n{pad}]", parts.join(",\n")))
-        }
-        Value::Object(object) if object.entries().iter().any(|(key, _)| !is_hidden(key)) => {
-            json_enter(object, outer)?;
-            let mut parts = Vec::new();
-            for (name, value) in object.entries().iter() {
-                if is_hidden(name) {
-                    continue;
-                }
-                parts.push(format!(
-                    "{inner}{}: {}",
-                    json_quote(name),
-                    json_pretty(value, indent + 2, outer)?
-                ));
-            }
-            outer.pop();
-            Ok(format!("{{\n{}\n{pad}}}", parts.join(",\n")))
-        }
-        _ => json_compact(value, outer),
-    }
-}
-
-/// A job's state is read live and is only part of the object.
-fn refuse_job_json(entries: &[(String, Value)]) -> Result<(), RuntimeError> {
-    if entries.iter().any(|(name, _)| name == events::STATE) {
-        return Err(RuntimeError::NotImplemented {
-            feature: "ConvertTo-Json of a job",
-        });
-    }
-    Ok(())
-}
-
-fn json_quote(text: &str) -> String {
-    let mut out = String::from("\"");
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            ch if (ch as u32) < 0x20 => {
-                use std::fmt::Write as _;
-                let _ = write!(out, "\\u{:04x}", ch as u32);
-            }
-            ch => out.push(ch),
-        }
-    }
-    out.push('"');
-    out
-}
-
 fn mark_json_hashtables(value: Value) -> Value {
     match value {
         Value::Object(entries) => {
@@ -8371,9 +8259,7 @@ impl JsonParser {
             self.at += 1;
         }
         let text: String = self.chars[start..self.at].iter().collect();
-        if let Ok(value) = text.parse::<i32>() {
-            Ok(Value::Int32(value))
-        } else if let Ok(value) = text.parse::<i64>() {
+        if let Ok(value) = text.parse::<i64>() {
             Ok(Value::Int64(value))
         } else if let Ok(value) = text.parse::<f64>() {
             Ok(Value::Double(value))
@@ -8426,7 +8312,19 @@ impl JsonParser {
             };
             self.expect(':')?;
             let value = self.value()?;
-            entries.push((key.to_string_lossy(), value));
+            let key = key.to_string_lossy();
+            match entries
+                .iter_mut()
+                .find(|(name, _): &&mut (String, Value)| name.to_lowercase() == key.to_lowercase())
+            {
+                Some((name, old)) if *name == key => *old = value,
+                Some(_) => {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "JSON names that differ only in case",
+                    });
+                }
+                None => entries.push((key, value)),
+            }
             self.whitespace();
             match self.peek() {
                 Some(',') => {
