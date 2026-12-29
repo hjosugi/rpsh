@@ -127,8 +127,8 @@ Microsoft.PowerShell.PSResourceGet	Unregister-PSResourceRepository	Cmdlet	linux-
 Microsoft.PowerShell.PSResourceGet	Update-PSModuleManifest	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.PSResourceGet	Update-PSResource	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.PSResourceGet	Update-PSScriptFileInfo	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Security	ConvertFrom-SecureString	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Security	ConvertTo-SecureString	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Security	ConvertFrom-SecureString	Cmdlet	linux-x64	partial
+Microsoft.PowerShell.Security	ConvertTo-SecureString	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Security	Get-CmsMessage	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Security	Get-Credential	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Security	Get-ExecutionPolicy	Cmdlet	linux-x64	partial

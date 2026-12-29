@@ -1021,15 +1021,15 @@ Update-PSScriptFileInfo	RequiredModules	System.Collections.Hashtable[]	*		linux-
 Update-PSScriptFileInfo	RequiredScripts	System.String[]	*		linux-x64	todo
 Update-PSScriptFileInfo	Tags	System.String[]	*	Tag	linux-x64	todo
 Update-PSScriptFileInfo	Version	System.String	*		linux-x64	todo
-ConvertFrom-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	AsPlainText		linux-x64	todo
+ConvertFrom-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	AsPlainText		linux-x64	partial
 ConvertFrom-SecureString	Key	System.Byte[]	Open		linux-x64	todo
 ConvertFrom-SecureString	SecureKey	System.Security.SecureString	Secure		linux-x64	todo
-ConvertFrom-SecureString	SecureString	System.Security.SecureString	*		linux-x64	todo
-ConvertTo-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	PlainText		linux-x64	todo
-ConvertTo-SecureString	Force	System.Management.Automation.SwitchParameter	PlainText		linux-x64	todo
+ConvertFrom-SecureString	SecureString	System.Security.SecureString	*		linux-x64	partial
+ConvertTo-SecureString	AsPlainText	System.Management.Automation.SwitchParameter	PlainText		linux-x64	partial
+ConvertTo-SecureString	Force	System.Management.Automation.SwitchParameter	PlainText		linux-x64	partial
 ConvertTo-SecureString	Key	System.Byte[]	Open		linux-x64	todo
 ConvertTo-SecureString	SecureKey	System.Security.SecureString	Secure		linux-x64	todo
-ConvertTo-SecureString	String	System.String	*		linux-x64	todo
+ConvertTo-SecureString	String	System.String	*		linux-x64	partial
 Get-CmsMessage	Content	System.String	ByContent		linux-x64	todo
 Get-CmsMessage	LiteralPath	System.String	ByLiteralPath		linux-x64	todo
 Get-CmsMessage	Path	System.String	ByPath		linux-x64	todo

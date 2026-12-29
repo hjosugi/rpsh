@@ -47,6 +47,7 @@ mod native;
 mod preferences;
 mod process;
 mod process_control;
+mod secure_string;
 use process_control::Control;
 mod progress;
 mod proxy_command;
@@ -2906,6 +2907,12 @@ impl Engine {
                 .map(Some),
             "set-executionpolicy" => self
                 .set_execution_policy(arguments, pipeline.is_some())
+                .map(Some),
+            "convertto-securestring" => self
+                .convert_to_secure_string(arguments, input, pipeline.is_some())
+                .map(Some),
+            "convertfrom-securestring" => self
+                .convert_from_secure_string(arguments, input, pipeline.is_some())
                 .map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -9216,6 +9223,8 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "ConvertTo-SecureString",
+    "ConvertFrom-SecureString",
     "Get-ExecutionPolicy",
     "Set-ExecutionPolicy",
     "Start-Process",

@@ -63,6 +63,7 @@ cmdlets/path-ops
 cmdlets/providers
 cmdlets/proxy-command
 cmdlets/remove-glob
+cmdlets/secure-string
 cmdlets/select-input-object
 cmdlets/select-wait
 cmdlets/sort-options

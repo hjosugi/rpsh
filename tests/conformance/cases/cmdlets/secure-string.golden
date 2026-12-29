@@ -1,0 +1,19 @@
+rpsh-golden-v2
+exit=0
+[System.Security.SecureString] length=3 name=SecureString
+System.Security.SecureString
+610062006300
+abc
+abc
+6800e9006c006c006f00ac20
+1
+2
+AB
+5
+True
+ImportSecureString_InvalidArgument,Microsoft.PowerShell.Commands.ConvertToSecureStringCommand | InvalidArgument: (:) [ConvertTo-SecureString], PSArgumentException | The parameter value "abc" is not a valid encrypted string.
+ImportSecureString_InvalidArgument,Microsoft.PowerShell.Commands.ConvertToSecureStringCommand | InvalidArgument: (:) [ConvertTo-SecureString], PSArgumentException | Could not decrypt data. The data was not encrypted with this key.
+System.FormatException,Microsoft.PowerShell.Commands.ConvertToSecureStringCommand | NotSpecified: (:) [ConvertTo-SecureString], FormatException | The input string '1z' was not in a correct format.
+ParameterArgumentValidationErrorEmptyStringNotAllowed,Microsoft.PowerShell.Commands.ConvertToSecureStringCommand | InvalidData: (:) [ConvertTo-SecureString], ParameterBindingValidationException | Cannot bind argument to parameter 'String' because it is an empty string.
+ParameterArgumentValidationErrorNullNotAllowed,Microsoft.PowerShell.Commands.ConvertFromSecureStringCommand | InvalidData: (:) [ConvertFrom-SecureString], ParameterBindingValidationException | Cannot bind argument to parameter 'SecureString' because it is null.
+CannotConvertArgumentNoMessage,Microsoft.PowerShell.Commands.ConvertFromSecureStringCommand | InvalidArgument: (:) [ConvertFrom-SecureString], ParameterBindingException | Cannot bind parameter 'SecureString'. Cannot convert the value of type "System.String" to type "System.Security.SecureString".
