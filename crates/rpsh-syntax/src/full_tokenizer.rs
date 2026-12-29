@@ -486,8 +486,12 @@ impl Tokenizer<'_> {
                     Mode::Command
                 };
                 self.statement_start = !command && !postfix;
-                // A table is an operand, so an operator may follow it.
-                if !command && self.tokens[open].kind == FullTokenKind::AtCurly {
+                // A table or script block literal is an operand, so an
+                // operator may follow it.
+                if !command
+                    && (self.tokens[open].kind == FullTokenKind::AtCurly
+                        || !self.brace_is_statement_body(open) && self.type_operator_follows())
+                {
                     self.mode = Mode::Expression;
                     self.statement_start = false;
                 }
@@ -978,6 +982,19 @@ impl Tokenizer<'_> {
             self.command_seen = false;
         }
         true
+    }
+
+    /// Whether `-is`, `-isnot` or `-as` comes next on this line.
+    fn type_operator_follows(&self) -> bool {
+        let rest = self.source[self.pos..].trim_start_matches([' ', '\t']);
+        let mut chars = rest.chars();
+        if !chars.next().is_some_and(|ch| ch == '-' || is_dash(ch)) {
+            return false;
+        }
+        let word: String = chars.take_while(char::is_ascii_alphabetic).collect();
+        ["is", "isnot", "as"]
+            .iter()
+            .any(|op| word.eq_ignore_ascii_case(op))
     }
 
     /// A closing script-block literal accepts postfix members. A statement

@@ -187,6 +187,9 @@ fn format_expr(expr: &Expr) -> String {
         ExprKind::Paren(inner) => format!("(paren {})", format_expr(inner)),
         ExprKind::Assignment { statement, .. } => format_statement(statement),
         ExprKind::Member { target, name } => format!("(member {} {name})", format_expr(target)),
+        ExprKind::Dynamic { member, name } => {
+            format!("(dynamic {} {})", format_expr(member), format_expr(name))
+        }
         ExprKind::StaticMember { type_name, name } => {
             format!("(static {type_name} {name})")
         }
@@ -275,6 +278,7 @@ fn unary(op: UnaryOp) -> &'static str {
         UnaryOp::Not => "Not",
         UnaryOp::Bnot => "Bnot",
         UnaryOp::Join => "Join",
+        UnaryOp::Split => "Split",
         UnaryOp::Increment => "Increment",
         UnaryOp::Decrement => "Decrement",
         UnaryOp::PostIncrement => "PostIncrement",

@@ -252,6 +252,7 @@ impl Query {
                 StringPart::Literal(_) => false,
             }),
             ArrayExpression(body) | Group(body) => self.statements(body),
+            Dynamic { member, name } => self.expr(member) || self.expr(name),
             Assignment { statement, .. } => self.statement(statement),
             Array(items)
             | MethodArguments(items)

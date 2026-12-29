@@ -121,6 +121,18 @@ impl Engine {
                 let index = self.eval_expression(index)?;
                 self.read_index(&target, &index)?
             }
+            ExprKind::Dynamic { member, name } => {
+                let name = self.eval_expression(name)?.to_string();
+                let mut member = member.as_ref().clone();
+                match &mut member.kind {
+                    ExprKind::Member { name: slot, .. }
+                    | ExprKind::InvokeMember { name: slot, .. }
+                    | ExprKind::StaticMember { name: slot, .. }
+                    | ExprKind::InvokeStatic { name: slot, .. } => *slot = name,
+                    _ => unreachable!("the parser wraps only members"),
+                }
+                return self.eval_expression(&member);
+            }
             ExprKind::Member { target, name } => {
                 let target = self.eval_expression(target)?;
                 self.read_member(&target, name)?
@@ -205,6 +217,21 @@ impl Engine {
                 UnaryOp::Negate => negate_value(&self.eval_expression(operand)?)?,
                 UnaryOp::Bnot => ops::bnot(&self.eval_expression(operand)?)?,
                 UnaryOp::Not => ops::not(&self.eval_expression(operand)?),
+                UnaryOp::Split => {
+                    let value = self.eval_expression(operand)?;
+                    let items = value
+                        .sequence()
+                        .map_or_else(|| vec![value.clone()], |items| items.to_vec());
+                    let mut parts = Vec::new();
+                    for item in items {
+                        parts.extend(
+                            item.to_string()
+                                .split_whitespace()
+                                .map(|part| Value::String(part.into())),
+                        );
+                    }
+                    Value::array(parts)
+                }
                 UnaryOp::Join => join_values(
                     &self.eval_expression(operand)?,
                     &Value::String(Default::default()),

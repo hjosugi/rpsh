@@ -580,6 +580,9 @@ pub enum ExprKind {
         arguments: Vec<Expr>,
     },
     /// Upstream: `InvokeMemberExpressionAst`.
+    /// `$o.$name` and `[type]::$name()`: a member or call whose name is only
+    /// known when it runs. `member` carries an empty name.
+    Dynamic { member: Box<Expr>, name: Box<Expr> },
     InvokeMember {
         target: Box<Expr>,
         name: String,
@@ -598,6 +601,8 @@ pub enum StringPart {
 pub enum UnaryOp {
     Negate,
     Join,
+    /// `-split` in front of one operand.
+    Split,
     Not,
     Bnot,
     /// `++$x`. Upstream: a `UnaryExpressionAst` whose token is `++`.

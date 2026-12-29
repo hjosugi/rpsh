@@ -12112,6 +12112,70 @@ fn mark_hashtable(value: Value, type_name: &str) -> Value {
     }
 }
 
+/// Whether .NET gives this scalar no property or method of that name, so
+/// reading it is `$null`.
+fn lacks_member(value: &Value, name: &str) -> bool {
+    const COMMON: &[&str] = &[
+        "CompareTo",
+        "Equals",
+        "GetHashCode",
+        "GetType",
+        "GetTypeCode",
+        "ToString",
+        "psobject",
+        "pstypenames",
+        "psbase",
+        "psadapted",
+        "psextended",
+    ];
+    let own: &[&str] = match value {
+        Value::String(_) => &[
+            "Chars",
+            "Clone",
+            "Contains",
+            "CopyTo",
+            "EndsWith",
+            "EnumerateRunes",
+            "GetEnumerator",
+            "GetPinnableReference",
+            "IndexOf",
+            "IndexOfAny",
+            "Insert",
+            "IsNormalized",
+            "LastIndexOf",
+            "LastIndexOfAny",
+            "Length",
+            "Normalize",
+            "PadLeft",
+            "PadRight",
+            "Remove",
+            "Replace",
+            "ReplaceLineEndings",
+            "Split",
+            "StartsWith",
+            "Substring",
+            "ToCharArray",
+            "ToLower",
+            "ToLowerInvariant",
+            "ToUpper",
+            "ToUpperInvariant",
+            "Trim",
+            "TrimEnd",
+            "TrimStart",
+            "TryCopyTo",
+        ],
+        Value::Int32(_) | Value::Int64(_) | Value::Double(_) | Value::Bool(_) => &["TryFormat"],
+        _ => return false,
+    };
+    // `IConvertible` shows its methods too.
+    let converts = name.len() > 2 && name[..2].eq_ignore_ascii_case("To");
+    !converts
+        && !COMMON
+            .iter()
+            .chain(own)
+            .any(|known| known.eq_ignore_ascii_case(name))
+}
+
 /// Marks an object that takes members it does not have yet.
 const OPEN: &str = "__Open";
 
@@ -13393,6 +13457,7 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
         _ if name.eq_ignore_ascii_case("Count") || name.eq_ignore_ascii_case("Length") => {
             Ok(Value::Int32(1))
         }
+        _ if lacks_member(value, name) => Ok(Value::Null),
         _ => Err(RuntimeError::NotImplemented {
             feature: "member access other than GetType().FullName / .Name",
         }),

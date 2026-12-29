@@ -2335,6 +2335,19 @@ impl Parser<'_> {
                 let span = span.to(item.span);
                 self.expr(ExprKind::Array(vec![item]), span)
             }
+            TokenKind::Split => {
+                let span = self.peek().span;
+                self.pos += 1;
+                let operand = self.unary()?;
+                let span = span.to(operand.span);
+                self.expr(
+                    ExprKind::Unary {
+                        op: UnaryOp::Split,
+                        operand: Box::new(operand),
+                    },
+                    span,
+                )
+            }
             TokenKind::Join => {
                 let span = self.peek().span;
                 self.pos += 1;
@@ -2392,17 +2405,45 @@ impl Parser<'_> {
         }
     }
 
+    /// The name after `.` or `::`. A variable, expandable string or
+    /// parenthesized expression gives it at run time.
+    fn member_name(&mut self) -> Result<(String, Option<Expr>), ParseError> {
+        match self.peek().kind.clone() {
+            TokenKind::Identifier(name) | TokenKind::StringLiteral(name) => {
+                self.pos += 1;
+                Ok((name, None))
+            }
+            TokenKind::Variable(_) | TokenKind::ExpandableString(_) | TokenKind::LParen => {
+                let name = self.base_expression()?;
+                Ok((String::new(), Some(name)))
+            }
+            _ => self.refuse("member access, dot-sourcing and real literals"),
+        }
+    }
+
+    fn dynamic_member(
+        &mut self,
+        kind: ExprKind,
+        name: Option<Expr>,
+        span: Span,
+    ) -> Result<ExprKind, ParseError> {
+        let Some(name) = name else {
+            return Ok(kind);
+        };
+        Ok(ExprKind::Dynamic {
+            member: Box::new(self.expr(kind, span)?),
+            name: Box::new(name),
+        })
+    }
+
     fn primary(&mut self) -> Result<Expr, ParseError> {
         let mut expression = self.base_expression()?;
         loop {
             match self.peek().kind {
                 TokenKind::Dot => {
                     self.pos += 1;
-                    let Token { kind, span } = self.peek().clone();
-                    let TokenKind::Identifier(name) = kind else {
-                        return self.refuse("member access, dot-sourcing and real literals");
-                    };
-                    self.pos += 1;
+                    let span = self.peek().span;
+                    let (name, dynamic) = self.member_name()?;
                     let mut span = expression.span.to(span);
                     let kind = if self.peek().kind == TokenKind::LParen {
                         let (arguments, close) = self.arguments()?;
@@ -2418,6 +2459,7 @@ impl Parser<'_> {
                             name,
                         }
                     };
+                    let kind = self.dynamic_member(kind, dynamic, span)?;
                     expression = self.expr(kind, span)?;
                 }
                 TokenKind::LBracket => {
@@ -2532,28 +2574,23 @@ impl Parser<'_> {
                 self.pos += 1;
                 if self.peek().kind == TokenKind::ColonColon {
                     self.pos += 1;
-                    let Token {
-                        kind,
-                        span: name_span,
-                    } = self.peek().clone();
-                    let TokenKind::Identifier(name) = kind else {
-                        return self.refuse("static member access");
-                    };
-                    self.pos += 1;
+                    let name_span = self.peek().span;
+                    let (name, dynamic) = self.member_name()?;
                     if self.peek().kind == TokenKind::LParen {
                         let (arguments, close) = self.arguments()?;
                         let span = span.to(close);
-                        return self.expr(
-                            ExprKind::InvokeStatic {
-                                type_name,
-                                name,
-                                arguments,
-                            },
-                            span,
-                        );
+                        let kind = ExprKind::InvokeStatic {
+                            type_name,
+                            name,
+                            arguments,
+                        };
+                        let kind = self.dynamic_member(kind, dynamic, span)?;
+                        return self.expr(kind, span);
                     }
                     let span = span.to(name_span);
-                    return self.expr(ExprKind::StaticMember { type_name, name }, span);
+                    let kind = ExprKind::StaticMember { type_name, name };
+                    let kind = self.dynamic_member(kind, dynamic, span)?;
+                    return self.expr(kind, span);
                 }
                 if matches!(
                     self.peek().kind,
@@ -2948,6 +2985,7 @@ mod tests {
             ExprKind::Unary { op, operand } => match op {
                 UnaryOp::Negate => format!("(-{})", show(operand)),
                 UnaryOp::Join => format!("(-join {})", show(operand)),
+                UnaryOp::Split => format!("(-split {})", show(operand)),
                 UnaryOp::Not => format!("(-not {})", show(operand)),
                 UnaryOp::Bnot => format!("(-bnot {})", show(operand)),
                 UnaryOp::Increment => format!("(++{})", show(operand)),
@@ -3058,6 +3096,9 @@ mod tests {
             ),
             ExprKind::Cast { type_name, value } => format!("[{type_name}]{}", show(value)),
             ExprKind::Member { target, name } => format!("{}.{}", show(target), name),
+            ExprKind::Dynamic { member, name } => {
+                format!("(dynamic {} {})", show(member), show(name))
+            }
             ExprKind::StaticMember { type_name, name } => format!("[{type_name}]::{name}"),
             ExprKind::InvokeStatic {
                 type_name,
