@@ -31,6 +31,7 @@ mod help;
 mod input;
 mod invocation;
 mod invoke_context;
+mod item_property;
 mod metadata;
 mod method_error;
 mod native;
@@ -2855,6 +2856,7 @@ impl Engine {
                 }
                 Ok(Some(outputs))
             }
+            "get-itempropertyvalue" => self.get_item_property_value(arguments).map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let paths: Vec<String> =
@@ -9103,6 +9105,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Command",
     "Get-Help",
     "Get-ItemProperty",
+    "Get-ItemPropertyValue",
     "Get-PSDrive",
     "Get-Process",
     "Get-PSProvider",

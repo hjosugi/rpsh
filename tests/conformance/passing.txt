@@ -27,6 +27,7 @@ cmdlets/format-mixed-stream
 cmdlets/format-table
 cmdlets/get-date
 cmdlets/get-help
+cmdlets/get-itempropertyvalue
 cmdlets/get-process
 cmdlets/get-securerandom
 cmdlets/get-unique

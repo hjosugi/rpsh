@@ -1,0 +1,15 @@
+rpsh-golden-v2
+exit=0
+4
+4
+a.txt
+3
+b.txt
+4
+3
+Boolean
+.txt
+a
+System.IO.IOException,Microsoft.PowerShell.Commands.GetItemPropertyValueCommand
+The property Nope does not exist or was not found.
+PathNotFound,Microsoft.PowerShell.Commands.GetItemPropertyValueCommand

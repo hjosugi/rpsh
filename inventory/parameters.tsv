@@ -609,9 +609,9 @@ Get-ItemPropertyValue	Credential	System.Management.Automation.PSCredential	*		li
 Get-ItemPropertyValue	Exclude	System.String[]	*		linux-x64	todo
 Get-ItemPropertyValue	Filter	System.String	*		linux-x64	todo
 Get-ItemPropertyValue	Include	System.String[]	*		linux-x64	todo
-Get-ItemPropertyValue	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	todo
-Get-ItemPropertyValue	Name	System.String[]	*	PSProperty	linux-x64	todo
-Get-ItemPropertyValue	Path	System.String[]	Path		linux-x64	todo
+Get-ItemPropertyValue	LiteralPath	System.String[]	LiteralPath	PSPath,LP	linux-x64	partial
+Get-ItemPropertyValue	Name	System.String[]	*	PSProperty	linux-x64	partial
+Get-ItemPropertyValue	Path	System.String[]	Path		linux-x64	partial
 Get-Location	PSDrive	System.String[]	Location		linux-x64	todo
 Get-Location	PSProvider	System.String[]	Location		linux-x64	todo
 Get-Location	Stack	System.Management.Automation.SwitchParameter	Stack		linux-x64	todo
