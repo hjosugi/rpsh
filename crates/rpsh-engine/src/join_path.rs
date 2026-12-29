@@ -40,7 +40,9 @@ fn text(value: &Value) -> Result<String, EngineError> {
                 key == "__TypeName"
                     && matches!(
                         value.to_string().as_str(),
-                        "System.IO.FileInfo" | "System.IO.DirectoryInfo"
+                        "System.IO.FileInfo"
+                            | "System.IO.DirectoryInfo"
+                            | "System.Management.Automation.PathInfo"
                     )
             }) =>
         {

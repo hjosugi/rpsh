@@ -175,6 +175,7 @@ lang/comparison-filter
 lang/comparison-insensitive
 lang/constant-variables
 lang/division
+lang/dotnet-io
 lang/dotnet-random
 lang/dotnet-statics
 lang/double-format

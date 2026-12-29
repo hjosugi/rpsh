@@ -27,6 +27,7 @@ mod convert_path;
 mod convert_to_xml;
 mod data_file;
 mod dictionary_view;
+mod dotnet_io;
 mod dotnet_statics;
 mod element_assign;
 mod encoding;
@@ -6076,6 +6077,7 @@ impl Engine {
             }
             "get-location" => Ok(Some(vec![location::current()])),
             "set-location" => {
+                dotnet_io::remember_start();
                 self.command_paths.remember_process_directory();
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 // Moving anyway would ignore -WhatIf or drop -PassThru.
@@ -6105,6 +6107,7 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "push-location" => {
+                dotnet_io::remember_start();
                 self.command_paths.remember_process_directory();
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let path = named
@@ -6125,6 +6128,7 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "pop-location" => {
+                dotnet_io::remember_start();
                 if let Some(path) = self.locations.pop() {
                     let _ = std::env::set_current_dir(path);
                 }
@@ -11347,6 +11351,10 @@ fn static_member(
         ("string", "empty") => Ok(Value::String("".into())),
         ("timespan", "zero") => Ok(timespan_value(0)),
         ("math", "pi") => Ok(Value::Double(std::f64::consts::PI)),
+        ("io.path", "directoryseparatorchar" | "altdirectoryseparatorchar") => {
+            Ok(Value::Char(u16::from(b'/')))
+        }
+        ("io.path", "pathseparator") => Ok(Value::Char(u16::from(b':'))),
         ("midpointrounding", member)
             if let Some(value) = dotnet_statics::midpoint_member(member) =>
         {
@@ -11511,75 +11519,10 @@ fn invoke_static(
         ("convert", method) if let Some(result) = dotnet_statics::convert(method, arguments) => {
             result
         }
-        ("io.path", "combine") => {
-            let mut path = std::path::PathBuf::new();
-            for argument in arguments {
-                path.push(argument.to_string());
-            }
-            Ok(Value::String(path.to_string_lossy().into_owned().into()))
-        }
-        ("io.path", "getfilename") => {
-            let path = arguments
-                .first()
-                .map_or_else(String::new, ToString::to_string);
-            Ok(Value::String(
-                std::path::Path::new(&path)
-                    .file_name()
-                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
-                    .into(),
-            ))
-        }
-        ("io.path", "getdirectoryname") => {
-            let path = arguments
-                .first()
-                .map_or_else(String::new, ToString::to_string);
-            Ok(Value::String(
-                std::path::Path::new(&path)
-                    .parent()
-                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
-                    .into(),
-            ))
-        }
-        ("io.path", "getextension") => {
-            let path = arguments
-                .first()
-                .map_or_else(String::new, ToString::to_string);
-            Ok(Value::String(
-                std::path::Path::new(&path)
-                    .extension()
-                    .map_or_else(String::new, |name| format!(".{}", name.to_string_lossy()))
-                    .into(),
-            ))
-        }
-        ("io.path", "getfilenamewithoutextension") => {
-            let path = arguments
-                .first()
-                .map_or_else(String::new, ToString::to_string);
-            Ok(Value::String(
-                std::path::Path::new(&path)
-                    .file_stem()
-                    .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
-                    .into(),
-            ))
-        }
-        ("io.file", "readalltext") => {
-            let Some(value) = arguments.first() else {
-                return Err(RuntimeError::NotImplemented {
-                    feature: "ReadAllText with no path",
-                });
-            };
-            let path = value.to_string();
-            match std::fs::read_to_string(&path) {
-                Ok(text) => Ok(Value::String(text.into())),
-                Err(_) => Err(RuntimeError::Script {
-                    id: "DirectoryNotFoundException",
-                    category: "NotSpecified: (:) [], MethodInvocationException".to_owned(),
-                    exception_type: "System.Management.Automation.MethodInvocationException",
-                    message: format!(
-                        "Exception calling \"ReadAllText\" with \"1\" argument(s): \"Could not find a part of the path '{path}'.\""
-                    ),
-                }),
-            }
+        ("io.path", method) if let Some(result) = dotnet_io::path(method, arguments) => result,
+        ("io.file", method) if let Some(result) = dotnet_io::file(method, arguments) => result,
+        ("io.directory", method) if let Some(result) = dotnet_io::directory(method, arguments) => {
+            result
         }
         (kind, "new") if kind.starts_with("collections.generic.hashset") => {
             let values = arguments

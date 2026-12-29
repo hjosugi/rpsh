@@ -1,0 +1,25 @@
+rpsh-golden-v2
+exit=0
+combine [a][a/b][/b][a/b]
+names [][.bashrc][][]
+parents [a/b][a][/][True]
+change [a/b.md][b.x][False]
+full [/x/z/][/base/q][/]
+write [12][13]
+lines [one][two][três][3]
+bytes [1][2][255]
+exists [True][False][False][True][False]
+copy ! IOException: Exception calling "Copy" with "2" argument(s): "The file '<root>/g.txt' already exists."
+overwrite [True]
+move-onto ! IOException: Exception calling "Move" with "2" argument(s): "The file '<root>/h.txt' already exists."
+delete [False]
+delete-directory ! UnauthorizedAccessException: Exception calling "Delete" with "1" argument(s): "Access to the path '<root>/sub' is denied."
+no-file ! FileNotFoundException: Exception calling "ReadAllText" with "1" argument(s): "Could not find file '<root>/nope.txt'."
+no-directory ! DirectoryNotFoundException: Exception calling "WriteAllText" with "2" argument(s): "Could not find a part of the path '<root>/no/such.txt'."
+not-empty ! IOException: Exception calling "Delete" with "1" argument(s): "Directory not empty : '<root>'"
+gone ! DirectoryNotFoundException: Exception calling "Delete" with "1" argument(s): "Could not find a part of the path '<root>/nodir'."
+files [<root>/b.log][<root>/f.txt][<root>/f.txt][<root>/sub/c.txt]
+directories [<root>/sub]
+temp-file [True][0]
+relative [False][False]
+recurse [False]

@@ -230,6 +230,10 @@ impl Encoding {
         }
     }
 
+    pub(super) fn is_utf8(self) -> bool {
+        matches!(self.kind, Kind::Utf8)
+    }
+
     pub(super) fn unit_width(self) -> usize {
         match self.kind {
             Kind::Utf16Le | Kind::Utf16Be => 2,
