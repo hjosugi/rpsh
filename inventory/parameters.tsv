@@ -783,26 +783,26 @@ Split-Path	Parent	System.Management.Automation.SwitchParameter	ParentSet		linux-
 Split-Path	Path	System.String[]	ExtensionSet,IsAbsoluteSet,LeafBaseSet,LeafSet,NoQualifierSet,ParentSet,QualifierSet		linux-x64	todo
 Split-Path	Qualifier	System.Management.Automation.SwitchParameter	QualifierSet		linux-x64	todo
 Split-Path	Resolve	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Start-Process	ArgumentList	System.String[]	*	Args	linux-x64	todo
+Start-Process	ArgumentList	System.String[]	*	Args	linux-x64	partial
 Start-Process	Credential	System.Management.Automation.PSCredential	Default	RunAs	linux-x64	todo
-Start-Process	Environment	System.Collections.Hashtable	*		linux-x64	todo
-Start-Process	FilePath	System.String	*	PSPath,Path	linux-x64	todo
+Start-Process	Environment	System.Collections.Hashtable	*		linux-x64	partial
+Start-Process	FilePath	System.String	*	PSPath,Path	linux-x64	partial
 Start-Process	LoadUserProfile	System.Management.Automation.SwitchParameter	Default	Lup	linux-x64	todo
-Start-Process	NoNewWindow	System.Management.Automation.SwitchParameter	Default	nnw	linux-x64	todo
-Start-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Start-Process	RedirectStandardError	System.String	Default	RSE	linux-x64	todo
-Start-Process	RedirectStandardInput	System.String	Default	RSI	linux-x64	todo
-Start-Process	RedirectStandardOutput	System.String	Default	RSO	linux-x64	todo
+Start-Process	NoNewWindow	System.Management.Automation.SwitchParameter	Default	nnw	linux-x64	partial
+Start-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Start-Process	RedirectStandardError	System.String	Default	RSE	linux-x64	partial
+Start-Process	RedirectStandardInput	System.String	Default	RSI	linux-x64	partial
+Start-Process	RedirectStandardOutput	System.String	Default	RSO	linux-x64	partial
 Start-Process	UseNewEnvironment	System.Management.Automation.SwitchParameter	Default		linux-x64	todo
-Start-Process	Verb	System.String	UseShellExecute		linux-x64	todo
-Start-Process	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Start-Process	WindowStyle	System.Diagnostics.ProcessWindowStyle	*		linux-x64	todo
-Start-Process	WorkingDirectory	System.String	*		linux-x64	todo
-Stop-Process	Force	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Stop-Process	Id	System.Int32[]	Id		linux-x64	todo
-Stop-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	todo
-Stop-Process	Name	System.String[]	Name	ProcessName	linux-x64	todo
-Stop-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+Start-Process	Verb	System.String	UseShellExecute		linux-x64	partial
+Start-Process	Wait	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Start-Process	WindowStyle	System.Diagnostics.ProcessWindowStyle	*		linux-x64	partial
+Start-Process	WorkingDirectory	System.String	*		linux-x64	partial
+Stop-Process	Force	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Stop-Process	Id	System.Int32[]	Id		linux-x64	partial
+Stop-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	partial
+Stop-Process	Name	System.String[]	Name	ProcessName	linux-x64	partial
+Stop-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
 Test-Connection	BufferSize	System.Int32	DefaultPing,RepeatPing	Size,Bytes,BS	linux-x64	todo
 Test-Connection	Count	System.Int32	DefaultPing,TcpPort		linux-x64	todo
 Test-Connection	Delay	System.Int32	DefaultPing,RepeatPing,TcpPort		linux-x64	todo
@@ -831,12 +831,12 @@ Test-Path	NewerThan	System.Nullable`1[[System.DateTime, System.Private.CoreLib, 
 Test-Path	OlderThan	System.Nullable`1[[System.DateTime, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]	*		linux-x64	todo
 Test-Path	Path	System.String[]	Path		linux-x64	todo
 Test-Path	PathType	Microsoft.PowerShell.Commands.TestPathType	*	Type	linux-x64	todo
-Wait-Process	Any	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Wait-Process	Id	System.Int32[]	Id	PID,ProcessId	linux-x64	todo
-Wait-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	todo
-Wait-Process	Name	System.String[]	Name	ProcessName	linux-x64	todo
-Wait-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Wait-Process	Timeout	System.Int32	*	TimeoutSec	linux-x64	todo
+Wait-Process	Any	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Wait-Process	Id	System.Int32[]	Id	PID,ProcessId	linux-x64	partial
+Wait-Process	InputObject	System.Diagnostics.Process[]	InputObject		linux-x64	partial
+Wait-Process	Name	System.String[]	Name	ProcessName	linux-x64	partial
+Wait-Process	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	partial
+Wait-Process	Timeout	System.Int32	*	TimeoutSec	linux-x64	partial
 Compress-PSResource	DestinationPath	System.String	*		linux-x64	todo
 Compress-PSResource	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Compress-PSResource	Path	System.String	*		linux-x64	todo

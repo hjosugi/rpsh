@@ -266,6 +266,13 @@ impl fmt::Display for Value {
                 {
                     return fmt::Display::fmt(text, f);
                 }
+                // Process.ToString names the class and the process.
+                if let Some((_, name)) = entries.iter().find(|(key, _)| key == "__ProcessName") {
+                    return match name {
+                        Value::String(name) => write!(f, "System.Diagnostics.Process ({name})"),
+                        _ => f.write_str("System.Diagnostics.Process"),
+                    };
+                }
                 if let Some((_, Value::String(ty))) =
                     entries.iter().find(|(key, _)| key == "__TypeName")
                     && matches!(

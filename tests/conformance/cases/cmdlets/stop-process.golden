@@ -1,0 +1,7 @@
+rpsh-golden-v2
+exit=0
+errors=0
+True
+NoProcessFoundForGivenId,Microsoft.PowerShell.Commands.StopProcessCommand | ObjectNotFound: (2147483647:Int32) [Stop-Process], ProcessCommandException | Cannot find a process with the process identifier 2147483647. | 2147483647
+NoProcessFoundForGivenId,Microsoft.PowerShell.Commands.StopProcessCommand
+Stop-Process

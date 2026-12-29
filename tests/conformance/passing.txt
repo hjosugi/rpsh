@@ -65,9 +65,12 @@ cmdlets/remove-glob
 cmdlets/select-input-object
 cmdlets/select-wait
 cmdlets/sort-options
+cmdlets/start-process
+cmdlets/stop-process
 cmdlets/tee-object
 cmdlets/test-json
 cmdlets/update-list
+cmdlets/wait-process
 cmdlets/write-input
 cmdlets/write-output
 cmdlets/write-output-binding

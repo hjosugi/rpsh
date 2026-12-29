@@ -71,6 +71,7 @@ impl ProcessInfo {
             ("Description".into(), Value::Null),
             ("Product".into(), Value::Null),
             ("__NounName".into(), Value::String("Process".into())),
+            ("__ProcessName".into(), self.name_value()),
             ("Id".into(), Value::Int32(self.id)),
             ("MachineName".into(), Value::String(".".into())),
             ("ProcessName".into(), self.name_value()),
@@ -80,6 +81,21 @@ impl ProcessInfo {
             ("VirtualMemorySize64".into(), bytes(self.vm)),
             ("WorkingSet64".into(), bytes(self.ws)),
         ])
+    }
+
+    /// A process that ended before the table could be read.
+    pub(super) fn unknown(id: i32, name: &str) -> Self {
+        Self {
+            id,
+            session: None,
+            name: name.to_owned(),
+            path: None,
+            command_line: None,
+            handles: None,
+            vm: None,
+            ws: None,
+            cpu: None,
+        }
     }
 
     fn name_value(&self) -> Value {
@@ -112,10 +128,28 @@ pub(super) fn processes() -> Result<Vec<ProcessInfo>, String> {
     Ok(processes)
 }
 
+// /proc's jiffy counters tick at USER_HZ, which is fixed at 100.
+const CLOCK_TICKS: f64 = 100.0;
+const PAGE_SIZE: u64 = 4096;
+
+/// One process of the table, where /proc exists.
+pub(super) fn snapshot(id: i32) -> Option<ProcessInfo> {
+    let stat = fs::read_to_string(format!("/proc/{id}/stat")).ok()?;
+    parse_stat(id, &stat, CLOCK_TICKS, PAGE_SIZE)
+}
+
+/// False once a process has exited, including while it awaits reaping.
+pub(super) fn is_running(id: i32) -> bool {
+    if !rpsh_native::process_exists(id) {
+        return false;
+    }
+    fs::read_to_string(format!("/proc/{id}/stat")).map_or(true, |stat| {
+        stat.rfind(')')
+            .is_none_or(|close| !stat[close + 1..].trim_start().starts_with('Z'))
+    })
+}
+
 fn proc_table() -> Result<Vec<ProcessInfo>, String> {
-    // /proc's jiffy counters tick at USER_HZ, which is fixed at 100.
-    const CLOCK_TICKS: f64 = 100.0;
-    const PAGE_SIZE: u64 = 4096;
     let mut processes = Vec::new();
     let entries = fs::read_dir("/proc").map_err(|error| format!("cannot read /proc: {error}"))?;
     for entry in entries.flatten() {
@@ -153,8 +187,9 @@ fn parse_stat(id: i32, stat: &str, clock_ticks: f64, page_size: u64) -> Option<P
     let path = fs::read_link(format!("/proc/{id}/exe"))
         .ok()
         .map(|path| path.to_string_lossy().into_owned());
-    let command_line = fs::read_to_string(format!("/proc/{id}/cmdline"))
-        .ok()
+    let raw_command_line = fs::read_to_string(format!("/proc/{id}/cmdline")).ok();
+    let command_line = raw_command_line
+        .as_deref()
         .map(|line| line.replace('\0', " ").trim_end().to_owned());
     let handles = fs::read_dir(format!("/proc/{id}/fd"))
         .map(|entries| entries.flatten().count() as i64)
@@ -162,7 +197,7 @@ fn parse_stat(id: i32, stat: &str, clock_ticks: f64, page_size: u64) -> Option<P
     Some(ProcessInfo {
         id,
         session: Some(session),
-        name: process_name(comm, path.as_deref()),
+        name: invoked_name(comm, raw_command_line.as_deref().unwrap_or_default()),
         path,
         command_line,
         handles,
@@ -231,8 +266,23 @@ fn cpu_seconds(text: &str) -> Option<f64> {
     Some(days * 86_400.0 + hours * 3_600.0 + minutes * 60.0 + seconds + centis / 100.0)
 }
 
-/// Upstream's ProcessName: the image file name without its extension, which
-/// for `pwsh` is `pwsh`. Kernel threads have no image; their comm is the name.
+/// Upstream's ProcessName on Linux: the kernel's command name, which holds 15
+/// bytes. A truncated one is completed from the program, or the script of a
+/// shebang line, in the command line.
+fn invoked_name(comm: &str, command_line: &str) -> String {
+    const LIMIT: usize = 15;
+    if comm.len() >= LIMIT {
+        for argument in command_line.split('\0').take(2) {
+            let file = argument.rsplit('/').next().unwrap_or(argument);
+            if file.starts_with(comm) {
+                return file.to_owned();
+            }
+        }
+    }
+    comm.to_owned()
+}
+
+/// Where only `ps` is available: the image file name without its extension.
 fn process_name(comm: &str, path: Option<&str>) -> String {
     if let Some(path) = path {
         let file = path.rsplit('/').next().unwrap_or(path);

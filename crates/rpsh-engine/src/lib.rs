@@ -14,6 +14,7 @@
 mod alias_files;
 mod aliases;
 mod array_list;
+mod child_process;
 mod closure;
 mod cmdlet;
 mod cmdlet_params;
@@ -44,6 +45,8 @@ mod method_error;
 mod native;
 mod preferences;
 mod process;
+mod process_control;
+use process_control::Control;
 mod progress;
 mod proxy_command;
 mod ps_variable;
@@ -2889,6 +2892,13 @@ impl Engine {
                 .map(Some),
             "rename-itemproperty" => self
                 .change_item_property(Change::Rename, arguments, pipeline.is_some())
+                .map(Some),
+            "start-process" => self.start_process(arguments, pipeline.is_some()).map(Some),
+            "wait-process" => self
+                .control_process(Control::Wait, arguments, input, pipeline.is_some())
+                .map(Some),
+            "stop-process" => self
+                .control_process(Control::Stop, arguments, input, pipeline.is_some())
                 .map(Some),
             "get-item" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
@@ -9168,6 +9178,9 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "ConvertTo-Html",
     "ConvertTo-Json",
     "Copy-Item",
+    "Start-Process",
+    "Wait-Process",
+    "Stop-Process",
     "New-ItemProperty",
     "Remove-ItemProperty",
     "Clear-ItemProperty",
@@ -12045,6 +12058,9 @@ fn object_method(
     name: &str,
     arguments: &[Value],
 ) -> Result<Value, RuntimeError> {
+    if let Some(result) = child_process::method(entries, name, arguments) {
+        return result;
+    }
     if arguments.is_empty() && name.eq_ignore_ascii_case("ToString") {
         if entries.iter().any(|(key, _)| key == "__PSTypeNames") {
             return Ok(entries
@@ -12480,6 +12496,9 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
             member_enumeration(items.as_slice(), name)
         }
         Value::Object(entries) => {
+            if let Some(result) = child_process::member(value, entries, name) {
+                return result;
+            }
             if name.eq_ignore_ascii_case("psobject") || name.eq_ignore_ascii_case("pscustomobject")
             {
                 return Ok(psobject_view(value, entries.as_slice()));

@@ -1,0 +1,29 @@
+rpsh-golden-v2
+exit=0
+one
+two
+captured=[]
+<a>
+<b>
+<c d>
+<ef>
+<g"h>
+out=x|y|z|
+err=err|
+from stdin
+set
+in sub
+exit=3 exited=True noname=True text=System.Diagnostics.Process
+running=True nocode=True text=System.Diagnostics.Process (sleep)
+after=True code=0 noname=True
+True
+True
+DirectoryNotFoundException,Microsoft.PowerShell.Commands.StartProcessCommand | InvalidOperation: (:) [Start-Process], DirectoryNotFoundException | This command cannot be run because either the parameter "WorkingDirectory" has a value that is not valid or cannot be used with this command. Give a valid input and Run your command again.
+FileNotFoundException,Microsoft.PowerShell.Commands.StartProcessCommand | InvalidOperation: (:) [Start-Process], FileNotFoundException | This command cannot be run because either the parameter "RedirectStandardInput 'ROOT/nothing'" has a value that is not valid or cannot be used with this command. Give a valid input and Run your command again.
+InvalidOperationException,Microsoft.PowerShell.Commands.StartProcessCommand | InvalidOperation: (:) [Start-Process], InvalidOperationException | This command cannot be run because "RedirectStandardOutput" and "RedirectStandardError" are same. Give different inputs and Run your command again.
+System.ComponentModel.Win32Exception,Microsoft.PowerShell.Commands.StartProcessCommand | NotSpecified: (:) [Start-Process], Win32Exception | An error occurred trying to start process 'rpsh-no-such-program' with working directory 'WD'. No such file or directory
+System.IO.DirectoryNotFoundException,Microsoft.PowerShell.Commands.StartProcessCommand | NotSpecified: (:) [Start-Process], DirectoryNotFoundException | Could not find a part of the path 'ROOT/missing/out.txt'.
+NotSupportedException,Microsoft.PowerShell.Commands.StartProcessCommand | NotImplemented: (:) [Start-Process], NotSupportedException | The parameter '-WindowStyle' is not supported for the cmdlet 'Start-Process' on this edition of PowerShell.
+NotSupportedException,Microsoft.PowerShell.Commands.StartProcessCommand | NotImplemented: (:) [Start-Process], NotSupportedException | The parameter '-Verb' is not supported for the cmdlet 'Start-Process' on this edition of PowerShell.
+ParameterArgumentValidationError,Microsoft.PowerShell.Commands.StartProcessCommand | InvalidData: (:) [Start-Process], ParameterBindingValidationException | Cannot validate argument on parameter 'FilePath'. The argument is null or empty. Provide an argument that is not null or empty, and then try the command again.
+Start-Process

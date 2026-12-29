@@ -1,0 +1,14 @@
+rpsh-golden-v2
+exit=0
+True
+[]
+True
+True
+True
+True True
+NoProcessFoundForGivenId,Microsoft.PowerShell.Commands.WaitProcessCommand | ObjectNotFound: (N:IntN) [Wait-Process], ProcessCommandException | Cannot find a process with the process identifier N. | N
+ProcessNotTerminated,Microsoft.PowerShell.Commands.WaitProcessCommand | CloseError: (System.Diagnostics.Process (sleep):Process) [Wait-Process], TimeoutException | This command stopped operation because process "sleep (N)" is not stopped in the specified time-out. | System.Diagnostics.Process (sleep)
+False
+ProcessNotTerminated,Microsoft.PowerShell.Commands.WaitProcessCommand
+False True
+True 0
