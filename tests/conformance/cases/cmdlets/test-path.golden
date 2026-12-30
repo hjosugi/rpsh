@@ -1,0 +1,12 @@
+rpsh-golden-v2
+exit=0
+exists file: True
+exists dir: True
+exists leaf: True
+missing: False
+missing container: False
+missing leaf: False
+isvalid ok: True
+isvalid bad: True
+newer-than past: True
+older-than future: True
