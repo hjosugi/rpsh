@@ -103,6 +103,7 @@ const PLAIN_TYPES: &[&str] = &[
     "System.Management.Automation.OrderedHashtable",
     "System.Management.Automation.PSCustomObject",
     "System.Management.Automation.PSObject",
+    "System.TimeZoneInfo",
     "System.Version",
 ];
 
@@ -180,7 +181,10 @@ impl Writer {
             }
             // A whole floating-point number keeps its decimal place.
             Value::Double(_) | Value::Decimal(_) => {
-                let mut text = value.to_string();
+                let mut text = match value {
+                    Value::Double(n) => rpsh_runtime::clr_double_text(*n),
+                    _ => value.to_string(),
+                };
                 if !text.contains(['.', 'E', 'e']) {
                     text.push_str(".0");
                 }
@@ -195,31 +199,7 @@ impl Writer {
     /// The object Newtonsoft writes for a `TimeSpan`: every field, in its
     /// order, from the ticks.
     fn timespan(&mut self, ticks: i64, level: usize) -> String {
-        const SECOND: i64 = 10_000_000;
-        const MINUTE: i64 = 60 * SECOND;
-        const HOUR: i64 = 60 * MINUTE;
-        const DAY: i64 = 24 * HOUR;
-        let total = |ticks: i64, unit: i64| Value::Double(ticks as f64 / unit as f64);
-        let entries = [
-            ("Ticks", Value::Int64(ticks)),
-            ("Days", Value::Int32((ticks / DAY) as i32)),
-            ("Hours", Value::Int32(((ticks / HOUR) % 24) as i32)),
-            (
-                "Milliseconds",
-                Value::Int32(((ticks / 10_000) % 1_000) as i32),
-            ),
-            ("Microseconds", Value::Int32(((ticks / 10) % 1_000) as i32)),
-            ("Nanoseconds", Value::Int32(((ticks % 10) * 100) as i32)),
-            ("Minutes", Value::Int32(((ticks / MINUTE) % 60) as i32)),
-            ("Seconds", Value::Int32(((ticks / SECOND) % 60) as i32)),
-            ("TotalDays", total(ticks, DAY)),
-            ("TotalHours", total(ticks, HOUR)),
-            ("TotalMilliseconds", total(ticks, 10_000)),
-            ("TotalMicroseconds", total(ticks, 10)),
-            ("TotalNanoseconds", total(ticks * 100, 1)),
-            ("TotalMinutes", total(ticks, MINUTE)),
-            ("TotalSeconds", total(ticks, SECOND)),
-        ];
+        let entries = super::timespan::fields(ticks);
         let separator = if self.compress { ":" } else { ": " };
         let parts = entries
             .iter()

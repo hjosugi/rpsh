@@ -9,3 +9,12 @@
 $x = @{ t = (New-TimeSpan -Minutes 1) }
 "$($x.t)"
 New-TimeSpan -Seconds 3661
+$t = [timespan]::FromTicks(-937841234567)
+$t.Microseconds
+$t.Nanoseconds
+$t.ToString('d\.hh\:mm\:ss\.fffffff')
+$t.ToString('hh\:mm')
+$t.ToString('c')
+$t.ToString('h" hours "mm" min"')
+$t.ToString('ss\.FFF')
+try { $t.ToString('hh:mm') } catch { $_.FullyQualifiedErrorId }

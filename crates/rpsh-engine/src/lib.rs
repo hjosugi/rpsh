@@ -79,6 +79,7 @@ mod process;
 mod process_control;
 mod secure_string;
 mod test_connection;
+mod timespan;
 mod timezone;
 use process_control::Control;
 mod progress;
@@ -8978,7 +8979,11 @@ fn format_out_string(input: &[Value], width: usize) -> String {
 
 /// One object of a list view: its `name : value` lines and a blank one.
 fn list_entry(entries: &[(String, Value)], selected: &[String], text: &mut String) {
-    let visible = visible_entries(entries);
+    let visible = if selected.is_empty() {
+        timespan::display_entries(entries)
+    } else {
+        visible_entries(entries)
+    };
     let rows: Vec<(String, String)> = if selected.is_empty() {
         visible
             .iter()
@@ -9358,7 +9363,7 @@ fn format_host_stream(objects: &[Value]) -> String {
     let columns: Vec<String> = match first {
         Value::Object(entries) => {
             let entries = entries.entries();
-            let visible = visible_entries(&entries);
+            let visible = timespan::display_entries(&entries);
             if visible.len() > 4 {
                 let width = visible
                     .iter()
@@ -9372,7 +9377,7 @@ fn format_host_stream(objects: &[Value]) -> String {
                         continue;
                     };
                     let entries = entries.entries();
-                    for (name, value) in visible_entries(&entries) {
+                    for (name, value) in timespan::display_entries(&entries) {
                         let value = dictionary_view::display_text(value);
                         text.push_str(&format!("{:<width$} : {}", name, value, width = width));
                         text.push('\n');
@@ -10612,6 +10617,7 @@ fn type_full_name(name: &str) -> String {
         | "system.management.automation.psmoduleinfo" => rpsh_runtime::ScriptModule::TYPE.into(),
         "void" | "system.void" => "System.Void".to_owned(),
         "object" => "System.Object".to_owned(),
+        "timezoneinfo" | "system.timezoneinfo" => "System.TimeZoneInfo".to_owned(),
         "scriptblock" | "system.management.automation.scriptblock" => {
             script_methods::TYPE.to_owned()
         }
@@ -10936,56 +10942,16 @@ const TICKS_PER_DAY: i64 = 24 * TICKS_PER_HOUR;
 const EPOCH_TICKS: i64 = 621_355_968_000_000_000;
 
 fn timespan_value(ticks: i64) -> Value {
-    let total_seconds = ticks / TICKS_PER_SECOND;
-    let total_minutes = ticks / TICKS_PER_MINUTE;
-    let total_hours = ticks / TICKS_PER_HOUR;
-    let days = total_hours / 24;
-    Value::object(vec![
-        ("Days".to_owned(), Value::Int32(days as i32)),
-        ("Hours".to_owned(), Value::Int32((total_hours % 24) as i32)),
-        (
-            "Minutes".to_owned(),
-            Value::Int32((total_minutes % 60) as i32),
-        ),
-        (
-            "Seconds".to_owned(),
-            Value::Int32((total_seconds % 60) as i32),
-        ),
-        (
-            "Milliseconds".to_owned(),
-            Value::Int32(((ticks / TICKS_PER_MILLISECOND) % 1000) as i32),
-        ),
-        ("Ticks".to_owned(), Value::Int64(ticks)),
-        (
-            "TotalDays".to_owned(),
-            Value::Double(ticks as f64 / TICKS_PER_DAY as f64),
-        ),
-        (
-            "TotalHours".to_owned(),
-            Value::Double(ticks as f64 / TICKS_PER_HOUR as f64),
-        ),
-        (
-            "TotalMinutes".to_owned(),
-            Value::Double(ticks as f64 / TICKS_PER_MINUTE as f64),
-        ),
-        (
-            "TotalSeconds".to_owned(),
-            Value::Double(ticks as f64 / TICKS_PER_SECOND as f64),
-        ),
-        (
-            "TotalMilliseconds".to_owned(),
-            Value::Double(ticks as f64 / TICKS_PER_MILLISECOND as f64),
-        ),
-        (
-            "__TypeName".to_owned(),
-            Value::String("System.TimeSpan".into()),
-        ),
-        // What `ToString` gives, without making the value print as text.
-        (
-            "__ToString".to_owned(),
-            Value::String(format_timespan(ticks).into()),
-        ),
-    ])
+    let mut entries: Vec<_> = timespan::fields(ticks)
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value))
+        .collect();
+    entries.push(("__TypeName".into(), Value::String("System.TimeSpan".into())));
+    entries.push((
+        "__ToString".into(),
+        Value::String(format_timespan(ticks).into()),
+    ));
+    Value::object(entries)
 }
 
 // macOS has no /proc: the boot time comes from sysctl, and unsafe code is
@@ -12463,6 +12429,46 @@ fn invoke_member(target: &Value, name: &str, arguments: &[Value]) -> Result<Valu
             if let Some(result) = dotnet_statics::random_method(target, name, arguments) {
                 return result;
             }
+            if (name.eq_ignore_ascii_case("Add") || name.eq_ignore_ascii_case("Subtract"))
+                && let [span] = arguments
+                && let Some(ticks) = timespan_ticks(span)
+            {
+                let subtract = name.eq_ignore_ascii_case("Subtract");
+                if let Some(base) = timespan_ticks(target) {
+                    let sum = if subtract {
+                        base.checked_sub(ticks)
+                    } else {
+                        base.checked_add(ticks)
+                    };
+                    return sum.map(timespan_value).ok_or_else(|| {
+                        method_error::invocation(
+                            "OverflowException",
+                            name,
+                            1,
+                            "TimeSpan overflowed because the duration is too long.",
+                        )
+                    });
+                }
+                if let Some(fields) = datetime_fields(target) {
+                    let delta = if subtract {
+                        -i128::from(ticks)
+                    } else {
+                        i128::from(ticks)
+                    };
+                    let total = i128::from(datetime_full_ticks(target).unwrap_or_default())
+                        + i128::from(EPOCH_TICKS)
+                        + delta;
+                    if !(0..=3_155_378_975_999_999_999).contains(&total) {
+                        return Err(method_error::invocation(
+                            "ArgumentOutOfRangeException",
+                            name,
+                            1,
+                            "The added or subtracted value results in an un-representable DateTime. (Parameter 'value')",
+                        ));
+                    }
+                    return Ok(add_ticks_to_datetime(target, fields, delta as i64));
+                }
+            }
             object_method(&object.entries(), name, arguments)
         }
         _ => Err(RuntimeError::NotImplemented {
@@ -12588,7 +12594,7 @@ fn object_method(
                 .find(|(key, _)| key == "Ticks")
                 .and_then(|(_, value)| convert_int64(value).ok())
                 .unwrap_or(0);
-            Ok(Value::String(format_timespan(ticks).into()))
+            timespan::to_string(ticks, arguments)
         }
         "tostring"
             if entries

@@ -20,3 +20,11 @@ TotalMinutes      : 61.0166666666667
 TotalSeconds      : 3661
 TotalMilliseconds : 3661000
 
+-456
+-700
+1.02:03:04.1234567
+02:03
+-1.02:03:04.1234567
+2 hours 03 min
+04.123
+FormatException

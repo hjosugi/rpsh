@@ -22,7 +22,7 @@ Avoid automatic retries of scripts with side effects.
 | Script uses | Check before migrating |
 |---|---|
 | Date formatting | Test the same `LANG`, `LC_ALL` and `TZ`. Standard date patterns cover en-US, ja-JP, de-DE and invariant culture. |
-| Time zones | `Get-TimeZone` uses English names, offsets and daylight history from a pinned reference catalog. Refresh it with `scripts/gen-timezones.ps1` under the pinned Linux pwsh after tzdata changes. Custom TZif files and live rule updates are outside this catalog. |
+| Time zones | `Get-TimeZone` uses Japanese names in ja-JP and English elsewhere. It reads standard offsets and daylight history from a pinned reference catalog. Refresh it with `scripts/gen-timezones.ps1` under the pinned Linux pwsh after tzdata changes. Use `pwsh` for date-specific daylight saving calculations, custom TZif files and live rule updates. |
 | Jobs and events | Try a script-block job and inspect received types. Thread jobs, external event sources and remoting have separate requirements. |
 | Profiles and interactive input | Pass arguments explicitly. Interactive editing and profile initialization are incomplete. |
 | Binary modules | The current native engine implements selected .NET types. A module that needs the CLR bridge or a persistent .NET sidecar still needs pwsh. |

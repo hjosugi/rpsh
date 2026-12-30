@@ -1,11 +1,11 @@
 # Compatibility scorecard
 
-CI requires **353 of 353** recorded scripts to match the reference.
+CI requires **354 of 354** recorded scripts to match the reference.
 The table counts scripts in the test contract. Check the [CI results](https://github.com/hjosugi/rpsh/actions/workflows/ci.yml) for actual passes on each platform.
 
 | Area | Required | Scripts |
 |---|---:|---:|
-| cmdlets | 142 | 142 |
+| cmdlets | 143 | 143 |
 | contract | 11 | 11 |
 | expr | 15 | 15 |
 | lang | 105 | 105 |

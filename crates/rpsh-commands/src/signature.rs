@@ -497,9 +497,34 @@ pub static GET_PROCESS: Signature = Signature {
     ],
 };
 
+pub static GET_TIME_ZONE: Signature = Signature {
+    name: "Get-TimeZone",
+    module: "Microsoft.PowerShell.Management",
+    remoting_capability: "PowerShell",
+    implementation: "Microsoft.PowerShell.Commands.GetTimeZoneCommand",
+    help_uri: "https://go.microsoft.com/fwlink/?LinkId=2096904",
+    default_set: Some("Name"),
+    sets: &["Name", "Id", "ListAvailable"],
+    unix_only: false,
+    parameters: &[
+        Parameter::new("Id", StringArray)
+            .in_sets(&["Id"])
+            .mandatory()
+            .pipeline_by_property(),
+        Parameter::new("ListAvailable", Switch)
+            .in_sets(&["ListAvailable"])
+            .mandatory(),
+        Parameter::new("Name", StringArray)
+            .positional(0)
+            .in_sets(&["Name"])
+            .pipeline(),
+    ],
+};
+
 pub static SIGNATURES: &[&Signature] = &[
     &GET_HELP,
     &GET_PROCESS,
+    &GET_TIME_ZONE,
     &SORT_OBJECT,
     &SWITCH_PROCESS,
     &WRITE_OUTPUT,

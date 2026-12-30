@@ -63,6 +63,7 @@ cmdlets/get-itempropertyvalue
 cmdlets/get-process
 cmdlets/get-securerandom
 cmdlets/get-timezone
+cmdlets/get-timezone-ja
 cmdlets/get-unique
 cmdlets/get-uptime
 cmdlets/get-verb

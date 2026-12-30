@@ -1,7 +1,16 @@
 # Run with the reference pwsh on Linux. Keep the order of -ListAvailable.
+param([ValidateSet('en-US', 'ja-JP')][string]$Culture)
 $ErrorActionPreference = 'Stop'
-[System.Globalization.CultureInfo]::CurrentUICulture = 'en-US'
-[System.Globalization.CultureInfo]::CurrentCulture = 'en-US'
+if (!$Culture) {
+    # ICU resolves time zone display names using the process locale.
+    foreach ($locale in 'en-US', 'ja-JP') {
+        $lang = $locale.Replace('-', '_') + '.UTF-8'
+        & env "LC_ALL=$lang" "LANG=$lang" "$PSHOME/pwsh" -NoProfile -File $PSCommandPath -Culture $locale
+        if ($LASTEXITCODE) { throw "Failed to generate $locale time zones" }
+    }
+    return
+}
+if ([cultureinfo]::CurrentUICulture.Name -ne $Culture) { throw "Expected $Culture" }
 $zones = Get-TimeZone -ListAvailable
 $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $extra = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
@@ -24,4 +33,6 @@ $rows = foreach ($zone in @($zones) + @(foreach ($id in $extra) {
         $zone.DisplayName, $zone.StandardName, $zone.DaylightName,
         [int]$zone.HasIanaId, [int]$seen.Contains($zone.Id)) -join "`t"
 }
-$rows | Set-Content "$PSScriptRoot/../crates/rpsh-engine/assets/en-US/timezones.tsv" -Encoding utf8NoBOM
+$dir = "$PSScriptRoot/../crates/rpsh-engine/assets/$Culture"
+$null = New-Item -ItemType Directory -Force $dir
+$rows | Set-Content "$dir/timezones.tsv" -Encoding utf8NoBOM

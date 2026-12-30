@@ -1,12 +1,10 @@
 # rpsh
 
-rpsh is an implementation of PowerShell in Rust, measured against the latest stable upstream
-[PowerShell](https://github.com/PowerShell/PowerShell) release. The command is
-`rpsh`.
+For short PowerShell scripts, starting the .NET runtime can take longer than the script itself.
+rpsh runs supported `.ps1` scripts directly in Rust, so you can keep the script and change the command from `pwsh` to `rpsh`.
+We compare results and startup times against the latest stable [PowerShell](https://github.com/PowerShell/PowerShell) release.
 
-The aim is to run `.ps1` scripts exactly as `pwsh` does, cover what `pwsh`
-ships, run Linux commands the way a shell should, and find out by measurement
-how much faster that is without a .NET runtime to start. The user documentation is at
+The user documentation is at
 <https://hjosugi.github.io/rpsh/>. The design is
 [DESIGN.md](DESIGN.md); the work is tracked in the
 [issues](https://github.com/hjosugi/rpsh/issues), starting from the

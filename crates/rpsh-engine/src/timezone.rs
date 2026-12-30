@@ -1,24 +1,19 @@
 //! Get-TimeZone. The reference catalog includes the ICU display names and
 //! historical DST flag that cannot be recovered from a TZif footer alone.
 //! Refresh with scripts/gen-timezones.ps1 when the reference changes.
-use std::fs;
+use std::{fs, path::Path};
 
-use rpsh_runtime::{RuntimeError, Value, wildcard};
+use rpsh_commands::signature::GET_TIME_ZONE as COMMAND;
+use rpsh_runtime::{Value, ops, wildcard};
 
 use super::{
-    Engine, EngineError, PreparedArguments, ScriptException, cmdlet_params::Param,
-    convert_path::mandatory_strings, environment, errors, timespan_value,
+    Engine, EngineError, PreparedArguments, ScriptException, cmdlet,
+    convert_path::mandatory_strings, environment, errors, flatten_value, globalization, member,
+    timespan_value,
 };
 
-const COMMAND: (&str, &str) = (
-    "Get-TimeZone",
-    "Microsoft.PowerShell.Commands.GetTimeZoneCommand",
-);
-const PARAMETERS: &[Param] = &[
-    Param::value("Id", None),
-    Param::switch("ListAvailable"),
-    Param::value("Name", Some(0)),
-];
+const EN: &str = include_str!("../assets/en-US/timezones.tsv");
+const JA: &str = include_str!("../assets/ja-JP/timezones.tsv");
 
 struct Zone {
     id: &'static str,
@@ -31,23 +26,21 @@ struct Zone {
     listed: bool,
 }
 
-fn zones() -> impl Iterator<Item = Zone> {
-    include_str!("../assets/en-US/timezones.tsv")
-        .lines()
-        .map(|row| {
-            let mut fields = row.split('\t');
-            let mut field = || fields.next().expect("generated time zone field");
-            Zone {
-                id: field(),
-                ticks: field().parse().expect("generated offset"),
-                dst: field() == "1",
-                display: field(),
-                standard: field(),
-                daylight: field(),
-                iana: field() == "1",
-                listed: field() == "1",
-            }
-        })
+fn zones(data: &'static str) -> impl Iterator<Item = Zone> {
+    data.lines().map(|row| {
+        let mut fields = row.split('\t');
+        let mut field = || fields.next().expect("generated time zone field");
+        Zone {
+            id: field(),
+            ticks: field().parse().expect("generated offset"),
+            dst: field() == "1",
+            display: field(),
+            standard: field(),
+            daylight: field(),
+            iana: field() == "1",
+            listed: field() == "1",
+        }
+    })
 }
 
 impl Zone {
@@ -69,24 +62,45 @@ impl Zone {
     }
 }
 
+// A copied system zone has no ID in its TZif data. Match complete files
+// against the installed database, keeping a canonical ID when aliases exist.
+fn zone_file_id(path: &Path) -> Option<String> {
+    let resolved = fs::canonicalize(path).ok()?;
+    if let Some((_, id)) = resolved.to_string_lossy().split_once("/zoneinfo/") {
+        return Some(id.to_owned());
+    }
+    let metadata = fs::metadata(&resolved).ok()?;
+    if !metadata.is_file() || !(44..=1_048_576).contains(&metadata.len()) {
+        return None;
+    }
+    let bytes = fs::read(resolved).ok()?;
+    if !bytes.starts_with(b"TZif") {
+        return None;
+    }
+    let root = Path::new("/usr/share/zoneinfo");
+    zones(EN).filter(|z| z.iana).find_map(|zone| {
+        let candidate = root.join(zone.id);
+        (fs::metadata(&candidate).ok()?.len() == metadata.len()
+            && fs::read(candidate).ok()? == bytes)
+            .then(|| zone.id.to_owned())
+    })
+}
+
 fn local_id(tz: Option<Value>) -> String {
     if let Some(tz) = tz {
         let tz = tz.to_string();
         let name = tz.strip_prefix(':').unwrap_or(&tz);
-        return name
-            .strip_prefix("/usr/share/zoneinfo/")
-            .unwrap_or(name)
-            .to_owned();
+        if Path::new(name).is_absolute() {
+            return zone_file_id(Path::new(name)).unwrap_or_default();
+        }
+        return name.to_owned();
     }
-    if let Ok(path) = fs::read_link("/etc/localtime")
-        && let Some((_, id)) = path.to_string_lossy().split_once("zoneinfo/")
-    {
-        return id.to_owned();
-    }
-    fs::read_to_string("/etc/timezone")
-        .unwrap_or_default()
-        .trim()
-        .to_owned()
+    zone_file_id(Path::new("/etc/localtime")).unwrap_or_else(|| {
+        fs::read_to_string("/etc/timezone")
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    })
 }
 
 fn missing(key: &str, text: &str) -> EngineError {
@@ -101,7 +115,7 @@ fn missing(key: &str, text: &str) -> EngineError {
         ("InnerException".into(), Value::Null),
     ]);
     EngineError::Script(ScriptException::new(errors::record_with_exception(
-        &format!("TimeZoneNotFound,{}", COMMAND.1),
+        &format!("TimeZoneNotFound,{}", COMMAND.implementation),
         &format!("InvalidArgument: ({key}:String) [Get-TimeZone], TimeZoneNotFoundException"),
         exception,
         &message,
@@ -115,50 +129,87 @@ impl Engine {
         arguments: &PreparedArguments<'_>,
         pipeline: Option<&[Value]>,
     ) -> Result<Vec<Value>, EngineError> {
-        let bound = self.bind_cmdlet(arguments, PARAMETERS)?;
-        let id = bound.value("Id");
-        let name = bound.value("Name");
-        let list = bound.switch("ListAvailable");
-        if [id.is_some(), name.is_some(), list, pipeline.is_some()]
-            .into_iter()
-            .filter(|v| *v)
-            .count()
-            > 1
-        {
-            return Err(RuntimeError::NotImplemented {
-                feature: "conflicting Get-TimeZone parameters",
-            }
-            .into());
+        let call = cmdlet::bind(&COMMAND, arguments)?;
+        let get = |key| call.bound.get(key);
+        let id = get("Id");
+        let name = get("Name");
+        let list = get("ListAvailable");
+        let count = [id, name, list].into_iter().flatten().count();
+        if count > 1 {
+            return Err(cmdlet::binding_error(
+                &COMMAND,
+                "AmbiguousParameterSet",
+                &[],
+            ));
         }
-        if list {
-            return Ok(zones().filter(|z| z.listed).map(|z| z.value()).collect());
-        }
-        let key = if id.is_some() { "Id" } else { "Name" };
-        let items = if let Some(value) = id.or(name) {
-            mandatory_strings(COMMAND, key, value)?
-        } else if let Some(input) = pipeline {
-            input.to_vec()
-        } else {
-            let local = local_id(environment::get(&self.variables, "TZ"));
-            let zone = zones()
-                .find(|z| z.iana && z.id == local)
-                .or_else(|| zones().find(|z| z.id == "UTC"))
-                .expect("catalog contains UTC");
-            return Ok(vec![zone.value()]);
+        let data = match globalization::current_name().as_str() {
+            "ja-JP" | "ja" => JA,
+            _ => EN,
         };
+        if let Some(input) = pipeline {
+            let mut output = Vec::new();
+            for item in input {
+                if count > 0 {
+                    let error =
+                        cmdlet::binding_record(&COMMAND, "InputObjectNotBound", &[], item.clone());
+                    self.cmdlet_result::<()>(
+                        Err(EngineError::Script(ScriptException::new(error))),
+                        &call.common,
+                    )?;
+                    continue;
+                }
+                // Id binds by property before the fallback conversion to a name.
+                let property = member(item, "Id")?;
+                let (key, values) = if property.is_null_like() {
+                    ("Name", flatten_value(item.clone()))
+                } else {
+                    ("Id", flatten_value(property))
+                };
+                output.extend(self.lookup_zones(data, key, values, &call.common)?);
+            }
+            return Ok(output);
+        }
+        if list.is_some_and(ops::is_true) {
+            return Ok(zones(data)
+                .filter(|z| z.listed)
+                .map(|z| z.value())
+                .collect());
+        }
+        if let Some(value) = id {
+            let values = mandatory_strings((COMMAND.name, COMMAND.implementation), "Id", value)?;
+            return self.lookup_zones(data, "Id", values, &call.common);
+        }
+        if let Some(value) = name.filter(|v| !v.is_null_like()) {
+            return self.lookup_zones(data, "Name", flatten_value(value.clone()), &call.common);
+        }
+        let local = local_id(environment::get(&self.variables, "TZ"));
+        let zone = zones(data)
+            .find(|z| z.iana && z.id == local)
+            .or_else(|| zones(data).find(|z| z.id == "UTC"))
+            .expect("catalog contains UTC");
+        Ok(vec![zone.value()])
+    }
+
+    fn lookup_zones(
+        &mut self,
+        data: &'static str,
+        key: &str,
+        items: Vec<Value>,
+        common: &[(String, Value)],
+    ) -> Result<Vec<Value>, EngineError> {
         let mut output = Vec::new();
         for item in items {
             let text = item.to_string();
             let before = output.len();
-            if id.is_some() {
-                if let Some(zone) = zones()
+            if key == "Id" {
+                if let Some(zone) = zones(data)
                     .find(|z| z.id == text || (z.id == "UTC" && text.eq_ignore_ascii_case("UTC")))
                 {
                     output.push(zone.value());
                 }
             } else {
                 let pattern = wildcard::Matcher::new(&text.as_str().into(), 2)?;
-                for zone in zones().filter(|z| z.listed) {
+                for zone in zones(data).filter(|z| z.listed) {
                     if pattern.is_match(Some(&zone.standard.into()))?
                         || pattern.is_match(Some(&zone.daylight.into()))?
                     {
@@ -167,7 +218,7 @@ impl Engine {
                 }
             }
             if output.len() == before {
-                self.cmdlet_result::<()>(Err(missing(key, &text)), &bound.named)?;
+                self.cmdlet_result::<()>(Err(missing(key, &text)), common)?;
             }
         }
         Ok(output)
@@ -179,12 +230,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_has_unique_ids_and_whole_minute_offsets() {
-        let mut ids = std::collections::HashSet::new();
-        for zone in zones() {
-            assert!(ids.insert(zone.id), "{}", zone.id);
-            assert_eq!(zone.ticks % super::super::TICKS_PER_MINUTE, 0);
+    fn explicit_localtime_follows_the_system_link() {
+        if let Ok(path) = fs::canonicalize("/etc/localtime")
+            && let Some((_, id)) = path.to_string_lossy().split_once("/zoneinfo/")
+        {
+            for name in ["/etc/localtime", ":/etc/localtime"] {
+                assert_eq!(local_id(Some(Value::String(name.into()))), id);
+            }
         }
-        assert!(ids.contains("UTC"));
+    }
+
+    #[test]
+    fn catalog_has_unique_ids_and_whole_minute_offsets() {
+        for data in [EN, JA] {
+            let mut ids = std::collections::HashSet::new();
+            for zone in zones(data) {
+                assert!(ids.insert(zone.id), "{}", zone.id);
+                assert_eq!(zone.ticks % super::super::TICKS_PER_MINUTE, 0);
+            }
+            assert!(ids.contains("UTC"));
+        }
     }
 }
