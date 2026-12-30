@@ -15,7 +15,7 @@ convertfrom-stringdata	Delimiter,StringData
 convertto-clixml	Depth,InputObject	
 convertto-csv	Delimiter,IncludeTypeInformation,InputObject,NoHeader,NoTypeInformation,QuoteFields,UseQuotes	
 convertto-html	As,Body,Charset,CssUri,Fragment,Head,InputObject,Meta,PostContent,PreContent,Property,Title,Transitional	cu,uri
-convertto-json	AsArray,Compress,Depth,EscapeHandling,InputObject	
+convertto-json	AsArray,Compress,Depth,EnumsAsStrings,EscapeHandling,InputObject	
 convertto-securestring	AsPlainText,Force,String	
 convertto-xml	As,Depth,InputObject,NoTypeInformation	
 copy-item	Confirm,Destination,Force,LiteralPath,PassThru,Path,Recurse,WhatIf	

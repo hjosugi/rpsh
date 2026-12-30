@@ -6176,10 +6176,6 @@ impl Engine {
                         }
                     }
                     records.extend(flush(&mut run));
-                    if records.is_empty() {
-                        // Empty input still answers one empty record.
-                        records.push(Value::String("".into()));
-                    }
                     return Ok(Some(records));
                 }
                 Ok(Some(vec![Value::String(text.into())]))
@@ -6351,6 +6347,7 @@ impl Engine {
                     values
                 };
                 let mut writer = json_write::Writer::new(depth, flag("compress"), escape);
+                writer.enums_as_strings = flag("enumsasstrings");
                 let mut outputs = Vec::new();
                 for value in values {
                     outputs.push(Value::String(writer.text(&value)?.into()));
@@ -12696,7 +12693,11 @@ fn member(value: &Value, name: &str) -> Result<Value, RuntimeError> {
                         "Saturday",
                     ];
                     let index = (weekday(year, month, day).rem_euclid(7)) as usize;
-                    return Ok(Value::String(WEEKDAYS[index].into()));
+                    return Ok(errors::enum_number(
+                        "System.DayOfWeek",
+                        WEEKDAYS[index],
+                        index as i32,
+                    ));
                 }
                 let fraction = i64::from(field("__Fraction"));
                 if name.eq_ignore_ascii_case("Millisecond") {
