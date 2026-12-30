@@ -615,7 +615,7 @@ Get-ItemPropertyValue	Path	System.String[]	Path		linux-x64	partial
 Get-Location	PSDrive	System.String[]	Location		linux-x64	todo
 Get-Location	PSProvider	System.String[]	Location		linux-x64	todo
 Get-Location	Stack	System.Management.Automation.SwitchParameter	Stack		linux-x64	todo
-Get-Location	StackName	System.String[]	Stack		linux-x64	todo
+Get-Location	StackName	System.String[]	Stack		linux-x64	done
 Get-Process	FileVersionInfo	System.Management.Automation.SwitchParameter	Id,InputObject,Name	FV,FVI	linux-x64	partial
 Get-Process	Id	System.Int32[]	Id,IdWithUserName	PID	linux-x64	partial
 Get-Process	IncludeUserName	System.Management.Automation.SwitchParameter	IdWithUserName,InputObjectWithUserName,NameWithUserName		linux-x64	partial
@@ -683,12 +683,12 @@ New-PSDrive	Name	System.String	*		linux-x64	todo
 New-PSDrive	PSProvider	System.String	*		linux-x64	todo
 New-PSDrive	Root	System.String	*		linux-x64	todo
 New-PSDrive	Scope	System.String	*		linux-x64	todo
-Pop-Location	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Pop-Location	StackName	System.String	*		linux-x64	todo
-Push-Location	LiteralPath	System.String	LiteralPath	PSPath,LP	linux-x64	todo
-Push-Location	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	todo
-Push-Location	Path	System.String	Path		linux-x64	todo
-Push-Location	StackName	System.String	*		linux-x64	todo
+Pop-Location	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Pop-Location	StackName	System.String	*		linux-x64	done
+Push-Location	LiteralPath	System.String	LiteralPath	PSPath,LP	linux-x64	done
+Push-Location	PassThru	System.Management.Automation.SwitchParameter	*		linux-x64	done
+Push-Location	Path	System.String	Path		linux-x64	done
+Push-Location	StackName	System.String	*		linux-x64	done
 Remove-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Remove-Item	Exclude	System.String[]	*		linux-x64	todo
 Remove-Item	Filter	System.String	*		linux-x64	todo

@@ -216,8 +216,8 @@ pub struct Engine {
     job_host: bool,
     /// The job wrote a message its parent cannot show.
     job_messages: bool,
-    /// Locations saved by Push-Location.
-    locations: Vec<std::path::PathBuf>,
+    /// Locations saved by Push-Location, keyed by stack name (empty = default).
+    locations: HashMap<String, Vec<std::path::PathBuf>>,
     location_history: location::History,
     /// True when a typed host value was written, so the format stream gets a
     /// final blank line.
@@ -4406,6 +4406,32 @@ impl Engine {
                     .iter()
                     .find(|(name, _)| name.eq_ignore_ascii_case("pathtype"))
                     .map(|(_, value)| value.to_string());
+                let newer_than = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("newerthan"))
+                    .and_then(|(_, value)| {
+                        datetime_fields(value).map(|[y, mo, d, h, mi, s]| {
+                            // The DateTime fields are local time; convert to UTC
+                            // seconds so they can be compared with file mtime.
+                            let local_days = clock::days_from_civil(y as i64, mo as i64, d as i64);
+                            let local_secs =
+                                local_days * 86_400 + h as i64 * 3_600 + mi as i64 * 60 + s as i64;
+                            let offset = clock::offset_at(local_secs);
+                            local_secs - offset
+                        })
+                    });
+                let older_than = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("olderthan"))
+                    .and_then(|(_, value)| {
+                        datetime_fields(value).map(|[y, mo, d, h, mi, s]| {
+                            let local_days = clock::days_from_civil(y as i64, mo as i64, d as i64);
+                            let local_secs =
+                                local_days * 86_400 + h as i64 * 3_600 + mi as i64 * 60 + s as i64;
+                            let offset = clock::offset_at(local_secs);
+                            local_secs - offset
+                        })
+                    });
                 let mut outputs = Vec::new();
                 for path in paths {
                     let path_text = expand_home(&path);
@@ -4416,11 +4442,13 @@ impl Engine {
                         outputs.push(Value::Bool(valid));
                         continue;
                     }
+                    // Provider paths (env:, variable:, etc.) are handled by the provider.
                     if let Some(found) = self.provider_path_exists(&path_text) {
                         outputs.push(Value::Bool(found));
                         continue;
                     }
-                    let matches = if path_text.contains(['*', '?']) {
+                    // Filesystem paths: check existence, type, and time constraints.
+                    let exists = if path_text.contains(['*', '?']) {
                         expand_glob(&path_text).into_iter().any(|path| {
                             let target = std::path::Path::new(&path);
                             match path_type.as_deref() {
@@ -4439,10 +4467,37 @@ impl Engine {
                             _ => target.exists(),
                         }
                     };
-                    outputs.push(Value::Bool(matches));
+                    if !exists {
+                        outputs.push(Value::Bool(false));
+                        continue;
+                    }
+                    // Apply -NewerThan / -OlderThan to the resolved path.
+                    let ok = if newer_than.is_none() && older_than.is_none() {
+                        true
+                    } else {
+                        let mtime = std::fs::metadata(&path_text)
+                            .ok()
+                            .and_then(|m| m.modified().ok())
+                            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map(|d| d.as_secs() as i64)
+                            .unwrap_or(0);
+                        if let Some(newer) = newer_than
+                            && mtime <= newer
+                        {
+                            false
+                        } else if let Some(older) = older_than
+                            && mtime >= older
+                        {
+                            false
+                        } else {
+                            true
+                        }
+                    };
+                    outputs.push(Value::Bool(ok));
                 }
                 Ok(Some(outputs))
             }
+
             "join-path" => self
                 .join_path(arguments, input, pipeline.is_some())
                 .map(Some),
@@ -5805,7 +5860,30 @@ impl Engine {
                         .collect(),
                 ))
             }
-            "get-location" => Ok(Some(vec![location::current()])),
+            "get-location" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let stack_name = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("stackname"))
+                    .map(|(_, value)| value.to_string())
+                    .unwrap_or_default();
+                if !stack_name.is_empty() {
+                    // Show the location saved on the named stack.
+                    if let Some(loc) = self
+                        .locations
+                        .get(&stack_name)
+                        .and_then(|stack| stack.last())
+                    {
+                        Ok(Some(vec![Value::String(
+                            loc.to_string_lossy().into_owned().into(),
+                        )]))
+                    } else {
+                        Ok(Some(Vec::new()))
+                    }
+                } else {
+                    Ok(Some(vec![location::current()]))
+                }
+            }
             "set-location" | "push-location" => {
                 dotnet_io::remember_start();
                 self.command_paths.remember_process_directory();
@@ -5819,6 +5897,7 @@ impl Engine {
                 let mut path = None;
                 let mut literal = false;
                 let mut pass_thru = false;
+                let mut stack_name = String::new();
                 for (name, value) in named {
                     if parameter_gate::is_common(&name) {
                         continue;
@@ -5830,7 +5909,8 @@ impl Engine {
                             literal = true;
                         }
                         "passthru" => pass_thru = rpsh_runtime::ops::is_true(&value),
-                        // Moving anyway would ignore -WhatIf or -StackName.
+                        "stackname" => stack_name = value.to_string(),
+                        // Moving anyway would ignore -WhatIf.
                         _ => {
                             return Err(RuntimeError::NotImplemented {
                                 feature: "this Set-Location parameter",
@@ -5875,7 +5955,10 @@ impl Engine {
                 };
                 // The location is stacked even when the path turns out wrong.
                 if push {
-                    self.locations.push(location::path().into());
+                    self.locations
+                        .entry(stack_name.clone())
+                        .or_default()
+                        .push(location::path().into());
                 }
                 if let Some(path) = path {
                     self.move_location(command, &path, literal)?;
@@ -5888,20 +5971,27 @@ impl Engine {
                 dotnet_io::remember_start();
                 let (positional, mut named) = self.evaluate_arguments(arguments)?;
                 named.retain(|(name, _)| !parameter_gate::is_common(name));
-                if !positional.is_empty()
-                    || named
-                        .iter()
-                        .any(|(name, _)| !name.eq_ignore_ascii_case("passthru"))
-                {
+                let mut stack_name = String::new();
+                let mut pass_thru = false;
+                for (name, value) in &named {
+                    match name.to_ascii_lowercase().as_str() {
+                        "passthru" => pass_thru = rpsh_runtime::ops::is_true(value),
+                        "stackname" => stack_name = value.to_string(),
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "this Pop-Location parameter",
+                            }
+                            .into());
+                        }
+                    }
+                }
+                if !positional.is_empty() {
                     return Err(RuntimeError::NotImplemented {
                         feature: "this Pop-Location parameter",
                     }
                     .into());
                 }
-                let pass_thru = named
-                    .iter()
-                    .any(|(_, value)| rpsh_runtime::ops::is_true(value));
-                if let Some(path) = self.locations.pop() {
+                if let Some(path) = self.locations.entry(stack_name).or_default().pop() {
                     self.command_paths.remember_process_directory();
                     self.move_location("Pop-Location", &path.to_string_lossy(), true)?;
                 }

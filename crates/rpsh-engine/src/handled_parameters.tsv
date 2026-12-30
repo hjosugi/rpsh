@@ -43,7 +43,7 @@ get-item	Exclude,Filter,Force,Include,LiteralPath,Path
 get-itemproperty	LiteralPath,Name,Path	
 get-itempropertyvalue	LiteralPath,Name,Path	
 get-job	Id,Name	
-get-location		
+get-location	Stack,StackName,PSDrive,PSProvider	
 get-member	InputObject,MemberType,Name,Static,View	
 get-module	Name	
 get-process	FileVersionInfo,Id,IncludeUserName,InputObject,Module,Name	
@@ -83,8 +83,8 @@ out-file	Append,Confirm,Encoding,FilePath,Force,InputObject,LiteralPath,NoClobbe
 out-host	InputObject	
 out-null	InputObject	
 out-string	InputObject,NoNewline,Stream,Width	
-pop-location	PassThru	
-push-location	LiteralPath,PassThru,Path	
+pop-location	PassThru,StackName	
+push-location	LiteralPath,PassThru,Path,StackName	
 read-host	AsSecureString,MaskInput,Prompt	
 receive-job	AutoRemoveJob,Id,Job,Keep,Name,Wait	
 register-engineevent	Action,Forward,MaxTriggerCount,MessageData,SourceIdentifier,SupportEvent	
@@ -116,7 +116,7 @@ tee-object	Append,Encoding,FilePath,InputObject,LiteralPath,Variable
 test-connection	Quiet,TargetName,TcpPort,TimeoutSeconds	
 test-json	FetchExternalReference,Json,LiteralPath,Options,Path,Schema,SchemaFile	
 test-modulemanifest	Path	
-test-path	IsValid,LiteralPath,Path,PathType	
+test-path	IsValid,LiteralPath,NewerThan,OlderThan,Path,PathType	
 unregister-event	Force,SourceIdentifier,SubscriptionId	
 update-list	Add,InputObject,Property,Remove,Replace	
 wait-event	SourceIdentifier,Timeout	
