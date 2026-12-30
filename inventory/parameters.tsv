@@ -627,9 +627,9 @@ Get-PSDrive	Name	System.String[]	Name		linux-x64	todo
 Get-PSDrive	PSProvider	System.String[]	*		linux-x64	todo
 Get-PSDrive	Scope	System.String	*		linux-x64	todo
 Get-PSProvider	PSProvider	System.String[]	*		linux-x64	todo
-Get-TimeZone	Id	System.String[]	Id		linux-x64	todo
-Get-TimeZone	ListAvailable	System.Management.Automation.SwitchParameter	ListAvailable		linux-x64	todo
-Get-TimeZone	Name	System.String[]	Name		linux-x64	todo
+Get-TimeZone	Id	System.String[]	Id		linux-x64	partial
+Get-TimeZone	ListAvailable	System.Management.Automation.SwitchParameter	ListAvailable		linux-x64	done
+Get-TimeZone	Name	System.String[]	Name		linux-x64	partial
 Invoke-Item	Credential	System.Management.Automation.PSCredential	*		linux-x64	todo
 Invoke-Item	Exclude	System.String[]	*		linux-x64	todo
 Invoke-Item	Filter	System.String	*		linux-x64	todo

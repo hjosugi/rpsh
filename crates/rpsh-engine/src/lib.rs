@@ -78,6 +78,7 @@ mod process;
 mod process_control;
 mod secure_string;
 mod test_connection;
+mod timezone;
 use process_control::Control;
 mod progress;
 mod protected_variables;
@@ -2014,6 +2015,7 @@ impl Engine {
                 Ok(Some(Vec::new()))
             }
             "get-process" => Ok(Some(self.get_process(arguments, input)?)),
+            "get-timezone" => Ok(Some(self.get_timezone(arguments, pipeline)?)),
             "write-error" => Ok(Some(self.write_error(arguments, input)?)),
             "foreach-object" => {
                 let block_for = |wanted: &str| {
@@ -9764,6 +9766,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-ItemPropertyValue",
     "Get-PSDrive",
     "Get-Process",
+    "Get-TimeZone",
     "Get-PSProvider",
     "Remove-Module",
     "Set-ItemProperty",

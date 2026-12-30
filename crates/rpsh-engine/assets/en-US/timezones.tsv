@@ -1,0 +1,735 @@
+Pacific/Midway	-396000000000	1	(UTC-11:00) American Samoa Standard Time (Midway Atoll)	American Samoa Standard Time	American Samoa Daylight Time	1	1
+Pacific/Pago_Pago	-396000000000	1	(UTC-11:00) American Samoa Standard Time (Pago Pago)	American Samoa Standard Time	American Samoa Daylight Time	1	1
+Pacific/Niue	-396000000000	1	(UTC-11:00) Niue Time	Niue Time	GMT-11:00	1	1
+Pacific/Rarotonga	-360000000000	1	(UTC-10:00) Cook Islands Standard Time (Rarotonga)	Cook Islands Standard Time	Cook Islands Summer Time	1	1
+America/Adak	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Adak)	Hawaii-Aleutian Standard Time	Hawaii-Aleutian Daylight Time	1	1
+Pacific/Honolulu	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Honolulu)	Hawaii-Aleutian Standard Time	GMT-10:00	1	1
+Pacific/Tahiti	-360000000000	1	(UTC-10:00) Tahiti Time	Tahiti Time	GMT-10:00	1	1
+Pacific/Marquesas	-342000000000	1	(UTC-09:30) Marquesas Time (Marquesas Islands)	Marquesas Time	GMT-09:30	1	1
+America/Anchorage	-324000000000	1	(UTC-09:00) Alaska Time (Anchorage)	Alaska Standard Time	Alaska Daylight Time	1	1
+America/Juneau	-324000000000	1	(UTC-09:00) Alaska Time (Juneau)	Alaska Standard Time	Alaska Daylight Time	1	1
+America/Metlakatla	-324000000000	1	(UTC-09:00) Alaska Time (Metlakatla)	Alaska Standard Time	Alaska Daylight Time	1	1
+America/Nome	-324000000000	1	(UTC-09:00) Alaska Time (Nome)	Alaska Standard Time	Alaska Daylight Time	1	1
+America/Sitka	-324000000000	1	(UTC-09:00) Alaska Time (Sitka)	Alaska Standard Time	Alaska Daylight Time	1	1
+America/Yakutat	-324000000000	1	(UTC-09:00) Alaska Time (Yakutat)	Alaska Standard Time	Alaska Daylight Time	1	1
+Pacific/Gambier	-324000000000	1	(UTC-09:00) Gambier Time	Gambier Time	GMT-09:00	1	1
+America/Los_Angeles	-288000000000	1	(UTC-08:00) Pacific Time (Los Angeles)	Pacific Standard Time	Pacific Daylight Time	1	1
+America/Tijuana	-288000000000	1	(UTC-08:00) Pacific Time (Tijuana)	Pacific Standard Time	Pacific Daylight Time	1	1
+Pacific/Pitcairn	-288000000000	1	(UTC-08:00) Pitcairn Islands Time	Pitcairn Time	GMT-08:00	1	1
+America/Hermosillo	-252000000000	1	(UTC-07:00) Mexican Pacific Standard Time (Hermosillo)	Mexican Pacific Standard Time	Mexican Pacific Daylight Time	1	1
+America/Mazatlan	-252000000000	1	(UTC-07:00) Mexican Pacific Standard Time (Mazatlán)	Mexican Pacific Standard Time	Mexican Pacific Daylight Time	1	1
+America/Boise	-252000000000	1	(UTC-07:00) Mountain Time (Boise)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Cambridge_Bay	-252000000000	1	(UTC-07:00) Mountain Time (Cambridge Bay)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Ciudad_Juarez	-252000000000	1	(UTC-07:00) Mountain Time (Ciudad Juárez)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Creston	-252000000000	1	(UTC-07:00) Mountain Time (Creston)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Dawson_Creek	-252000000000	1	(UTC-07:00) Mountain Time (Dawson Creek)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Denver	-252000000000	1	(UTC-07:00) Mountain Time (Denver)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Fort_Nelson	-252000000000	1	(UTC-07:00) Mountain Time (Fort Nelson)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Phoenix	-252000000000	1	(UTC-07:00) Mountain Time (Phoenix)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Vancouver	-252000000000	1	(UTC-07:00) Pacific Time (Vancouver)	Pacific Standard Time	Pacific Daylight Time	1	1
+America/Dawson	-252000000000	1	(UTC-07:00) Yukon Time (Dawson)	Yukon Time	GMT-07:00	1	1
+America/Whitehorse	-252000000000	1	(UTC-07:00) Yukon Time (Whitehorse)	Yukon Time	GMT-07:00	1	1
+America/Bahia_Banderas	-216000000000	1	(UTC-06:00) Central Time (Bahía de Banderas)	Central Standard Time	Central Daylight Time	1	1
+America/Belize	-216000000000	1	(UTC-06:00) Central Time (Belize)	Central Standard Time	Central Daylight Time	1	1
+America/North_Dakota/Beulah	-216000000000	1	(UTC-06:00) Central Time (Beulah, North Dakota)	Central Standard Time	Central Daylight Time	1	1
+America/North_Dakota/Center	-216000000000	1	(UTC-06:00) Central Time (Center, North Dakota)	Central Standard Time	Central Daylight Time	1	1
+America/Chicago	-216000000000	1	(UTC-06:00) Central Time (Chicago)	Central Standard Time	Central Daylight Time	1	1
+America/Chihuahua	-216000000000	1	(UTC-06:00) Central Time (Chihuahua)	Central Standard Time	Central Daylight Time	1	1
+America/Costa_Rica	-216000000000	1	(UTC-06:00) Central Time (Costa Rica)	Central Standard Time	Central Daylight Time	1	1
+America/El_Salvador	-216000000000	1	(UTC-06:00) Central Time (El Salvador)	Central Standard Time	Central Daylight Time	1	1
+America/Guatemala	-216000000000	1	(UTC-06:00) Central Time (Guatemala)	Central Standard Time	Central Daylight Time	1	1
+America/Indiana/Knox	-216000000000	1	(UTC-06:00) Central Time (Knox, Indiana)	Central Standard Time	Central Daylight Time	1	1
+America/Managua	-216000000000	1	(UTC-06:00) Central Time (Managua)	Central Standard Time	Central Daylight Time	1	1
+America/Matamoros	-216000000000	1	(UTC-06:00) Central Time (Matamoros)	Central Standard Time	Central Daylight Time	1	1
+America/Menominee	-216000000000	1	(UTC-06:00) Central Time (Menominee)	Central Standard Time	Central Daylight Time	1	1
+America/Mexico_City	-216000000000	1	(UTC-06:00) Central Time (Mexico City)	Central Standard Time	Central Daylight Time	1	1
+America/Monterrey	-216000000000	1	(UTC-06:00) Central Time (Monterrey)	Central Standard Time	Central Daylight Time	1	1
+America/Merida	-216000000000	1	(UTC-06:00) Central Time (Mérida)	Central Standard Time	Central Daylight Time	1	1
+America/North_Dakota/New_Salem	-216000000000	1	(UTC-06:00) Central Time (New Salem, North Dakota)	Central Standard Time	Central Daylight Time	1	1
+America/Ojinaga	-216000000000	1	(UTC-06:00) Central Time (Ojinaga)	Central Standard Time	Central Daylight Time	1	1
+America/Rankin_Inlet	-216000000000	1	(UTC-06:00) Central Time (Rankin Inlet)	Central Standard Time	Central Daylight Time	1	1
+America/Regina	-216000000000	1	(UTC-06:00) Central Time (Regina)	Central Standard Time	Central Daylight Time	1	1
+America/Resolute	-216000000000	1	(UTC-06:00) Central Time (Resolute)	Central Standard Time	Central Daylight Time	1	1
+America/Swift_Current	-216000000000	1	(UTC-06:00) Central Time (Swift Current)	Central Standard Time	Central Daylight Time	1	1
+America/Tegucigalpa	-216000000000	1	(UTC-06:00) Central Time (Tegucigalpa)	Central Standard Time	Central Daylight Time	1	1
+America/Indiana/Tell_City	-216000000000	1	(UTC-06:00) Central Time (Tell City, Indiana)	Central Standard Time	Central Daylight Time	1	1
+Pacific/Easter	-216000000000	1	(UTC-06:00) Easter Island Time	Easter Island Standard Time	Easter Island Summer Time	1	1
+Pacific/Galapagos	-216000000000	1	(UTC-06:00) Galapagos Time (Galápagos Islands)	Galapagos Time	GMT-06:00	1	1
+America/Edmonton	-216000000000	1	(UTC-06:00) Mountain Time (Edmonton)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Inuvik	-216000000000	1	(UTC-06:00) Mountain Time (Inuvik)	Mountain Standard Time	Mountain Daylight Time	1	1
+America/Eirunepe	-180000000000	1	(UTC-05:00) Acre Standard Time (Eirunepé)	Acre Standard Time	Acre Summer Time	1	1
+America/Rio_Branco	-180000000000	1	(UTC-05:00) Acre Standard Time (Rio Branco)	Acre Standard Time	Acre Summer Time	1	1
+America/Winnipeg	-180000000000	1	(UTC-05:00) Central Time (Winnipeg)	Central Standard Time	Central Daylight Time	1	1
+America/Bogota	-180000000000	1	(UTC-05:00) Colombia Standard Time (Bogotá)	Colombia Standard Time	Colombia Summer Time	1	1
+America/Havana	-180000000000	1	(UTC-05:00) Cuba Time	Cuba Standard Time	Cuba Daylight Time	1	1
+America/Atikokan	-180000000000	1	(UTC-05:00) Eastern Time (Atikokan)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Cancun	-180000000000	1	(UTC-05:00) Eastern Time (Cancún)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Cayman	-180000000000	1	(UTC-05:00) Eastern Time (Cayman)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Detroit	-180000000000	1	(UTC-05:00) Eastern Time (Detroit)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Grand_Turk	-180000000000	1	(UTC-05:00) Eastern Time (Grand Turk)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Indiana/Indianapolis	-180000000000	1	(UTC-05:00) Eastern Time (Indianapolis)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Iqaluit	-180000000000	1	(UTC-05:00) Eastern Time (Iqaluit)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Jamaica	-180000000000	1	(UTC-05:00) Eastern Time (Jamaica)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Kentucky/Louisville	-180000000000	1	(UTC-05:00) Eastern Time (Louisville)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Indiana/Marengo	-180000000000	1	(UTC-05:00) Eastern Time (Marengo, Indiana)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Kentucky/Monticello	-180000000000	1	(UTC-05:00) Eastern Time (Monticello, Kentucky)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Nassau	-180000000000	1	(UTC-05:00) Eastern Time (Nassau)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/New_York	-180000000000	1	(UTC-05:00) Eastern Time (New York)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Panama	-180000000000	1	(UTC-05:00) Eastern Time (Panama)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Indiana/Petersburg	-180000000000	1	(UTC-05:00) Eastern Time (Petersburg, Indiana)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Port-au-Prince	-180000000000	1	(UTC-05:00) Eastern Time (Port-au-Prince)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Toronto	-180000000000	1	(UTC-05:00) Eastern Time (Toronto)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Indiana/Vevay	-180000000000	1	(UTC-05:00) Eastern Time (Vevay, Indiana)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Indiana/Vincennes	-180000000000	1	(UTC-05:00) Eastern Time (Vincennes, Indiana)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Indiana/Winamac	-180000000000	1	(UTC-05:00) Eastern Time (Winamac, Indiana)	Eastern Standard Time	Eastern Daylight Time	1	1
+America/Guayaquil	-180000000000	1	(UTC-05:00) Ecuador Time	Ecuador Time	GMT-05:00	1	1
+America/Lima	-180000000000	1	(UTC-05:00) Peru Standard Time (Lima)	Peru Standard Time	Peru Summer Time	1	1
+America/Boa_Vista	-144000000000	1	(UTC-04:00) Amazon Standard Time (Boa Vista)	Amazon Standard Time	Amazon Summer Time	1	1
+America/Campo_Grande	-144000000000	1	(UTC-04:00) Amazon Standard Time (Campo Grande)	Amazon Standard Time	Amazon Summer Time	1	1
+America/Cuiaba	-144000000000	1	(UTC-04:00) Amazon Standard Time (Cuiabá)	Amazon Standard Time	Amazon Summer Time	1	1
+America/Manaus	-144000000000	1	(UTC-04:00) Amazon Standard Time (Manaus)	Amazon Standard Time	Amazon Summer Time	1	1
+America/Porto_Velho	-144000000000	1	(UTC-04:00) Amazon Standard Time (Porto Velho)	Amazon Standard Time	Amazon Summer Time	1	1
+America/Anguilla	-144000000000	1	(UTC-04:00) Atlantic Time (Anguilla)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Antigua	-144000000000	1	(UTC-04:00) Atlantic Time (Antigua)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Aruba	-144000000000	1	(UTC-04:00) Atlantic Time (Aruba)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Barbados	-144000000000	1	(UTC-04:00) Atlantic Time (Barbados)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+Atlantic/Bermuda	-144000000000	1	(UTC-04:00) Atlantic Time (Bermuda)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Blanc-Sablon	-144000000000	1	(UTC-04:00) Atlantic Time (Blanc-Sablon)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Curacao	-144000000000	1	(UTC-04:00) Atlantic Time (Curaçao)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Dominica	-144000000000	1	(UTC-04:00) Atlantic Time (Dominica)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Glace_Bay	-144000000000	1	(UTC-04:00) Atlantic Time (Glace Bay)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Goose_Bay	-144000000000	1	(UTC-04:00) Atlantic Time (Goose Bay)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Grenada	-144000000000	1	(UTC-04:00) Atlantic Time (Grenada)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Guadeloupe	-144000000000	1	(UTC-04:00) Atlantic Time (Guadeloupe)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Halifax	-144000000000	1	(UTC-04:00) Atlantic Time (Halifax)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Kralendijk	-144000000000	1	(UTC-04:00) Atlantic Time (Kralendijk)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Lower_Princes	-144000000000	1	(UTC-04:00) Atlantic Time (Lower Prince’s Quarter)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Marigot	-144000000000	1	(UTC-04:00) Atlantic Time (Marigot)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Martinique	-144000000000	1	(UTC-04:00) Atlantic Time (Martinique)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Moncton	-144000000000	1	(UTC-04:00) Atlantic Time (Moncton)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Montserrat	-144000000000	1	(UTC-04:00) Atlantic Time (Montserrat)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Port_of_Spain	-144000000000	1	(UTC-04:00) Atlantic Time (Port of Spain)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Puerto_Rico	-144000000000	1	(UTC-04:00) Atlantic Time (Puerto Rico)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Santo_Domingo	-144000000000	1	(UTC-04:00) Atlantic Time (Santo Domingo)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/St_Barthelemy	-144000000000	1	(UTC-04:00) Atlantic Time (St. Barthélemy)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/St_Kitts	-144000000000	1	(UTC-04:00) Atlantic Time (St. Kitts)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/St_Lucia	-144000000000	1	(UTC-04:00) Atlantic Time (St. Lucia)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/St_Thomas	-144000000000	1	(UTC-04:00) Atlantic Time (St. Thomas)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/St_Vincent	-144000000000	1	(UTC-04:00) Atlantic Time (St. Vincent)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Thule	-144000000000	1	(UTC-04:00) Atlantic Time (Thule)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/Tortola	-144000000000	1	(UTC-04:00) Atlantic Time (Tortola)	Atlantic Standard Time	Atlantic Daylight Time	1	1
+America/La_Paz	-144000000000	1	(UTC-04:00) Bolivia Time	Bolivia Time	GMT-04:00	1	1
+America/Santiago	-144000000000	1	(UTC-04:00) Chile Time	Chile Standard Time	Chile Summer Time	1	1
+America/Guyana	-144000000000	1	(UTC-04:00) Guyana Time	Guyana Time	GMT-04:00	1	1
+America/Caracas	-144000000000	1	(UTC-04:00) Venezuela Time	Venezuela Time	GMT-04:00	1	1
+America/St_Johns	-126000000000	1	(UTC-03:30) Newfoundland Time (St. John’s)	Newfoundland Standard Time	Newfoundland Daylight Time	1	1
+America/Argentina/Buenos_Aires	-108000000000	1	(UTC-03:00) Argentina Standard Time (Buenos Aires)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Catamarca	-108000000000	1	(UTC-03:00) Argentina Standard Time (Catamarca)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Cordoba	-108000000000	1	(UTC-03:00) Argentina Standard Time (Córdoba)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Jujuy	-108000000000	1	(UTC-03:00) Argentina Standard Time (Jujuy)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/La_Rioja	-108000000000	1	(UTC-03:00) Argentina Standard Time (La Rioja)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Mendoza	-108000000000	1	(UTC-03:00) Argentina Standard Time (Mendoza)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Rio_Gallegos	-108000000000	1	(UTC-03:00) Argentina Standard Time (Río Gallegos)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Salta	-108000000000	1	(UTC-03:00) Argentina Standard Time (Salta)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/San_Juan	-108000000000	1	(UTC-03:00) Argentina Standard Time (San Juan)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/San_Luis	-108000000000	1	(UTC-03:00) Argentina Standard Time (San Luis)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Tucuman	-108000000000	1	(UTC-03:00) Argentina Standard Time (Tucumán)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Argentina/Ushuaia	-108000000000	1	(UTC-03:00) Argentina Standard Time (Ushuaia)	Argentina Standard Time	Argentina Summer Time	1	1
+America/Araguaina	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Araguaína)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Bahia	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Bahia)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Belem	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Belém)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Fortaleza	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Fortaleza)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Maceio	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Maceió)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Recife	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Recife)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Santarem	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Santarém)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Sao_Paulo	-108000000000	1	(UTC-03:00) Brasilia Standard Time (São Paulo)	Brasilia Standard Time	Brasilia Summer Time	1	1
+America/Coyhaique	-108000000000	1	(UTC-03:00) Coyhaique Time	GMT-03:00	GMT-03:00	1	1
+Atlantic/Stanley	-108000000000	1	(UTC-03:00) Falkland Islands Standard Time (Stanley)	Falkland Islands Standard Time	Falkland Islands Summer Time	1	1
+America/Cayenne	-108000000000	1	(UTC-03:00) French Guiana Time	French Guiana Time	GMT-03:00	1	1
+Antarctica/Palmer	-108000000000	1	(UTC-03:00) Palmer Land Time	GMT-03:00	GMT-03:00	1	1
+America/Asuncion	-108000000000	1	(UTC-03:00) Paraguay Standard Time (Asunción)	Paraguay Standard Time	Paraguay Summer Time	1	1
+America/Punta_Arenas	-108000000000	1	(UTC-03:00) Punta Arenas Time	GMT-03:00	GMT-03:00	1	1
+Antarctica/Rothera	-108000000000	1	(UTC-03:00) Rothera Time (Rothera Station)	Rothera Time	GMT-03:00	1	1
+America/Miquelon	-108000000000	1	(UTC-03:00) St. Pierre & Miquelon Time	St. Pierre & Miquelon Standard Time	St. Pierre & Miquelon Daylight Time	1	1
+America/Paramaribo	-108000000000	1	(UTC-03:00) Suriname Time	Suriname Time	GMT-03:00	1	1
+America/Montevideo	-108000000000	1	(UTC-03:00) Uruguay Standard Time (Montevideo)	Uruguay Standard Time	Uruguay Summer Time	1	1
+America/Noronha	-72000000000	1	(UTC-02:00) Fernando de Noronha Standard Time	Fernando de Noronha Standard Time	Fernando de Noronha Summer Time	1	1
+America/Scoresbysund	-72000000000	1	(UTC-02:00) Greenland Time (Ittoqqortoormiit)	Greenland Standard Time	Greenland Summer Time	1	1
+America/Nuuk	-72000000000	1	(UTC-02:00) Greenland Time (Nuuk)	Greenland Standard Time	Greenland Summer Time	1	1
+Atlantic/South_Georgia	-72000000000	1	(UTC-02:00) South Georgia Time	South Georgia Time	GMT-02:00	1	1
+Atlantic/Azores	-36000000000	1	(UTC-01:00) Azores Time	Azores Standard Time	Azores Summer Time	1	1
+Atlantic/Cape_Verde	-36000000000	1	(UTC-01:00) Cape Verde Standard Time	Cape Verde Standard Time	Cape Verde Summer Time	1	1
+UTC	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	1
+Africa/Ouagadougou	0	1	(UTC+00:00) Burkina Faso Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Abidjan	0	1	(UTC+00:00) Côte d’Ivoire Time	Greenwich Mean Time	GMT+00:00	1	1
+America/Danmarkshavn	0	1	(UTC+00:00) Danmarkshavn Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Banjul	0	1	(UTC+00:00) Gambia Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Accra	0	1	(UTC+00:00) Ghana Time	Greenwich Mean Time	GMT+00:00	1	1
+Europe/Guernsey	0	1	(UTC+00:00) Guernsey Time	Greenwich Mean Time	GMT+01:00	1	1
+Africa/Conakry	0	1	(UTC+00:00) Guinea Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Bissau	0	1	(UTC+00:00) Guinea-Bissau Time	Greenwich Mean Time	GMT+00:00	1	1
+Atlantic/Reykjavik	0	1	(UTC+00:00) Iceland Time	Greenwich Mean Time	GMT+00:00	1	1
+Europe/Isle_of_Man	0	1	(UTC+00:00) Isle of Man Time	Greenwich Mean Time	GMT+01:00	1	1
+Europe/Jersey	0	1	(UTC+00:00) Jersey Time	Greenwich Mean Time	GMT+01:00	1	1
+Africa/Monrovia	0	1	(UTC+00:00) Liberia Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Bamako	0	1	(UTC+00:00) Mali Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Nouakchott	0	1	(UTC+00:00) Mauritania Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Casablanca	0	1	(UTC+00:00) Morocco Time	GMT+00:00	GMT+01:00	1	1
+Africa/Dakar	0	1	(UTC+00:00) Senegal Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Freetown	0	1	(UTC+00:00) Sierra Leone Time	Greenwich Mean Time	GMT+00:00	1	1
+Atlantic/St_Helena	0	1	(UTC+00:00) St. Helena Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Sao_Tome	0	1	(UTC+00:00) São Tomé & Príncipe Time	Greenwich Mean Time	GMT+00:00	1	1
+Africa/Lome	0	1	(UTC+00:00) Togo Time	Greenwich Mean Time	GMT+00:00	1	1
+Antarctica/Troll	0	1	(UTC+00:00) Troll Station Time	Greenwich Mean Time	GMT+02:00	1	1
+Europe/London	0	1	(UTC+00:00) United Kingdom Time	Greenwich Mean Time	British Summer Time	1	1
+Atlantic/Canary	0	1	(UTC+00:00) Western European Time (Canaries)	Western European Standard Time	Western European Summer Time	1	1
+Atlantic/Faroe	0	1	(UTC+00:00) Western European Time (Faroes)	Western European Standard Time	Western European Summer Time	1	1
+Europe/Lisbon	0	1	(UTC+00:00) Western European Time (Lisbon)	Western European Standard Time	Western European Summer Time	1	1
+Atlantic/Madeira	0	1	(UTC+00:00) Western European Time (Madeira)	Western European Standard Time	Western European Summer Time	1	1
+Africa/El_Aaiun	0	1	(UTC+00:00) Western Sahara Time	GMT+00:00	GMT+01:00	1	1
+Africa/Algiers	36000000000	1	(UTC+01:00) Central European Time (Algiers)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Amsterdam	36000000000	1	(UTC+01:00) Central European Time (Amsterdam)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Andorra	36000000000	1	(UTC+01:00) Central European Time (Andorra)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Belgrade	36000000000	1	(UTC+01:00) Central European Time (Belgrade)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Berlin	36000000000	1	(UTC+01:00) Central European Time (Berlin)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Bratislava	36000000000	1	(UTC+01:00) Central European Time (Bratislava)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Brussels	36000000000	1	(UTC+01:00) Central European Time (Brussels)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Budapest	36000000000	1	(UTC+01:00) Central European Time (Budapest)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Busingen	36000000000	1	(UTC+01:00) Central European Time (Büsingen)	Central European Standard Time	Central European Summer Time	1	1
+Africa/Ceuta	36000000000	1	(UTC+01:00) Central European Time (Ceuta)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Copenhagen	36000000000	1	(UTC+01:00) Central European Time (Copenhagen)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Gibraltar	36000000000	1	(UTC+01:00) Central European Time (Gibraltar)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Ljubljana	36000000000	1	(UTC+01:00) Central European Time (Ljubljana)	Central European Standard Time	Central European Summer Time	1	1
+Arctic/Longyearbyen	36000000000	1	(UTC+01:00) Central European Time (Longyearbyen)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Luxembourg	36000000000	1	(UTC+01:00) Central European Time (Luxembourg)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Madrid	36000000000	1	(UTC+01:00) Central European Time (Madrid)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Malta	36000000000	1	(UTC+01:00) Central European Time (Malta)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Monaco	36000000000	1	(UTC+01:00) Central European Time (Monaco)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Oslo	36000000000	1	(UTC+01:00) Central European Time (Oslo)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Paris	36000000000	1	(UTC+01:00) Central European Time (Paris)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Podgorica	36000000000	1	(UTC+01:00) Central European Time (Podgorica)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Prague	36000000000	1	(UTC+01:00) Central European Time (Prague)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Rome	36000000000	1	(UTC+01:00) Central European Time (Rome)	Central European Standard Time	Central European Summer Time	1	1
+Europe/San_Marino	36000000000	1	(UTC+01:00) Central European Time (San Marino)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Sarajevo	36000000000	1	(UTC+01:00) Central European Time (Sarajevo)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Skopje	36000000000	1	(UTC+01:00) Central European Time (Skopje)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Stockholm	36000000000	1	(UTC+01:00) Central European Time (Stockholm)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Tirane	36000000000	1	(UTC+01:00) Central European Time (Tirana)	Central European Standard Time	Central European Summer Time	1	1
+Africa/Tunis	36000000000	1	(UTC+01:00) Central European Time (Tunis)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Vaduz	36000000000	1	(UTC+01:00) Central European Time (Vaduz)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Vatican	36000000000	1	(UTC+01:00) Central European Time (Vatican)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Vienna	36000000000	1	(UTC+01:00) Central European Time (Vienna)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Warsaw	36000000000	1	(UTC+01:00) Central European Time (Warsaw)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Zagreb	36000000000	1	(UTC+01:00) Central European Time (Zagreb)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Zurich	36000000000	1	(UTC+01:00) Central European Time (Zurich)	Central European Standard Time	Central European Summer Time	1	1
+Europe/Dublin	36000000000	1	(UTC+01:00) Ireland Time	Greenwich Mean Time	Irish Standard Time	1	1
+Africa/Bangui	36000000000	1	(UTC+01:00) West Africa Time (Bangui)	West Africa Time	GMT+01:00	1	1
+Africa/Brazzaville	36000000000	1	(UTC+01:00) West Africa Time (Brazzaville)	West Africa Time	GMT+01:00	1	1
+Africa/Douala	36000000000	1	(UTC+01:00) West Africa Time (Douala)	West Africa Time	GMT+01:00	1	1
+Africa/Kinshasa	36000000000	1	(UTC+01:00) West Africa Time (Kinshasa)	West Africa Time	GMT+01:00	1	1
+Africa/Lagos	36000000000	1	(UTC+01:00) West Africa Time (Lagos)	West Africa Time	GMT+01:00	1	1
+Africa/Libreville	36000000000	1	(UTC+01:00) West Africa Time (Libreville)	West Africa Time	GMT+01:00	1	1
+Africa/Luanda	36000000000	1	(UTC+01:00) West Africa Time (Luanda)	West Africa Time	GMT+01:00	1	1
+Africa/Malabo	36000000000	1	(UTC+01:00) West Africa Time (Malabo)	West Africa Time	GMT+01:00	1	1
+Africa/Niamey	36000000000	1	(UTC+01:00) West Africa Time (Niamey)	West Africa Time	GMT+01:00	1	1
+Africa/Ndjamena	36000000000	1	(UTC+01:00) West Africa Time (N’Djamena)	West Africa Time	GMT+01:00	1	1
+Africa/Porto-Novo	36000000000	1	(UTC+01:00) West Africa Time (Porto-Novo)	West Africa Time	GMT+01:00	1	1
+Africa/Blantyre	72000000000	1	(UTC+02:00) Central Africa Time (Blantyre)	Central Africa Time	GMT+02:00	1	1
+Africa/Bujumbura	72000000000	1	(UTC+02:00) Central Africa Time (Bujumbura)	Central Africa Time	GMT+02:00	1	1
+Africa/Gaborone	72000000000	1	(UTC+02:00) Central Africa Time (Gaborone)	Central Africa Time	GMT+02:00	1	1
+Africa/Harare	72000000000	1	(UTC+02:00) Central Africa Time (Harare)	Central Africa Time	GMT+02:00	1	1
+Africa/Juba	72000000000	1	(UTC+02:00) Central Africa Time (Juba)	Central Africa Time	GMT+02:00	1	1
+Africa/Khartoum	72000000000	1	(UTC+02:00) Central Africa Time (Khartoum)	Central Africa Time	GMT+02:00	1	1
+Africa/Kigali	72000000000	1	(UTC+02:00) Central Africa Time (Kigali)	Central Africa Time	GMT+02:00	1	1
+Africa/Lubumbashi	72000000000	1	(UTC+02:00) Central Africa Time (Lubumbashi)	Central Africa Time	GMT+02:00	1	1
+Africa/Lusaka	72000000000	1	(UTC+02:00) Central Africa Time (Lusaka)	Central Africa Time	GMT+02:00	1	1
+Africa/Maputo	72000000000	1	(UTC+02:00) Central Africa Time (Maputo)	Central Africa Time	GMT+02:00	1	1
+Africa/Windhoek	72000000000	1	(UTC+02:00) Central Africa Time (Windhoek)	Central Africa Time	GMT+02:00	1	1
+Europe/Athens	72000000000	1	(UTC+02:00) Eastern European Time (Athens)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Asia/Beirut	72000000000	1	(UTC+02:00) Eastern European Time (Beirut)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Bucharest	72000000000	1	(UTC+02:00) Eastern European Time (Bucharest)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Africa/Cairo	72000000000	1	(UTC+02:00) Eastern European Time (Cairo)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Chisinau	72000000000	1	(UTC+02:00) Eastern European Time (Chișinău)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Asia/Famagusta	72000000000	1	(UTC+02:00) Eastern European Time (Famagusta)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Asia/Gaza	72000000000	1	(UTC+02:00) Eastern European Time (Gaza)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Asia/Hebron	72000000000	1	(UTC+02:00) Eastern European Time (Hebron)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Helsinki	72000000000	1	(UTC+02:00) Eastern European Time (Helsinki)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Kaliningrad	72000000000	1	(UTC+02:00) Eastern European Time (Kaliningrad)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Kyiv	72000000000	1	(UTC+02:00) Eastern European Time (Kyiv)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Mariehamn	72000000000	1	(UTC+02:00) Eastern European Time (Mariehamn)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Asia/Nicosia	72000000000	1	(UTC+02:00) Eastern European Time (Nicosia)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Riga	72000000000	1	(UTC+02:00) Eastern European Time (Riga)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Sofia	72000000000	1	(UTC+02:00) Eastern European Time (Sofia)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Tallinn	72000000000	1	(UTC+02:00) Eastern European Time (Tallinn)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Africa/Tripoli	72000000000	1	(UTC+02:00) Eastern European Time (Tripoli)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Europe/Vilnius	72000000000	1	(UTC+02:00) Eastern European Time (Vilnius)	Eastern European Standard Time	Eastern European Summer Time	1	1
+Asia/Jerusalem	72000000000	1	(UTC+02:00) Israel Time	Israel Standard Time	Israel Daylight Time	1	1
+Africa/Johannesburg	72000000000	1	(UTC+02:00) South Africa Standard Time (Johannesburg)	South Africa Standard Time	GMT+02:00	1	1
+Africa/Maseru	72000000000	1	(UTC+02:00) South Africa Standard Time (Maseru)	South Africa Standard Time	GMT+02:00	1	1
+Africa/Mbabane	72000000000	1	(UTC+02:00) South Africa Standard Time (Mbabane)	South Africa Standard Time	GMT+02:00	1	1
+Asia/Aden	108000000000	1	(UTC+03:00) Arabian Standard Time (Aden)	Arabian Standard Time	Arabian Daylight Time	1	1
+Asia/Baghdad	108000000000	1	(UTC+03:00) Arabian Standard Time (Baghdad)	Arabian Standard Time	Arabian Daylight Time	1	1
+Asia/Bahrain	108000000000	1	(UTC+03:00) Arabian Standard Time (Bahrain)	Arabian Standard Time	Arabian Daylight Time	1	1
+Asia/Kuwait	108000000000	1	(UTC+03:00) Arabian Standard Time (Kuwait)	Arabian Standard Time	Arabian Daylight Time	1	1
+Asia/Qatar	108000000000	1	(UTC+03:00) Arabian Standard Time (Qatar)	Arabian Standard Time	Arabian Daylight Time	1	1
+Asia/Riyadh	108000000000	1	(UTC+03:00) Arabian Standard Time (Riyadh)	Arabian Standard Time	Arabian Daylight Time	1	1
+Europe/Minsk	108000000000	1	(UTC+03:00) Belarus Time	Moscow Standard Time	Moscow Summer Time	1	1
+Africa/Addis_Ababa	108000000000	1	(UTC+03:00) East Africa Time (Addis Ababa)	East Africa Time	GMT+03:00	1	1
+Indian/Antananarivo	108000000000	1	(UTC+03:00) East Africa Time (Antananarivo)	East Africa Time	GMT+03:00	1	1
+Africa/Asmara	108000000000	1	(UTC+03:00) East Africa Time (Asmara)	East Africa Time	GMT+03:00	1	1
+Indian/Comoro	108000000000	1	(UTC+03:00) East Africa Time (Comoros)	East Africa Time	GMT+03:00	1	1
+Africa/Dar_es_Salaam	108000000000	1	(UTC+03:00) East Africa Time (Dar es Salaam)	East Africa Time	GMT+03:00	1	1
+Africa/Djibouti	108000000000	1	(UTC+03:00) East Africa Time (Djibouti)	East Africa Time	GMT+03:00	1	1
+Africa/Kampala	108000000000	1	(UTC+03:00) East Africa Time (Kampala)	East Africa Time	GMT+03:00	1	1
+Indian/Mayotte	108000000000	1	(UTC+03:00) East Africa Time (Mayotte)	East Africa Time	GMT+03:00	1	1
+Africa/Mogadishu	108000000000	1	(UTC+03:00) East Africa Time (Mogadishu)	East Africa Time	GMT+03:00	1	1
+Africa/Nairobi	108000000000	1	(UTC+03:00) East Africa Time (Nairobi)	East Africa Time	GMT+03:00	1	1
+Asia/Amman	108000000000	1	(UTC+03:00) Jordan Time	GMT+03:00	GMT+03:00	1	1
+Europe/Kirov	108000000000	1	(UTC+03:00) Moscow Standard Time (Kirov)	Moscow Standard Time	Moscow Summer Time	1	1
+Europe/Volgograd	108000000000	1	(UTC+03:00) Moscow Standard Time (Volgograd)	Moscow Standard Time	Moscow Summer Time	1	1
+Europe/Moscow	108000000000	1	(UTC+03:00) Moscow Time	Moscow Standard Time	Moscow Summer Time	1	1
+Europe/Simferopol	108000000000	1	(UTC+03:00) Simferopol Time	Moscow Standard Time	Moscow Summer Time	1	1
+Antarctica/Syowa	108000000000	1	(UTC+03:00) Syowa Time (Showa Station)	Syowa Time	GMT+03:00	1	1
+Asia/Damascus	108000000000	1	(UTC+03:00) Syria Time	GMT+03:00	GMT+03:00	1	1
+Europe/Istanbul	108000000000	1	(UTC+03:00) Türkiye Standard Time (Istanbul)	Türkiye Standard Time	Türkiye Summer Time	1	1
+Asia/Tehran	126000000000	1	(UTC+03:30) Iran Standard Time (Tehran)	Iran Standard Time	Iran Daylight Time	1	1
+Asia/Yerevan	144000000000	1	(UTC+04:00) Armenia Standard Time (Yerevan)	Armenia Standard Time	Armenia Summer Time	1	1
+Asia/Baku	144000000000	1	(UTC+04:00) Azerbaijan Standard Time (Baku)	Azerbaijan Standard Time	Azerbaijan Summer Time	1	1
+Asia/Tbilisi	144000000000	1	(UTC+04:00) Georgia Standard Time (Tbilisi)	Georgia Standard Time	Georgia Summer Time	1	1
+Asia/Dubai	144000000000	1	(UTC+04:00) Gulf Standard Time (Dubai)	Gulf Standard Time	GMT+04:00	1	1
+Asia/Muscat	144000000000	1	(UTC+04:00) Gulf Standard Time (Muscat)	Gulf Standard Time	GMT+04:00	1	1
+Indian/Mauritius	144000000000	1	(UTC+04:00) Mauritius Standard Time	Mauritius Standard Time	Mauritius Summer Time	1	1
+Indian/Reunion	144000000000	1	(UTC+04:00) Réunion Time	Réunion Time	GMT+04:00	1	1
+Europe/Samara	144000000000	1	(UTC+04:00) Samara Standard Time	Samara Standard Time	Samara Summer Time	1	1
+Europe/Astrakhan	144000000000	1	(UTC+04:00) Samara Standard Time (Astrakhan)	Samara Standard Time	Samara Summer Time	1	1
+Europe/Saratov	144000000000	1	(UTC+04:00) Samara Standard Time (Saratov)	Samara Standard Time	Samara Summer Time	1	1
+Europe/Ulyanovsk	144000000000	1	(UTC+04:00) Samara Standard Time (Ulyanovsk)	Samara Standard Time	Samara Summer Time	1	1
+Indian/Mahe	144000000000	1	(UTC+04:00) Seychelles Time	Seychelles Time	GMT+04:00	1	1
+Asia/Kabul	162000000000	1	(UTC+04:30) Afghanistan Time	Afghanistan Time	GMT+04:30	1	1
+Indian/Kerguelen	180000000000	1	(UTC+05:00) French Southern & Antarctic Time (Kerguelen Islands)	French Southern & Antarctic Time	GMT+05:00	1	1
+Asia/Aqtau	180000000000	1	(UTC+05:00) Kazakhstan Time (Aktau)	Kazakhstan Time	GMT+05:00	1	1
+Asia/Almaty	180000000000	1	(UTC+05:00) Kazakhstan Time (Almaty)	Kazakhstan Time	GMT+05:00	1	1
+Asia/Aqtobe	180000000000	1	(UTC+05:00) Kazakhstan Time (Aqtobe)	Kazakhstan Time	GMT+05:00	1	1
+Asia/Atyrau	180000000000	1	(UTC+05:00) Kazakhstan Time (Atyrau)	Kazakhstan Time	GMT+05:00	1	1
+Asia/Qostanay	180000000000	1	(UTC+05:00) Kazakhstan Time (Kostanay)	Kazakhstan Time	GMT+05:00	1	1
+Asia/Qyzylorda	180000000000	1	(UTC+05:00) Kazakhstan Time (Kyzylorda)	Kazakhstan Time	GMT+05:00	1	1
+Asia/Oral	180000000000	1	(UTC+05:00) Kazakhstan Time (Oral)	Kazakhstan Time	GMT+05:00	1	1
+Indian/Maldives	180000000000	1	(UTC+05:00) Maldives Time	Maldives Time	GMT+05:00	1	1
+Antarctica/Mawson	180000000000	1	(UTC+05:00) Mawson Time (Mawson Station)	Mawson Time	GMT+05:00	1	1
+Asia/Karachi	180000000000	1	(UTC+05:00) Pakistan Standard Time (Karachi)	Pakistan Standard Time	Pakistan Summer Time	1	1
+Asia/Dushanbe	180000000000	1	(UTC+05:00) Tajikistan Time	Tajikistan Time	GMT+05:00	1	1
+Asia/Ashgabat	180000000000	1	(UTC+05:00) Turkmenistan Standard Time (Ashgabat)	Turkmenistan Standard Time	Turkmenistan Summer Time	1	1
+Asia/Samarkand	180000000000	1	(UTC+05:00) Uzbekistan Standard Time (Samarkand)	Uzbekistan Standard Time	Uzbekistan Summer Time	1	1
+Asia/Tashkent	180000000000	1	(UTC+05:00) Uzbekistan Standard Time (Tashkent)	Uzbekistan Standard Time	Uzbekistan Summer Time	1	1
+Antarctica/Vostok	180000000000	1	(UTC+05:00) Vostok Time (Vostok Station)	Vostok Time	GMT+05:00	1	1
+Asia/Yekaterinburg	180000000000	1	(UTC+05:00) Yekaterinburg Standard Time	Yekaterinburg Standard Time	Yekaterinburg Summer Time	1	1
+Asia/Colombo	198000000000	1	(UTC+05:30) India Standard Time (Colombo)	India Standard Time	GMT+05:30	1	1
+Asia/Kolkata	198000000000	1	(UTC+05:30) India Standard Time (Kolkata)	India Standard Time	GMT+05:30	1	1
+Asia/Kathmandu	207000000000	1	(UTC+05:45) Nepal Time	Nepal Time	GMT+05:45	1	1
+Asia/Dhaka	216000000000	1	(UTC+06:00) Bangladesh Standard Time (Dhaka)	Bangladesh Standard Time	Bangladesh Summer Time	1	1
+Asia/Thimphu	216000000000	1	(UTC+06:00) Bhutan Time	Bhutan Time	GMT+06:00	1	1
+Indian/Chagos	216000000000	1	(UTC+06:00) Indian Ocean Time (Chagos Archipelago)	Indian Ocean Time	GMT+06:00	1	1
+Asia/Bishkek	216000000000	1	(UTC+06:00) Kyrgyzstan Time	Kyrgyzstan Time	GMT+06:00	1	1
+Asia/Omsk	216000000000	1	(UTC+06:00) Omsk Standard Time	Omsk Standard Time	Omsk Summer Time	1	1
+Asia/Urumqi	216000000000	1	(UTC+06:00) Ürümqi Time	GMT+06:00	GMT+06:00	1	1
+Indian/Cocos	234000000000	1	(UTC+06:30) Cocos Islands Time	Cocos Islands Time	GMT+06:30	1	1
+Asia/Yangon	234000000000	1	(UTC+06:30) Myanmar Time (Yangon)	Myanmar Time	GMT+06:30	1	1
+Indian/Christmas	252000000000	1	(UTC+07:00) Christmas Island Time	Christmas Island Time	GMT+07:00	1	1
+Antarctica/Davis	252000000000	1	(UTC+07:00) Davis Time	Davis Time	GMT+07:00	1	1
+Asia/Bangkok	252000000000	1	(UTC+07:00) Indochina Time (Bangkok)	Indochina Time	GMT+07:00	1	1
+Asia/Ho_Chi_Minh	252000000000	1	(UTC+07:00) Indochina Time (Ho Chi Minh City)	Indochina Time	GMT+07:00	1	1
+Asia/Phnom_Penh	252000000000	1	(UTC+07:00) Indochina Time (Phnom Penh)	Indochina Time	GMT+07:00	1	1
+Asia/Vientiane	252000000000	1	(UTC+07:00) Indochina Time (Vientiane)	Indochina Time	GMT+07:00	1	1
+Asia/Hovd	252000000000	1	(UTC+07:00) Khovd Standard Time	Khovd Standard Time	Khovd Summer Time	1	1
+Asia/Krasnoyarsk	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	1	1
+Asia/Barnaul	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Barnaul)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	1	1
+Asia/Novokuznetsk	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Novokuznetsk)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	1	1
+Asia/Novosibirsk	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Novosibirsk)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	1	1
+Asia/Tomsk	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Tomsk)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	1	1
+Asia/Jakarta	252000000000	1	(UTC+07:00) Western Indonesia Time (Jakarta)	Western Indonesia Time	GMT+07:00	1	1
+Asia/Pontianak	252000000000	1	(UTC+07:00) Western Indonesia Time (Pontianak)	Western Indonesia Time	GMT+07:00	1	1
+Antarctica/Casey	288000000000	1	(UTC+08:00) Australian Western Standard Time (Casey Station)	Australian Western Standard Time	Australian Western Daylight Time	1	1
+Australia/Perth	288000000000	1	(UTC+08:00) Australian Western Standard Time (Perth)	Australian Western Standard Time	Australian Western Daylight Time	1	1
+Asia/Brunei	288000000000	1	(UTC+08:00) Brunei Time	Brunei Time	GMT+08:00	1	1
+Asia/Makassar	288000000000	1	(UTC+08:00) Central Indonesia Time (Makassar)	Central Indonesia Time	GMT+08:00	1	1
+Asia/Macau	288000000000	1	(UTC+08:00) China Standard Time (Macao)	China Standard Time	China Daylight Time	1	1
+Asia/Shanghai	288000000000	1	(UTC+08:00) China Standard Time (Shanghai)	China Standard Time	China Daylight Time	1	1
+Asia/Hong_Kong	288000000000	1	(UTC+08:00) Hong Kong Standard Time	Hong Kong Standard Time	Hong Kong Summer Time	1	1
+Asia/Irkutsk	288000000000	1	(UTC+08:00) Irkutsk Standard Time	Irkutsk Standard Time	Irkutsk Summer Time	1	1
+Asia/Kuala_Lumpur	288000000000	1	(UTC+08:00) Malaysia Time	Malaysia Time	GMT+08:00	1	1
+Asia/Kuching	288000000000	1	(UTC+08:00) Malaysia Time (Kuching)	Malaysia Time	GMT+08:00	1	1
+Asia/Manila	288000000000	1	(UTC+08:00) Philippine Standard Time (Manila)	Philippine Standard Time	Philippine Summer Time	1	1
+Asia/Singapore	288000000000	1	(UTC+08:00) Singapore Standard Time	Singapore Standard Time	GMT+08:00	1	1
+Asia/Taipei	288000000000	1	(UTC+08:00) Taiwan Standard Time (Taipei)	Taiwan Standard Time	Taiwan Daylight Time	1	1
+Asia/Ulaanbaatar	288000000000	1	(UTC+08:00) Ulaanbaatar Standard Time	Ulaanbaatar Standard Time	Ulaanbaatar Summer Time	1	1
+Australia/Eucla	315000000000	1	(UTC+08:45) Australian Central Western Standard Time (Eucla)	Australian Central Western Standard Time	Australian Central Western Daylight Time	1	1
+Asia/Jayapura	324000000000	1	(UTC+09:00) Eastern Indonesia Time (Jayapura)	Eastern Indonesia Time	GMT+09:00	1	1
+Asia/Tokyo	324000000000	1	(UTC+09:00) Japan Standard Time (Tokyo)	Japan Standard Time	Japan Daylight Time	1	1
+Asia/Pyongyang	324000000000	1	(UTC+09:00) Korean Standard Time (Pyongyang)	Korean Standard Time	Korean Daylight Time	1	1
+Asia/Seoul	324000000000	1	(UTC+09:00) Korean Standard Time (Seoul)	Korean Standard Time	Korean Daylight Time	1	1
+Pacific/Palau	324000000000	1	(UTC+09:00) Palau Time	Palau Time	GMT+09:00	1	1
+Asia/Dili	324000000000	1	(UTC+09:00) Timor-Leste Time	Timor-Leste Time	GMT+09:00	1	1
+Asia/Yakutsk	324000000000	1	(UTC+09:00) Yakutsk Standard Time	Yakutsk Standard Time	Yakutsk Summer Time	1	1
+Asia/Chita	324000000000	1	(UTC+09:00) Yakutsk Standard Time (Chita)	Yakutsk Standard Time	Yakutsk Summer Time	1	1
+Asia/Khandyga	324000000000	1	(UTC+09:00) Yakutsk Standard Time (Khandyga)	Yakutsk Standard Time	Yakutsk Summer Time	1	1
+Australia/Adelaide	342000000000	1	(UTC+09:30) Australian Central Time (Adelaide)	Australian Central Standard Time	Australian Central Daylight Time	1	1
+Australia/Broken_Hill	342000000000	1	(UTC+09:30) Australian Central Time (Broken Hill)	Australian Central Standard Time	Australian Central Daylight Time	1	1
+Australia/Darwin	342000000000	1	(UTC+09:30) Australian Central Time (Darwin)	Australian Central Standard Time	Australian Central Daylight Time	1	1
+Australia/Brisbane	360000000000	1	(UTC+10:00) Australian Eastern Time (Brisbane)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	1
+Australia/Hobart	360000000000	1	(UTC+10:00) Australian Eastern Time (Hobart)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	1
+Australia/Lindeman	360000000000	1	(UTC+10:00) Australian Eastern Time (Lindeman)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	1
+Antarctica/Macquarie	360000000000	1	(UTC+10:00) Australian Eastern Time (Macquarie Island)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	1
+Australia/Melbourne	360000000000	1	(UTC+10:00) Australian Eastern Time (Melbourne)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	1
+Australia/Sydney	360000000000	1	(UTC+10:00) Australian Eastern Time (Sydney)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	1
+Pacific/Guam	360000000000	1	(UTC+10:00) Chamorro Standard Time (Guam)	Chamorro Standard Time	GMT+10:00	1	1
+Pacific/Saipan	360000000000	1	(UTC+10:00) Chamorro Standard Time (Saipan)	Chamorro Standard Time	GMT+10:00	1	1
+Pacific/Chuuk	360000000000	1	(UTC+10:00) Chuuk Time	Chuuk Time	GMT+10:00	1	1
+Antarctica/DumontDUrville	360000000000	1	(UTC+10:00) Dumont d’Urville Time (Dumont d’Urville Station)	Dumont d’Urville Time	GMT+10:00	1	1
+Pacific/Port_Moresby	360000000000	1	(UTC+10:00) Papua New Guinea Time (Port Moresby)	Papua New Guinea Time	GMT+10:00	1	1
+Asia/Vladivostok	360000000000	1	(UTC+10:00) Vladivostok Standard Time	Vladivostok Standard Time	Vladivostok Summer Time	1	1
+Asia/Ust-Nera	360000000000	1	(UTC+10:00) Vladivostok Standard Time (Ust-Nera)	Vladivostok Standard Time	Vladivostok Summer Time	1	1
+Australia/Lord_Howe	378000000000	1	(UTC+10:30) Lord Howe Time (Lord Howe Island)	Lord Howe Standard Time	Lord Howe Daylight Time	1	1
+Pacific/Bougainville	396000000000	1	(UTC+11:00) Bougainville Time	GMT+11:00	GMT+11:00	1	1
+Pacific/Kosrae	396000000000	1	(UTC+11:00) Kosrae Time	Kosrae Time	GMT+11:00	1	1
+Asia/Magadan	396000000000	1	(UTC+11:00) Magadan Standard Time	Magadan Standard Time	Magadan Summer Time	1	1
+Asia/Sakhalin	396000000000	1	(UTC+11:00) Magadan Standard Time (Sakhalin)	Magadan Standard Time	Magadan Summer Time	1	1
+Asia/Srednekolymsk	396000000000	1	(UTC+11:00) Magadan Standard Time (Srednekolymsk)	Magadan Standard Time	Magadan Summer Time	1	1
+Pacific/Noumea	396000000000	1	(UTC+11:00) New Caledonia Standard Time (Nouméa)	New Caledonia Standard Time	New Caledonia Summer Time	1	1
+Pacific/Norfolk	396000000000	1	(UTC+11:00) Norfolk Island Time	Norfolk Island Standard Time	Norfolk Island Daylight Time	1	1
+Pacific/Pohnpei	396000000000	1	(UTC+11:00) Pohnpei Time	Pohnpei Time	GMT+11:00	1	1
+Pacific/Guadalcanal	396000000000	1	(UTC+11:00) Solomon Islands Time	Solomon Islands Time	GMT+11:00	1	1
+Pacific/Efate	396000000000	1	(UTC+11:00) Vanuatu Standard Time (Efate)	Vanuatu Standard Time	Vanuatu Summer Time	1	1
+Pacific/Fiji	432000000000	1	(UTC+12:00) Fiji Standard Time	Fiji Standard Time	Fiji Summer Time	1	1
+Pacific/Tarawa	432000000000	1	(UTC+12:00) Gilbert Islands Time (Tarawa)	Gilbert Islands Time	GMT+12:00	1	1
+Asia/Kamchatka	432000000000	1	(UTC+12:00) Kamchatka Standard Time	Kamchatka Standard Time	Kamchatka Summer Time	1	1
+Asia/Anadyr	432000000000	1	(UTC+12:00) Kamchatka Standard Time (Anadyr)	Kamchatka Standard Time	Kamchatka Summer Time	1	1
+Pacific/Majuro	432000000000	1	(UTC+12:00) Marshall Islands Time	Marshall Islands Time	GMT+12:00	1	1
+Pacific/Kwajalein	432000000000	1	(UTC+12:00) Marshall Islands Time (Kwajalein Atoll)	Marshall Islands Time	GMT+12:00	1	1
+Pacific/Nauru	432000000000	1	(UTC+12:00) Nauru Time	Nauru Time	GMT+12:00	1	1
+Pacific/Auckland	432000000000	1	(UTC+12:00) New Zealand Time	New Zealand Standard Time	New Zealand Daylight Time	1	1
+Antarctica/McMurdo	432000000000	1	(UTC+12:00) New Zealand Time (McMurdo Station)	New Zealand Standard Time	New Zealand Daylight Time	1	1
+Pacific/Funafuti	432000000000	1	(UTC+12:00) Tuvalu Time	Tuvalu Time	GMT+12:00	1	1
+Pacific/Wake	432000000000	1	(UTC+12:00) Wake Island Time	Wake Island Time	GMT+12:00	1	1
+Pacific/Wallis	432000000000	1	(UTC+12:00) Wallis & Futuna Time	Wallis & Futuna Time	GMT+12:00	1	1
+Pacific/Chatham	459000000000	1	(UTC+12:45) Chatham Time (Chatham Islands)	Chatham Standard Time	Chatham Daylight Time	1	1
+Pacific/Kanton	468000000000	1	(UTC+13:00) Phoenix Islands Time (Canton Island)	Phoenix Islands Time	GMT+13:00	1	1
+Pacific/Apia	468000000000	1	(UTC+13:00) Samoa Time	Samoa Standard Time	Samoa Daylight Time	1	1
+Pacific/Fakaofo	468000000000	1	(UTC+13:00) Tokelau Time	Tokelau Time	GMT+13:00	1	1
+Pacific/Tongatapu	468000000000	1	(UTC+13:00) Tonga Standard Time (Tongatapu)	Tonga Standard Time	Tonga Summer Time	1	1
+Pacific/Kiritimati	504000000000	1	(UTC+14:00) Line Islands Time (Kiritimati)	Line Islands Time	GMT+14:00	1	1
+AUS Central Standard Time	342000000000	1	(UTC+09:30) Australian Central Time (Darwin)	Australian Central Standard Time	Australian Central Daylight Time	0	0
+AUS Eastern Standard Time	360000000000	1	(UTC+10:00) Australian Eastern Time (Sydney)	Australian Eastern Standard Time	Australian Eastern Daylight Time	0	0
+Afghanistan Standard Time	162000000000	1	(UTC+04:30) Afghanistan Time	Afghanistan Time	GMT+04:30	0	0
+Africa/Asmera	108000000000	1	(UTC+03:00) East Africa Time (Asmara)	East Africa Time	GMT+03:00	1	0
+Africa/Timbuktu	0	1	(UTC+00:00) Mali Time	Greenwich Mean Time	GMT+00:00	1	0
+Alaskan Standard Time	-324000000000	1	(UTC-09:00) Alaska Time (Anchorage)	Alaska Standard Time	Alaska Daylight Time	0	0
+Aleutian Standard Time	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Adak)	Hawaii-Aleutian Standard Time	Hawaii-Aleutian Daylight Time	0	0
+Altai Standard Time	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Barnaul)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	0	0
+America/Argentina/ComodRivadavia	-108000000000	1	(UTC-03:00) Argentina Standard Time (Catamarca)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Atka	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Adak)	Hawaii-Aleutian Standard Time	Hawaii-Aleutian Daylight Time	1	0
+America/Buenos_Aires	-108000000000	1	(UTC-03:00) Argentina Standard Time (Buenos Aires)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Catamarca	-108000000000	1	(UTC-03:00) Argentina Standard Time (Catamarca)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Coral_Harbour	-180000000000	1	(UTC-05:00) Eastern Time (Atikokan)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Cordoba	-108000000000	1	(UTC-03:00) Argentina Standard Time (Córdoba)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Ensenada	-288000000000	1	(UTC-08:00) Pacific Time (Tijuana)	Pacific Standard Time	Pacific Daylight Time	1	0
+America/Fort_Wayne	-180000000000	1	(UTC-05:00) Eastern Time (Indianapolis)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Godthab	-72000000000	1	(UTC-02:00) Greenland Time (Nuuk)	Greenland Standard Time	Greenland Summer Time	1	0
+America/Indianapolis	-180000000000	1	(UTC-05:00) Eastern Time (Indianapolis)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Jujuy	-108000000000	1	(UTC-03:00) Argentina Standard Time (Jujuy)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Knox_IN	-216000000000	1	(UTC-06:00) Central Time (Knox, Indiana)	Central Standard Time	Central Daylight Time	1	0
+America/Louisville	-180000000000	1	(UTC-05:00) Eastern Time (Louisville)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Mendoza	-108000000000	1	(UTC-03:00) Argentina Standard Time (Mendoza)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Montreal	-180000000000	1	(UTC-05:00) Eastern Time (Toronto)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Nipigon	-180000000000	1	(UTC-05:00) Eastern Time (Toronto)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Pangnirtung	-180000000000	1	(UTC-05:00) Eastern Time (Iqaluit)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Porto_Acre	-180000000000	1	(UTC-05:00) Acre Standard Time (Rio Branco)	Acre Standard Time	Acre Summer Time	1	0
+America/Rainy_River	-180000000000	1	(UTC-05:00) Central Time (Winnipeg)	Central Standard Time	Central Daylight Time	1	0
+America/Rosario	-108000000000	1	(UTC-03:00) Argentina Standard Time (Córdoba)	Argentina Standard Time	Argentina Summer Time	1	0
+America/Santa_Isabel	-288000000000	1	(UTC-08:00) Pacific Time (Tijuana)	Pacific Standard Time	Pacific Daylight Time	1	0
+America/Shiprock	-252000000000	1	(UTC-07:00) Mountain Time (Denver)	Mountain Standard Time	Mountain Daylight Time	1	0
+America/Thunder_Bay	-180000000000	1	(UTC-05:00) Eastern Time (Toronto)	Eastern Standard Time	Eastern Daylight Time	1	0
+America/Virgin	-144000000000	1	(UTC-04:00) Atlantic Time (St. Thomas)	Atlantic Standard Time	Atlantic Daylight Time	1	0
+America/Yellowknife	-216000000000	1	(UTC-06:00) Mountain Time (Edmonton)	Mountain Standard Time	Mountain Daylight Time	1	0
+Antarctica/South_Pole	432000000000	1	(UTC+12:00) New Zealand Time (McMurdo Station)	New Zealand Standard Time	New Zealand Daylight Time	1	0
+Arab Standard Time	108000000000	1	(UTC+03:00) Arabian Standard Time (Riyadh)	Arabian Standard Time	Arabian Daylight Time	0	0
+Arabian Standard Time	144000000000	1	(UTC+04:00) Gulf Standard Time (Dubai)	Gulf Standard Time	GMT+04:00	0	0
+Arabic Standard Time	108000000000	1	(UTC+03:00) Arabian Standard Time (Baghdad)	Arabian Standard Time	Arabian Daylight Time	0	0
+Argentina Standard Time	-108000000000	1	(UTC-03:00) Argentina Standard Time (Buenos Aires)	Argentina Standard Time	Argentina Summer Time	0	0
+Asia/Ashkhabad	180000000000	1	(UTC+05:00) Turkmenistan Standard Time (Ashgabat)	Turkmenistan Standard Time	Turkmenistan Summer Time	1	0
+Asia/Calcutta	198000000000	1	(UTC+05:30) India Standard Time (Kolkata)	India Standard Time	GMT+05:30	1	0
+Asia/Choibalsan	288000000000	1	(UTC+08:00) Ulaanbaatar Standard Time	Ulaanbaatar Standard Time	Ulaanbaatar Summer Time	1	0
+Asia/Chongqing	288000000000	1	(UTC+08:00) China Standard Time (Shanghai)	China Standard Time	China Daylight Time	1	0
+Asia/Chungking	288000000000	1	(UTC+08:00) China Standard Time (Shanghai)	China Standard Time	China Daylight Time	1	0
+Asia/Dacca	216000000000	1	(UTC+06:00) Bangladesh Standard Time (Dhaka)	Bangladesh Standard Time	Bangladesh Summer Time	1	0
+Asia/Harbin	288000000000	1	(UTC+08:00) China Standard Time (Shanghai)	China Standard Time	China Daylight Time	1	0
+Asia/Istanbul	108000000000	1	(UTC+03:00) Türkiye Standard Time (Istanbul)	Türkiye Standard Time	Türkiye Summer Time	1	0
+Asia/Kashgar	216000000000	1	(UTC+06:00) Ürümqi Time	GMT+06:00	GMT+06:00	1	0
+Asia/Katmandu	207000000000	1	(UTC+05:45) Nepal Time	Nepal Time	GMT+05:45	1	0
+Asia/Macao	288000000000	1	(UTC+08:00) China Standard Time (Macao)	China Standard Time	China Daylight Time	1	0
+Asia/Rangoon	234000000000	1	(UTC+06:30) Myanmar Time (Yangon)	Myanmar Time	GMT+06:30	1	0
+Asia/Saigon	252000000000	1	(UTC+07:00) Indochina Time (Ho Chi Minh City)	Indochina Time	GMT+07:00	1	0
+Asia/Tel_Aviv	72000000000	1	(UTC+02:00) Israel Time	Israel Standard Time	Israel Daylight Time	1	0
+Asia/Thimbu	216000000000	1	(UTC+06:00) Bhutan Time	Bhutan Time	GMT+06:00	1	0
+Asia/Ujung_Pandang	288000000000	1	(UTC+08:00) Central Indonesia Time (Makassar)	Central Indonesia Time	GMT+08:00	1	0
+Asia/Ulan_Bator	288000000000	1	(UTC+08:00) Ulaanbaatar Standard Time	Ulaanbaatar Standard Time	Ulaanbaatar Summer Time	1	0
+Astrakhan Standard Time	144000000000	1	(UTC+04:00) Samara Standard Time (Astrakhan)	Samara Standard Time	Samara Summer Time	0	0
+Atlantic Standard Time	-144000000000	1	(UTC-04:00) Atlantic Time (Halifax)	Atlantic Standard Time	Atlantic Daylight Time	0	0
+Atlantic/Faeroe	0	1	(UTC+00:00) Western European Time (Faroes)	Western European Standard Time	Western European Summer Time	1	0
+Atlantic/Jan_Mayen	36000000000	1	(UTC+01:00) Central European Time (Longyearbyen)	Central European Standard Time	Central European Summer Time	1	0
+Aus Central W. Standard Time	315000000000	1	(UTC+08:45) Australian Central Western Standard Time (Eucla)	Australian Central Western Standard Time	Australian Central Western Daylight Time	0	0
+Australia/ACT	360000000000	1	(UTC+10:00) Australian Eastern Time (Sydney)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/Canberra	360000000000	1	(UTC+10:00) Australian Eastern Time (Sydney)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/Currie	360000000000	1	(UTC+10:00) Australian Eastern Time (Hobart)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/LHI	378000000000	1	(UTC+10:30) Lord Howe Time (Lord Howe Island)	Lord Howe Standard Time	Lord Howe Daylight Time	1	0
+Australia/NSW	360000000000	1	(UTC+10:00) Australian Eastern Time (Sydney)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/North	342000000000	1	(UTC+09:30) Australian Central Time (Darwin)	Australian Central Standard Time	Australian Central Daylight Time	1	0
+Australia/Queensland	360000000000	1	(UTC+10:00) Australian Eastern Time (Brisbane)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/South	342000000000	1	(UTC+09:30) Australian Central Time (Adelaide)	Australian Central Standard Time	Australian Central Daylight Time	1	0
+Australia/Tasmania	360000000000	1	(UTC+10:00) Australian Eastern Time (Hobart)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/Victoria	360000000000	1	(UTC+10:00) Australian Eastern Time (Melbourne)	Australian Eastern Standard Time	Australian Eastern Daylight Time	1	0
+Australia/West	288000000000	1	(UTC+08:00) Australian Western Standard Time (Perth)	Australian Western Standard Time	Australian Western Daylight Time	1	0
+Australia/Yancowinna	342000000000	1	(UTC+09:30) Australian Central Time (Broken Hill)	Australian Central Standard Time	Australian Central Daylight Time	1	0
+Azerbaijan Standard Time	144000000000	1	(UTC+04:00) Azerbaijan Standard Time (Baku)	Azerbaijan Standard Time	Azerbaijan Summer Time	0	0
+Azores Standard Time	-36000000000	1	(UTC-01:00) Azores Time	Azores Standard Time	Azores Summer Time	0	0
+Bahia Standard Time	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Bahia)	Brasilia Standard Time	Brasilia Summer Time	0	0
+Bangladesh Standard Time	216000000000	1	(UTC+06:00) Bangladesh Standard Time (Dhaka)	Bangladesh Standard Time	Bangladesh Summer Time	0	0
+Belarus Standard Time	108000000000	1	(UTC+03:00) Belarus Time	Moscow Standard Time	Moscow Summer Time	0	0
+Bougainville Standard Time	396000000000	1	(UTC+11:00) Bougainville Time	GMT+11:00	GMT+11:00	0	0
+Brazil/Acre	-180000000000	1	(UTC-05:00) Acre Standard Time (Rio Branco)	Acre Standard Time	Acre Summer Time	1	0
+Brazil/DeNoronha	-72000000000	1	(UTC-02:00) Fernando de Noronha Standard Time	Fernando de Noronha Standard Time	Fernando de Noronha Summer Time	1	0
+Brazil/East	-108000000000	1	(UTC-03:00) Brasilia Standard Time (São Paulo)	Brasilia Standard Time	Brasilia Summer Time	1	0
+Brazil/West	-144000000000	1	(UTC-04:00) Amazon Standard Time (Manaus)	Amazon Standard Time	Amazon Summer Time	1	0
+CET	36000000000	1	(UTC+01:00) Central European Time (Brussels)	Central European Standard Time	Central European Summer Time	1	0
+CST6CDT	-216000000000	1	(UTC-06:00) Central Time (Chicago)	Central Standard Time	Central Daylight Time	1	0
+Canada Central Standard Time	-216000000000	1	(UTC-06:00) Central Time (Regina)	Central Standard Time	Central Daylight Time	0	0
+Canada/Atlantic	-144000000000	1	(UTC-04:00) Atlantic Time (Halifax)	Atlantic Standard Time	Atlantic Daylight Time	1	0
+Canada/Central	-180000000000	1	(UTC-05:00) Central Time (Winnipeg)	Central Standard Time	Central Daylight Time	1	0
+Canada/Eastern	-180000000000	1	(UTC-05:00) Eastern Time (Toronto)	Eastern Standard Time	Eastern Daylight Time	1	0
+Canada/Mountain	-216000000000	1	(UTC-06:00) Mountain Time (Edmonton)	Mountain Standard Time	Mountain Daylight Time	1	0
+Canada/Newfoundland	-126000000000	1	(UTC-03:30) Newfoundland Time (St. John’s)	Newfoundland Standard Time	Newfoundland Daylight Time	1	0
+Canada/Pacific	-252000000000	1	(UTC-07:00) Pacific Time (Vancouver)	Pacific Standard Time	Pacific Daylight Time	1	0
+Canada/Saskatchewan	-216000000000	1	(UTC-06:00) Central Time (Regina)	Central Standard Time	Central Daylight Time	1	0
+Canada/Yukon	-252000000000	1	(UTC-07:00) Yukon Time (Whitehorse)	Yukon Time	GMT-07:00	1	0
+Cape Verde Standard Time	-36000000000	1	(UTC-01:00) Cape Verde Standard Time	Cape Verde Standard Time	Cape Verde Summer Time	0	0
+Caucasus Standard Time	144000000000	1	(UTC+04:00) Armenia Standard Time (Yerevan)	Armenia Standard Time	Armenia Summer Time	0	0
+Cen. Australia Standard Time	342000000000	1	(UTC+09:30) Australian Central Time (Adelaide)	Australian Central Standard Time	Australian Central Daylight Time	0	0
+Central America Standard Time	-216000000000	1	(UTC-06:00) Central Time (Guatemala)	Central Standard Time	Central Daylight Time	0	0
+Central Asia Standard Time	216000000000	1	(UTC+06:00) Kyrgyzstan Time	Kyrgyzstan Time	GMT+06:00	0	0
+Central Brazilian Standard Time	-144000000000	1	(UTC-04:00) Amazon Standard Time (Cuiabá)	Amazon Standard Time	Amazon Summer Time	0	0
+Central Europe Standard Time	36000000000	1	(UTC+01:00) Central European Time (Budapest)	Central European Standard Time	Central European Summer Time	0	0
+Central European Standard Time	36000000000	1	(UTC+01:00) Central European Time (Warsaw)	Central European Standard Time	Central European Summer Time	0	0
+Central Pacific Standard Time	396000000000	1	(UTC+11:00) Solomon Islands Time	Solomon Islands Time	GMT+11:00	0	0
+Central Standard Time	-216000000000	1	(UTC-06:00) Central Time (Chicago)	Central Standard Time	Central Daylight Time	0	0
+Central Standard Time (Mexico)	-216000000000	1	(UTC-06:00) Central Time (Mexico City)	Central Standard Time	Central Daylight Time	0	0
+Chatham Islands Standard Time	459000000000	1	(UTC+12:45) Chatham Time (Chatham Islands)	Chatham Standard Time	Chatham Daylight Time	0	0
+Chile/Continental	-144000000000	1	(UTC-04:00) Chile Time	Chile Standard Time	Chile Summer Time	1	0
+Chile/EasterIsland	-216000000000	1	(UTC-06:00) Easter Island Time	Easter Island Standard Time	Easter Island Summer Time	1	0
+China Standard Time	288000000000	1	(UTC+08:00) China Standard Time (Shanghai)	China Standard Time	China Daylight Time	0	0
+Cuba	-180000000000	1	(UTC-05:00) Cuba Time	Cuba Standard Time	Cuba Daylight Time	1	0
+Cuba Standard Time	-180000000000	1	(UTC-05:00) Cuba Time	Cuba Standard Time	Cuba Daylight Time	0	0
+E. Africa Standard Time	108000000000	1	(UTC+03:00) East Africa Time (Nairobi)	East Africa Time	GMT+03:00	0	0
+E. Australia Standard Time	360000000000	1	(UTC+10:00) Australian Eastern Time (Brisbane)	Australian Eastern Standard Time	Australian Eastern Daylight Time	0	0
+E. Europe Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Chișinău)	Eastern European Standard Time	Eastern European Summer Time	0	0
+E. South America Standard Time	-108000000000	1	(UTC-03:00) Brasilia Standard Time (São Paulo)	Brasilia Standard Time	Brasilia Summer Time	0	0
+EET	72000000000	1	(UTC+02:00) Eastern European Time (Athens)	Eastern European Standard Time	Eastern European Summer Time	1	0
+EST	-180000000000	1	(UTC-05:00) Eastern Time (Panama)	Eastern Standard Time	Eastern Daylight Time	1	0
+EST5EDT	-180000000000	1	(UTC-05:00) Eastern Time (New York)	Eastern Standard Time	Eastern Daylight Time	1	0
+Easter Island Standard Time	-216000000000	1	(UTC-06:00) Easter Island Time	Easter Island Standard Time	Easter Island Summer Time	0	0
+Eastern Standard Time	-180000000000	1	(UTC-05:00) Eastern Time (New York)	Eastern Standard Time	Eastern Daylight Time	0	0
+Eastern Standard Time (Mexico)	-180000000000	1	(UTC-05:00) Eastern Time (Cancún)	Eastern Standard Time	Eastern Daylight Time	0	0
+Egypt	72000000000	1	(UTC+02:00) Eastern European Time (Cairo)	Eastern European Standard Time	Eastern European Summer Time	1	0
+Egypt Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Cairo)	Eastern European Standard Time	Eastern European Summer Time	0	0
+Eire	36000000000	1	(UTC+01:00) Ireland Time	Greenwich Mean Time	Irish Standard Time	1	0
+Ekaterinburg Standard Time	180000000000	1	(UTC+05:00) Yekaterinburg Standard Time	Yekaterinburg Standard Time	Yekaterinburg Summer Time	0	0
+Etc/GMT	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+Etc/GMT+0	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+Etc/GMT+1	-36000000000	0	(UTC-01:00) GMT-01:00	GMT-01:00	GMT-01:00	1	0
+Etc/GMT+10	-360000000000	0	(UTC-10:00) GMT-10:00	GMT-10:00	GMT-10:00	1	0
+Etc/GMT+11	-396000000000	0	(UTC-11:00) GMT-11:00	GMT-11:00	GMT-11:00	1	0
+Etc/GMT+12	-432000000000	0	(UTC-12:00) GMT-12:00	GMT-12:00	GMT-12:00	1	0
+Etc/GMT+2	-72000000000	0	(UTC-02:00) GMT-02:00	GMT-02:00	GMT-02:00	1	0
+Etc/GMT+3	-108000000000	0	(UTC-03:00) GMT-03:00	GMT-03:00	GMT-03:00	1	0
+Etc/GMT+4	-144000000000	0	(UTC-04:00) GMT-04:00	GMT-04:00	GMT-04:00	1	0
+Etc/GMT+5	-180000000000	0	(UTC-05:00) GMT-05:00	GMT-05:00	GMT-05:00	1	0
+Etc/GMT+6	-216000000000	0	(UTC-06:00) GMT-06:00	GMT-06:00	GMT-06:00	1	0
+Etc/GMT+7	-252000000000	0	(UTC-07:00) GMT-07:00	GMT-07:00	GMT-07:00	1	0
+Etc/GMT+8	-288000000000	0	(UTC-08:00) GMT-08:00	GMT-08:00	GMT-08:00	1	0
+Etc/GMT+9	-324000000000	0	(UTC-09:00) GMT-09:00	GMT-09:00	GMT-09:00	1	0
+Etc/GMT-0	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+Etc/GMT-1	36000000000	0	(UTC+01:00) GMT+01:00	GMT+01:00	GMT+01:00	1	0
+Etc/GMT-10	360000000000	0	(UTC+10:00) GMT+10:00	GMT+10:00	GMT+10:00	1	0
+Etc/GMT-11	396000000000	0	(UTC+11:00) GMT+11:00	GMT+11:00	GMT+11:00	1	0
+Etc/GMT-12	432000000000	0	(UTC+12:00) GMT+12:00	GMT+12:00	GMT+12:00	1	0
+Etc/GMT-13	468000000000	0	(UTC+13:00) GMT+13:00	GMT+13:00	GMT+13:00	1	0
+Etc/GMT-14	504000000000	0	(UTC+14:00) GMT+14:00	GMT+14:00	GMT+14:00	1	0
+Etc/GMT-2	72000000000	0	(UTC+02:00) GMT+02:00	GMT+02:00	GMT+02:00	1	0
+Etc/GMT-3	108000000000	0	(UTC+03:00) GMT+03:00	GMT+03:00	GMT+03:00	1	0
+Etc/GMT-4	144000000000	0	(UTC+04:00) GMT+04:00	GMT+04:00	GMT+04:00	1	0
+Etc/GMT-5	180000000000	0	(UTC+05:00) GMT+05:00	GMT+05:00	GMT+05:00	1	0
+Etc/GMT-6	216000000000	0	(UTC+06:00) GMT+06:00	GMT+06:00	GMT+06:00	1	0
+Etc/GMT-7	252000000000	0	(UTC+07:00) GMT+07:00	GMT+07:00	GMT+07:00	1	0
+Etc/GMT-8	288000000000	0	(UTC+08:00) GMT+08:00	GMT+08:00	GMT+08:00	1	0
+Etc/GMT-9	324000000000	0	(UTC+09:00) GMT+09:00	GMT+09:00	GMT+09:00	1	0
+Etc/GMT0	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+Etc/Greenwich	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+Etc/UCT	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0
+Etc/UTC	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0
+Etc/Universal	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0
+Etc/Zulu	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0
+Europe/Belfast	0	1	(UTC+00:00) United Kingdom Time	Greenwich Mean Time	British Summer Time	1	0
+Europe/Kiev	72000000000	1	(UTC+02:00) Eastern European Time (Kyiv)	Eastern European Standard Time	Eastern European Summer Time	1	0
+Europe/Nicosia	72000000000	1	(UTC+02:00) Eastern European Time (Nicosia)	Eastern European Standard Time	Eastern European Summer Time	1	0
+Europe/Tiraspol	72000000000	1	(UTC+02:00) Eastern European Time (Chișinău)	Eastern European Standard Time	Eastern European Summer Time	1	0
+Europe/Uzhgorod	72000000000	1	(UTC+02:00) Eastern European Time (Kyiv)	Eastern European Standard Time	Eastern European Summer Time	1	0
+Europe/Zaporozhye	72000000000	1	(UTC+02:00) Eastern European Time (Kyiv)	Eastern European Standard Time	Eastern European Summer Time	1	0
+FLE Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Kyiv)	Eastern European Standard Time	Eastern European Summer Time	0	0
+Factory	0	0	(UTC+00:00) GMT+00:00	GMT+00:00	GMT+00:00	1	0
+Fiji Standard Time	432000000000	1	(UTC+12:00) Fiji Standard Time	Fiji Standard Time	Fiji Summer Time	0	0
+GB	0	1	(UTC+00:00) United Kingdom Time	Greenwich Mean Time	British Summer Time	1	0
+GB-Eire	0	1	(UTC+00:00) United Kingdom Time	Greenwich Mean Time	British Summer Time	1	0
+GMT	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+GMT Standard Time	0	1	(UTC+00:00) United Kingdom Time	Greenwich Mean Time	British Summer Time	0	0
+GMT+0	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+GMT-0	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+GMT0	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+GTB Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Bucharest)	Eastern European Standard Time	Eastern European Summer Time	0	0
+Georgian Standard Time	144000000000	1	(UTC+04:00) Georgia Standard Time (Tbilisi)	Georgia Standard Time	Georgia Summer Time	0	0
+Greenland Standard Time	-72000000000	1	(UTC-02:00) Greenland Time (Nuuk)	Greenland Standard Time	Greenland Summer Time	0	0
+Greenwich	0	0	(UTC+00:00) Greenwich Mean Time	Greenwich Mean Time	GMT+00:00	1	0
+Greenwich Standard Time	0	1	(UTC+00:00) Iceland Time	Greenwich Mean Time	GMT+00:00	0	0
+HST	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Honolulu)	Hawaii-Aleutian Standard Time	GMT-10:00	1	0
+Haiti Standard Time	-180000000000	1	(UTC-05:00) Eastern Time (Port-au-Prince)	Eastern Standard Time	Eastern Daylight Time	0	0
+Hawaiian Standard Time	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Honolulu)	Hawaii-Aleutian Standard Time	GMT-10:00	0	0
+Hongkong	288000000000	1	(UTC+08:00) Hong Kong Standard Time	Hong Kong Standard Time	Hong Kong Summer Time	1	0
+Iceland	0	1	(UTC+00:00) Iceland Time	Greenwich Mean Time	GMT+00:00	1	0
+India Standard Time	198000000000	1	(UTC+05:30) India Standard Time (Kolkata)	India Standard Time	GMT+05:30	0	0
+Iran	126000000000	1	(UTC+03:30) Iran Standard Time (Tehran)	Iran Standard Time	Iran Daylight Time	1	0
+Iran Standard Time	126000000000	1	(UTC+03:30) Iran Standard Time (Tehran)	Iran Standard Time	Iran Daylight Time	0	0
+Israel	72000000000	1	(UTC+02:00) Israel Time	Israel Standard Time	Israel Daylight Time	1	0
+Israel Standard Time	72000000000	1	(UTC+02:00) Israel Time	Israel Standard Time	Israel Daylight Time	0	0
+Jamaica	-180000000000	1	(UTC-05:00) Eastern Time (Jamaica)	Eastern Standard Time	Eastern Daylight Time	1	0
+Japan	324000000000	1	(UTC+09:00) Japan Standard Time (Tokyo)	Japan Standard Time	Japan Daylight Time	1	0
+Jordan Standard Time	108000000000	1	(UTC+03:00) Jordan Time	GMT+03:00	GMT+03:00	0	0
+Kaliningrad Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Kaliningrad)	Eastern European Standard Time	Eastern European Summer Time	0	0
+Korea Standard Time	324000000000	1	(UTC+09:00) Korean Standard Time (Seoul)	Korean Standard Time	Korean Daylight Time	0	0
+Kwajalein	432000000000	1	(UTC+12:00) Marshall Islands Time (Kwajalein Atoll)	Marshall Islands Time	GMT+12:00	1	0
+Libya	72000000000	1	(UTC+02:00) Eastern European Time (Tripoli)	Eastern European Standard Time	Eastern European Summer Time	1	0
+Libya Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Tripoli)	Eastern European Standard Time	Eastern European Summer Time	0	0
+Line Islands Standard Time	504000000000	1	(UTC+14:00) Line Islands Time (Kiritimati)	Line Islands Time	GMT+14:00	0	0
+Lord Howe Standard Time	378000000000	1	(UTC+10:30) Lord Howe Time (Lord Howe Island)	Lord Howe Standard Time	Lord Howe Daylight Time	0	0
+MET	36000000000	1	(UTC+01:00) Central European Time (Brussels)	Central European Standard Time	Central European Summer Time	1	0
+MST	-252000000000	1	(UTC-07:00) Mountain Time (Phoenix)	Mountain Standard Time	Mountain Daylight Time	1	0
+MST7MDT	-252000000000	1	(UTC-07:00) Mountain Time (Denver)	Mountain Standard Time	Mountain Daylight Time	1	0
+Magadan Standard Time	396000000000	1	(UTC+11:00) Magadan Standard Time	Magadan Standard Time	Magadan Summer Time	0	0
+Magallanes Standard Time	-108000000000	1	(UTC-03:00) Punta Arenas Time	GMT-03:00	GMT-03:00	0	0
+Marquesas Standard Time	-342000000000	1	(UTC-09:30) Marquesas Time (Marquesas Islands)	Marquesas Time	GMT-09:30	0	0
+Mauritius Standard Time	144000000000	1	(UTC+04:00) Mauritius Standard Time	Mauritius Standard Time	Mauritius Summer Time	0	0
+Mexico/BajaNorte	-288000000000	1	(UTC-08:00) Pacific Time (Tijuana)	Pacific Standard Time	Pacific Daylight Time	1	0
+Mexico/BajaSur	-252000000000	1	(UTC-07:00) Mexican Pacific Standard Time (Mazatlán)	Mexican Pacific Standard Time	Mexican Pacific Daylight Time	1	0
+Mexico/General	-216000000000	1	(UTC-06:00) Central Time (Mexico City)	Central Standard Time	Central Daylight Time	1	0
+Middle East Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Beirut)	Eastern European Standard Time	Eastern European Summer Time	0	0
+Montevideo Standard Time	-108000000000	1	(UTC-03:00) Uruguay Standard Time (Montevideo)	Uruguay Standard Time	Uruguay Summer Time	0	0
+Morocco Standard Time	0	1	(UTC+00:00) Morocco Time	GMT+00:00	GMT+01:00	0	0
+Mountain Standard Time	-252000000000	1	(UTC-07:00) Mountain Time (Denver)	Mountain Standard Time	Mountain Daylight Time	0	0
+Mountain Standard Time (Mexico)	-252000000000	1	(UTC-07:00) Mexican Pacific Standard Time (Mazatlán)	Mexican Pacific Standard Time	Mexican Pacific Daylight Time	0	0
+Myanmar Standard Time	234000000000	1	(UTC+06:30) Myanmar Time (Yangon)	Myanmar Time	GMT+06:30	0	0
+N. Central Asia Standard Time	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Novosibirsk)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	0	0
+NZ	432000000000	1	(UTC+12:00) New Zealand Time	New Zealand Standard Time	New Zealand Daylight Time	1	0
+NZ-CHAT	459000000000	1	(UTC+12:45) Chatham Time (Chatham Islands)	Chatham Standard Time	Chatham Daylight Time	1	0
+Namibia Standard Time	72000000000	1	(UTC+02:00) Central Africa Time (Windhoek)	Central Africa Time	GMT+02:00	0	0
+Navajo	-252000000000	1	(UTC-07:00) Mountain Time (Denver)	Mountain Standard Time	Mountain Daylight Time	1	0
+Nepal Standard Time	207000000000	1	(UTC+05:45) Nepal Time	Nepal Time	GMT+05:45	0	0
+New Zealand Standard Time	432000000000	1	(UTC+12:00) New Zealand Time	New Zealand Standard Time	New Zealand Daylight Time	0	0
+Newfoundland Standard Time	-126000000000	1	(UTC-03:30) Newfoundland Time (St. John’s)	Newfoundland Standard Time	Newfoundland Daylight Time	0	0
+Norfolk Standard Time	396000000000	1	(UTC+11:00) Norfolk Island Time	Norfolk Island Standard Time	Norfolk Island Daylight Time	0	0
+North Asia East Standard Time	288000000000	1	(UTC+08:00) Irkutsk Standard Time	Irkutsk Standard Time	Irkutsk Summer Time	0	0
+North Asia Standard Time	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	0	0
+North Korea Standard Time	324000000000	1	(UTC+09:00) Korean Standard Time (Pyongyang)	Korean Standard Time	Korean Daylight Time	0	0
+Omsk Standard Time	216000000000	1	(UTC+06:00) Omsk Standard Time	Omsk Standard Time	Omsk Summer Time	0	0
+PRC	288000000000	1	(UTC+08:00) China Standard Time (Shanghai)	China Standard Time	China Daylight Time	1	0
+PST8PDT	-288000000000	1	(UTC-08:00) Pacific Time (Los Angeles)	Pacific Standard Time	Pacific Daylight Time	1	0
+Pacific SA Standard Time	-144000000000	1	(UTC-04:00) Chile Time	Chile Standard Time	Chile Summer Time	0	0
+Pacific Standard Time	-288000000000	1	(UTC-08:00) Pacific Time (Los Angeles)	Pacific Standard Time	Pacific Daylight Time	0	0
+Pacific Standard Time (Mexico)	-288000000000	1	(UTC-08:00) Pacific Time (Tijuana)	Pacific Standard Time	Pacific Daylight Time	0	0
+Pacific/Enderbury	468000000000	1	(UTC+13:00) Phoenix Islands Time (Canton Island)	Phoenix Islands Time	GMT+13:00	1	0
+Pacific/Johnston	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Honolulu)	Hawaii-Aleutian Standard Time	GMT-10:00	1	0
+Pacific/Ponape	396000000000	1	(UTC+11:00) Pohnpei Time	Pohnpei Time	GMT+11:00	1	0
+Pacific/Samoa	-396000000000	1	(UTC-11:00) American Samoa Standard Time (Pago Pago)	American Samoa Standard Time	American Samoa Daylight Time	1	0
+Pacific/Truk	360000000000	1	(UTC+10:00) Chuuk Time	Chuuk Time	GMT+10:00	1	0
+Pacific/Yap	360000000000	1	(UTC+10:00) Chuuk Time	Chuuk Time	GMT+10:00	1	0
+Pakistan Standard Time	180000000000	1	(UTC+05:00) Pakistan Standard Time (Karachi)	Pakistan Standard Time	Pakistan Summer Time	0	0
+Paraguay Standard Time	-108000000000	1	(UTC-03:00) Paraguay Standard Time (Asunción)	Paraguay Standard Time	Paraguay Summer Time	0	0
+Poland	36000000000	1	(UTC+01:00) Central European Time (Warsaw)	Central European Standard Time	Central European Summer Time	1	0
+Portugal	0	1	(UTC+00:00) Western European Time (Lisbon)	Western European Standard Time	Western European Summer Time	1	0
+Qyzylorda Standard Time	180000000000	1	(UTC+05:00) Kazakhstan Time (Kyzylorda)	Kazakhstan Time	GMT+05:00	0	0
+ROC	288000000000	1	(UTC+08:00) Taiwan Standard Time (Taipei)	Taiwan Standard Time	Taiwan Daylight Time	1	0
+ROK	324000000000	1	(UTC+09:00) Korean Standard Time (Seoul)	Korean Standard Time	Korean Daylight Time	1	0
+Romance Standard Time	36000000000	1	(UTC+01:00) Central European Time (Paris)	Central European Standard Time	Central European Summer Time	0	0
+Russia Time Zone 10	396000000000	1	(UTC+11:00) Magadan Standard Time (Srednekolymsk)	Magadan Standard Time	Magadan Summer Time	0	0
+Russia Time Zone 11	432000000000	1	(UTC+12:00) Kamchatka Standard Time	Kamchatka Standard Time	Kamchatka Summer Time	0	0
+Russia Time Zone 3	144000000000	1	(UTC+04:00) Samara Standard Time	Samara Standard Time	Samara Summer Time	0	0
+Russian Standard Time	108000000000	1	(UTC+03:00) Moscow Time	Moscow Standard Time	Moscow Summer Time	0	0
+SA Eastern Standard Time	-108000000000	1	(UTC-03:00) French Guiana Time	French Guiana Time	GMT-03:00	0	0
+SA Pacific Standard Time	-180000000000	1	(UTC-05:00) Colombia Standard Time (Bogotá)	Colombia Standard Time	Colombia Summer Time	0	0
+SA Western Standard Time	-144000000000	1	(UTC-04:00) Bolivia Time	Bolivia Time	GMT-04:00	0	0
+SE Asia Standard Time	252000000000	1	(UTC+07:00) Indochina Time (Bangkok)	Indochina Time	GMT+07:00	0	0
+Saint Pierre Standard Time	-108000000000	1	(UTC-03:00) St. Pierre & Miquelon Time	St. Pierre & Miquelon Standard Time	St. Pierre & Miquelon Daylight Time	0	0
+Sakhalin Standard Time	396000000000	1	(UTC+11:00) Magadan Standard Time (Sakhalin)	Magadan Standard Time	Magadan Summer Time	0	0
+Samoa Standard Time	468000000000	1	(UTC+13:00) Samoa Time	Samoa Standard Time	Samoa Daylight Time	0	0
+Sao Tome Standard Time	0	1	(UTC+00:00) São Tomé & Príncipe Time	Greenwich Mean Time	GMT+00:00	0	0
+Saratov Standard Time	144000000000	1	(UTC+04:00) Samara Standard Time (Saratov)	Samara Standard Time	Samara Summer Time	0	0
+Singapore	288000000000	1	(UTC+08:00) Singapore Standard Time	Singapore Standard Time	GMT+08:00	1	0
+Singapore Standard Time	288000000000	1	(UTC+08:00) Singapore Standard Time	Singapore Standard Time	GMT+08:00	0	0
+South Africa Standard Time	72000000000	1	(UTC+02:00) South Africa Standard Time (Johannesburg)	South Africa Standard Time	GMT+02:00	0	0
+South Sudan Standard Time	72000000000	1	(UTC+02:00) Central Africa Time (Juba)	Central Africa Time	GMT+02:00	0	0
+Sri Lanka Standard Time	198000000000	1	(UTC+05:30) India Standard Time (Colombo)	India Standard Time	GMT+05:30	0	0
+Sudan Standard Time	72000000000	1	(UTC+02:00) Central Africa Time (Khartoum)	Central Africa Time	GMT+02:00	0	0
+Syria Standard Time	108000000000	1	(UTC+03:00) Syria Time	GMT+03:00	GMT+03:00	0	0
+Taipei Standard Time	288000000000	1	(UTC+08:00) Taiwan Standard Time (Taipei)	Taiwan Standard Time	Taiwan Daylight Time	0	0
+Tasmania Standard Time	360000000000	1	(UTC+10:00) Australian Eastern Time (Hobart)	Australian Eastern Standard Time	Australian Eastern Daylight Time	0	0
+Tocantins Standard Time	-108000000000	1	(UTC-03:00) Brasilia Standard Time (Araguaína)	Brasilia Standard Time	Brasilia Summer Time	0	0
+Tokyo Standard Time	324000000000	1	(UTC+09:00) Japan Standard Time (Tokyo)	Japan Standard Time	Japan Daylight Time	0	0
+Tomsk Standard Time	252000000000	1	(UTC+07:00) Krasnoyarsk Standard Time (Tomsk)	Krasnoyarsk Standard Time	Krasnoyarsk Summer Time	0	0
+Tonga Standard Time	468000000000	1	(UTC+13:00) Tonga Standard Time (Tongatapu)	Tonga Standard Time	Tonga Summer Time	0	0
+Transbaikal Standard Time	324000000000	1	(UTC+09:00) Yakutsk Standard Time (Chita)	Yakutsk Standard Time	Yakutsk Summer Time	0	0
+Turkey	108000000000	1	(UTC+03:00) Türkiye Standard Time (Istanbul)	Türkiye Standard Time	Türkiye Summer Time	1	0
+Turkey Standard Time	108000000000	1	(UTC+03:00) Türkiye Standard Time (Istanbul)	Türkiye Standard Time	Türkiye Summer Time	0	0
+Turks And Caicos Standard Time	-180000000000	1	(UTC-05:00) Eastern Time (Grand Turk)	Eastern Standard Time	Eastern Daylight Time	0	0
+UCT	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0
+US Eastern Standard Time	-180000000000	1	(UTC-05:00) Eastern Time (Indianapolis)	Eastern Standard Time	Eastern Daylight Time	0	0
+US Mountain Standard Time	-252000000000	1	(UTC-07:00) Mountain Time (Phoenix)	Mountain Standard Time	Mountain Daylight Time	0	0
+US/Alaska	-324000000000	1	(UTC-09:00) Alaska Time (Anchorage)	Alaska Standard Time	Alaska Daylight Time	1	0
+US/Aleutian	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Adak)	Hawaii-Aleutian Standard Time	Hawaii-Aleutian Daylight Time	1	0
+US/Arizona	-252000000000	1	(UTC-07:00) Mountain Time (Phoenix)	Mountain Standard Time	Mountain Daylight Time	1	0
+US/Central	-216000000000	1	(UTC-06:00) Central Time (Chicago)	Central Standard Time	Central Daylight Time	1	0
+US/East-Indiana	-180000000000	1	(UTC-05:00) Eastern Time (Indianapolis)	Eastern Standard Time	Eastern Daylight Time	1	0
+US/Eastern	-180000000000	1	(UTC-05:00) Eastern Time (New York)	Eastern Standard Time	Eastern Daylight Time	1	0
+US/Hawaii	-360000000000	1	(UTC-10:00) Hawaii-Aleutian Time (Honolulu)	Hawaii-Aleutian Standard Time	GMT-10:00	1	0
+US/Indiana-Starke	-216000000000	1	(UTC-06:00) Central Time (Knox, Indiana)	Central Standard Time	Central Daylight Time	1	0
+US/Michigan	-180000000000	1	(UTC-05:00) Eastern Time (Detroit)	Eastern Standard Time	Eastern Daylight Time	1	0
+US/Mountain	-252000000000	1	(UTC-07:00) Mountain Time (Denver)	Mountain Standard Time	Mountain Daylight Time	1	0
+US/Pacific	-288000000000	1	(UTC-08:00) Pacific Time (Los Angeles)	Pacific Standard Time	Pacific Daylight Time	1	0
+US/Samoa	-396000000000	1	(UTC-11:00) American Samoa Standard Time (Pago Pago)	American Samoa Standard Time	American Samoa Daylight Time	1	0
+UTC+12	432000000000	0	(UTC+12:00) GMT+12:00	GMT+12:00	GMT+12:00	0	0
+UTC+13	468000000000	0	(UTC+13:00) GMT+13:00	GMT+13:00	GMT+13:00	0	0
+UTC-02	-72000000000	0	(UTC-02:00) GMT-02:00	GMT-02:00	GMT-02:00	0	0
+UTC-08	-288000000000	0	(UTC-08:00) GMT-08:00	GMT-08:00	GMT-08:00	0	0
+UTC-09	-324000000000	0	(UTC-09:00) GMT-09:00	GMT-09:00	GMT-09:00	0	0
+UTC-11	-396000000000	0	(UTC-11:00) GMT-11:00	GMT-11:00	GMT-11:00	0	0
+Ulaanbaatar Standard Time	288000000000	1	(UTC+08:00) Ulaanbaatar Standard Time	Ulaanbaatar Standard Time	Ulaanbaatar Summer Time	0	0
+Universal	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0
+Venezuela Standard Time	-144000000000	1	(UTC-04:00) Venezuela Time	Venezuela Time	GMT-04:00	0	0
+Vladivostok Standard Time	360000000000	1	(UTC+10:00) Vladivostok Standard Time	Vladivostok Standard Time	Vladivostok Summer Time	0	0
+Volgograd Standard Time	108000000000	1	(UTC+03:00) Moscow Standard Time (Volgograd)	Moscow Standard Time	Moscow Summer Time	0	0
+W-SU	108000000000	1	(UTC+03:00) Moscow Standard Time	Moscow Standard Time	Moscow Summer Time	1	0
+W. Australia Standard Time	288000000000	1	(UTC+08:00) Australian Western Standard Time (Perth)	Australian Western Standard Time	Australian Western Daylight Time	0	0
+W. Central Africa Standard Time	36000000000	1	(UTC+01:00) West Africa Time (Lagos)	West Africa Time	GMT+01:00	0	0
+W. Europe Standard Time	36000000000	1	(UTC+01:00) Central European Time (Berlin)	Central European Standard Time	Central European Summer Time	0	0
+W. Mongolia Standard Time	252000000000	1	(UTC+07:00) Khovd Standard Time	Khovd Standard Time	Khovd Summer Time	0	0
+WET	0	1	(UTC+00:00) Western European Time (Lisbon)	Western European Standard Time	Western European Summer Time	1	0
+West Asia Standard Time	180000000000	1	(UTC+05:00) Uzbekistan Standard Time (Tashkent)	Uzbekistan Standard Time	Uzbekistan Summer Time	0	0
+West Bank Standard Time	72000000000	1	(UTC+02:00) Eastern European Time (Hebron)	Eastern European Standard Time	Eastern European Summer Time	0	0
+West Pacific Standard Time	360000000000	1	(UTC+10:00) Papua New Guinea Time (Port Moresby)	Papua New Guinea Time	GMT+10:00	0	0
+Yakutsk Standard Time	324000000000	1	(UTC+09:00) Yakutsk Standard Time	Yakutsk Standard Time	Yakutsk Summer Time	0	0
+Yukon Standard Time	-252000000000	1	(UTC-07:00) Yukon Time (Whitehorse)	Yukon Time	GMT-07:00	0	0
+Zulu	0	0	(UTC) Coordinated Universal Time	Coordinated Universal Time	Coordinated Universal Time	1	0

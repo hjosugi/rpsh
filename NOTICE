@@ -5,7 +5,8 @@ names of the upstream implementation:
   Copyright (c) Microsoft Corporation.
   Licensed under the MIT License.
 
-The files under inventory/, the message catalog under
+The time zone catalog in crates/rpsh-engine/assets/en-US/timezones.tsv,
+the files under inventory/, the message catalog under
 crates/rpsh-messages/src/, and the files named *.golden under
 tests/conformance/ are generated from the latest stable PowerShell release
 installed by scripts/fetch-pwsh.sh. The exact version is recorded in the

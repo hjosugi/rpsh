@@ -1,0 +1,58 @@
+rpsh-golden-v2
+exit=0
+UTC
+Asia/Tokyo
+True
+(UTC+09:00) Japan Standard Time (Tokyo)
+Japan Standard Time
+Japan Daylight Time
+09:00:00
+540
+True
+UTC
+True
+(UTC) Coordinated Universal Time
+Coordinated Universal Time
+Coordinated Universal Time
+00:00:00
+0
+False
+America/New_York
+True
+(UTC-05:00) Eastern Time (New York)
+Eastern Standard Time
+Eastern Daylight Time
+-05:00:00
+-300
+True
+Asia/Kathmandu
+True
+(UTC+05:45) Nepal Time
+Nepal Time
+GMT+05:45
+05:45:00
+345
+True
+Asia/Kolkata
+True
+(UTC+05:30) India Standard Time (Kolkata)
+India Standard Time
+GMT+05:30
+05:30:00
+330
+True
+Australia/Sydney
+True
+(UTC+10:00) Australian Eastern Time (Sydney)
+Australian Eastern Standard Time
+Australian Eastern Daylight Time
+10:00:00
+600
+True
+Asia/Tokyo
+Asia/Tokyo
+Asia/Tokyo
+False
+UTC
+Asia/Tokyo
+TimeZoneNotFound,Microsoft.PowerShell.Commands.GetTimeZoneCommand
