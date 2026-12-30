@@ -258,40 +258,46 @@ fn ps_table() -> Result<Vec<ProcessInfo>, String> {
     // BSD ps has no per-process session column rpsh can parse, so SI stays
     // null there. VSZ and RSS are kibibytes; TIME is "[DD-]HH:MM:SS.cc".
     let output = Command::new("ps")
-        .args(["-axo", "pid=,ppid=,vsz=,rss=,time=,comm="])
+        .args([
+            "-ax", "-o", "pid=", "-o", "vsz=", "-o", "rss=", "-o", "time=", "-o", "comm=",
+        ])
         .output()
         .map_err(|error| format!("cannot run ps: {error}"))?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    let mut processes = Vec::new();
-    for line in text.lines() {
-        // ps pads its columns, so the line starts with whitespace.
-        // The command is the remainder: an image path may contain spaces.
-        let columns: Vec<&str> = line.trim_start().splitn(6, char::is_whitespace).collect();
-        let [id, _parent, vsz, rss, cpu_time, command] = columns[..] else {
-            continue;
-        };
-        let Ok(id) = id.parse::<i32>() else {
-            continue;
-        };
-        let Ok(vsz_kb) = vsz.parse::<u64>() else {
-            continue;
-        };
-        let Ok(rss_kb) = rss.parse::<u64>() else {
-            continue;
-        };
-        processes.push(ProcessInfo {
-            id,
-            session: None,
-            name: process_name(command.rsplit('/').next().unwrap_or(command), None),
-            path: (!command.is_empty()).then(|| command.to_owned()),
-            command_line: None,
-            handles: None,
-            vm: Some(vsz_kb * 1024),
-            ws: Some(rss_kb * 1024),
-            cpu: cpu_seconds(cpu_time),
-        });
+    if !output.status.success() {
+        return Err(format!(
+            "ps failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
     }
-    Ok(processes)
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(parse_ps_row)
+        .collect())
+}
+
+fn parse_ps_row(mut line: &str) -> Option<ProcessInfo> {
+    // BSD ps right-aligns numeric columns and leaves the command unquoted.
+    let mut column = || {
+        let (field, rest) = line.trim_start().split_once(char::is_whitespace)?;
+        line = rest;
+        Some(field)
+    };
+    let id = column()?.parse().ok()?;
+    let vsz_kb: u64 = column()?.parse().ok()?;
+    let rss_kb: u64 = column()?.parse().ok()?;
+    let cpu = cpu_seconds(column()?);
+    let command = line.trim_start();
+    Some(ProcessInfo {
+        id,
+        session: None,
+        name: process_name(command.rsplit('/').next().unwrap_or(command), None),
+        path: (!command.is_empty()).then(|| command.to_owned()),
+        command_line: None,
+        handles: None,
+        vm: vsz_kb.checked_mul(1024),
+        ws: rss_kb.checked_mul(1024),
+        cpu,
+    })
 }
 
 /// `ps`'s TIME column: "[DD-]HH:MM:SS.cc".
@@ -579,4 +585,22 @@ fn process_ids(value: &Value) -> Vec<i32> {
             value => value.to_string().trim().parse::<i32>().ok(),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn padded_bsd_ps_columns_keep_the_full_command() {
+        let row = parse_ps_row("    1  427608512   23600  0:09.50 /sbin/launchd").unwrap();
+        assert_eq!(row.id, 1);
+        assert_eq!(row.name, "launchd");
+        assert_eq!(row.cpu, Some(9.5));
+        assert_eq!(row.ws, Some(23600 * 1024));
+        let row = parse_ps_row("  24  512  100  0:00.12 /Applications/A B/C D").unwrap();
+        assert_eq!(row.name, "C D");
+        assert_eq!(row.path.as_deref(), Some("/Applications/A B/C D"));
+        assert!(parse_ps_row("  1 100").is_none());
+    }
 }
