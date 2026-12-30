@@ -1,0 +1,11 @@
+rpsh-golden-v2
+exit=0
+PSLoadAssemblyFromNativeCode|False|PSEngine|Expose an API to allow assembly loading from native code
+PSProfileDSCResource|False|PSEngine|DSC v3 resources for managing PowerShell profile.
+PSSerializeJSONLongEnumAsNumber|False|PSEngine|Serialize enums based on long or ulong as an numeric value rather than the string representation when using ConvertTo-Json.
+PSLoadAssemblyFromNativeCode
+PSProfileDSCResource
+PSSerializeJSONLongEnumAsNumber
+System.Management.Automation.ExperimentalFeature
+0
+PSProfileDSCResource

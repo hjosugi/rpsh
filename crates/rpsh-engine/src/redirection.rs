@@ -137,6 +137,7 @@ impl Engine {
         // What the redirections take away from the command as a whole.
         let (mut drop_error, mut merge_error, mut drop_output) = (false, false, false);
         let mut muted = 0;
+        let mut merged = 0;
         for redirect in redirections {
             match redirect {
                 Redirection::File {
@@ -155,6 +156,9 @@ impl Engine {
                 Redirection::MergeOutput {
                     from: Stream::Error,
                 } => merge_error = true,
+                Redirection::MergeOutput { from } if stream_bit(*from) != 0 => {
+                    merged |= stream_bit(*from);
+                }
                 Redirection::File { from, path, .. }
                     if host_stream
                         && (Some(*from) == stream || *from == Stream::All)
@@ -201,9 +205,12 @@ impl Engine {
             self.error_sinks.push(sink);
         }
         let outer_muted = self.muted_streams;
-        self.muted_streams |= muted;
+        let outer_merged = self.merged_streams;
+        self.muted_streams = (outer_muted & !merged) | muted;
+        self.merged_streams = (outer_merged & !muted) | merged;
         let values = self.run_object_stage(command, input, has_upstream, output.as_ref());
         self.muted_streams = outer_muted;
+        self.merged_streams = outer_merged;
         self.stream_route = None;
         let errors = match redirects_errors.then(|| self.error_sinks.pop()).flatten() {
             Some(ErrorSink::Merge(errors)) => errors,

@@ -75,7 +75,7 @@ Microsoft.PowerShell.Commands.GroupInfo	Microsoft.PowerShell.Commands.GroupInfo	
 Microsoft.PowerShell.Commands.GroupInfo	Microsoft.PowerShell.Commands.GroupInfo	Table	linux-x64	todo
 Microsoft.PowerShell.Commands.GroupInfoNoElement	Microsoft.PowerShell.Commands.GroupInfoNoElement	List	linux-x64	todo
 Microsoft.PowerShell.Commands.GroupInfoNoElement	Microsoft.PowerShell.Commands.GroupInfoNoElement	Table	linux-x64	todo
-Microsoft.PowerShell.Commands.HistoryInfo	history	Table	linux-x64	todo
+Microsoft.PowerShell.Commands.HistoryInfo	history	Table	linux-x64	partial
 Microsoft.PowerShell.Commands.HistoryInfo	history	Wide	linux-x64	todo
 Microsoft.PowerShell.Commands.Internal.TransactedRegistryKey	children	Table	linux-x64	todo
 Microsoft.PowerShell.Commands.ListCommand+MemberInfo	memberinfo	Table	linux-x64	todo
@@ -113,9 +113,9 @@ Microsoft.Win32.RegistryKey	children	Table	linux-x64	todo
 ModuleInfoGrouping	Module	Table	linux-x64	todo
 System.AppDomain	System.AppDomain	List	linux-x64	todo
 System.CodeDom.Compiler.CompilerError	System.CodeDom.Compiler.CompilerError	List	linux-x64	todo
-System.Collections.DictionaryEntry	Dictionary	Table	linux-x64	todo
+System.Collections.DictionaryEntry	Dictionary	Table	linux-x64	partial
 System.Collections.DictionaryEntry	System.Collections.DictionaryEntry	List	linux-x64	todo
-System.DateTime	DateTime	Custom	linux-x64	todo
+System.DateTime	DateTime	Custom	linux-x64	partial
 System.Diagnostics.EventLog	System.Diagnostics.EventLog	List	linux-x64	todo
 System.Diagnostics.EventLog	System.Diagnostics.EventLog	Table	linux-x64	todo
 System.Diagnostics.EventLogEntry	System.Diagnostics.EventLogEntry	List	linux-x64	todo

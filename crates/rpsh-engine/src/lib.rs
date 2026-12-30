@@ -55,6 +55,7 @@ mod group_info;
 mod hashtable;
 mod help;
 mod history;
+mod host_metadata;
 mod input;
 mod invocation;
 mod invoke_context;
@@ -193,6 +194,8 @@ pub struct Engine {
     error_sinks: Vec<redirection::ErrorSink>,
     /// Message streams redirected to `$null`, as bits.
     muted_streams: u8,
+    /// Message streams redirected to success output by an enclosing call.
+    merged_streams: u8,
     /// Out-Default opens an implicit list once per format stream, even
     /// when individual strings appear between its objects.
     host_list_started: bool,
@@ -1395,6 +1398,12 @@ impl Engine {
             }
             .into());
         };
+        if let ExprKind::Variable(var) = &target.kind
+            && self.variables.get_scoped(var, strip_scope(var)).is_some()
+            && entries.indexed_assign(name, &value)
+        {
+            return Ok(());
+        }
         // Class instances and custom objects take only the members they have.
         if self
             .assign_declared_member(&entries, name, &value)?
@@ -5587,6 +5596,7 @@ impl Engine {
                     }
                 }
             }
+            "get-experimentalfeature" => self.experimental_features(arguments, pipeline).map(Some),
             "get-host" => Ok(Some(vec![
                 automatic_variable("Host").unwrap_or(Value::Null),
             ])),
@@ -7745,6 +7755,9 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         }
         (Value::Object(entries), Value::String(key)) => {
             let key = key.to_string_lossy();
+            if let Some(value) = entries.indexed_lookup(&key) {
+                return Ok(value);
+            }
             if let Some(table) = environment::table_entries(&entries.entries()) {
                 return Ok(table
                     .iter()
@@ -9272,47 +9285,7 @@ fn days_in_month(year: i32, month: i32) -> i32 {
 }
 
 fn format_datetime_long(fields: [i32; 6]) -> String {
-    const WEEKDAYS: [&str; 7] = [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-    ];
-    const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ];
-    let [year, month, day, hour, minute, second] = fields;
-    let (hour12, ampm) = if hour == 0 {
-        (12, "AM")
-    } else if hour < 12 {
-        (hour, "AM")
-    } else if hour == 12 {
-        (12, "PM")
-    } else {
-        (hour - 12, "PM")
-    };
-    let weekday = (weekday(year, month, day).rem_euclid(7)) as usize;
-    format!(
-        "{}, {} {}, {} {hour12}:{minute:02}:{second:02}\u{202F}{ampm}",
-        WEEKDAYS[weekday],
-        MONTHS[(month as usize).clamp(1, 12) - 1],
-        day,
-        year
-    )
+    format_datetime(fields, "F").expect("built-in long date pattern")
 }
 
 fn weekday(year: i32, month: i32, day: i32) -> i32 {
@@ -9761,6 +9734,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "Get-Alias",
     "Get-ChildItem",
     "Get-Command",
+    "Get-ExperimentalFeature",
     "Get-Help",
     "Get-ItemProperty",
     "Get-ItemPropertyValue",
@@ -10580,16 +10554,16 @@ fn automatic_variable(name: &str) -> Option<Value> {
         key if key.eq_ignore_ascii_case("PSCulture") || key.eq_ignore_ascii_case("PSUICulture") => {
             Some(Value::String(globalization::current_name().into()))
         }
-        "PSStyle" => Some(Value::object(vec![(
-            "OutputRendering".to_owned(),
-            Value::String("PlainText".into()),
-        )])),
+        "PSStyle" => Some(host_metadata::style()),
         "ErrorView" => Some(Value::String("ConciseView".into())),
         "OutputEncoding" => Some(encoding::UTF8.value()),
         "MaximumHistoryCount" => Some(Value::Int32(4096)),
         "PWD" => Some(location::current()),
         "PSApplicationOutputEncoding" => Some(Value::Null),
         "Host" => Some(Value::object(vec![
+            ("CurrentCulture".into(), globalization::current_culture()),
+            ("CurrentUICulture".into(), globalization::current_culture()),
+            ("DebuggerEnabled".into(), Value::Bool(true)),
             ("Name".to_owned(), Value::String("ConsoleHost".into())),
             ("Version".to_owned(), Value::String("7.7.1".into())),
             (
@@ -10673,7 +10647,6 @@ fn type_full_name(name: &str) -> String {
             preferences::ARGUMENT_TYPE.into()
         }
         "stringcomparison" => globalization::COMPARISON_TYPE.to_owned(),
-        "pscustomobject" => "System.Management.Automation.PSCustomObject".to_owned(),
         _ => accelerated(name).unwrap_or(name).to_owned(),
     }
 }
@@ -10718,36 +10691,77 @@ fn parse_datetime_text(text: &str) -> Option<(i32, i32, i32, i32, i32, i32)> {
     Some((year, month, day, hour, minute, second))
 }
 
-/// .NET's date format strings in the en-US culture: one letter names a
-/// standard pattern, anything longer is a custom one.
+/// RFC and sortable patterns always use invariant names and separators.
 fn format_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeError> {
-    if format.chars().nth(1).is_some() {
-        return custom_datetime(fields, format);
-    }
+    let locale = globalization::current_name();
+    let (short, long, time, seconds, md, ym) = match locale.as_str() {
+        "ja-JP" => (
+            "yyyy/MM/dd",
+            "yyyy年M月d日dddd",
+            "H:mm",
+            "H:mm:ss",
+            "M月d日",
+            "yyyy年M月",
+        ),
+        "de-DE" => (
+            "dd.MM.yyyy",
+            "dddd, d. MMMM yyyy",
+            "HH:mm",
+            "HH:mm:ss",
+            "d. MMMM",
+            "MMMM yyyy",
+        ),
+        "" => (
+            "MM/dd/yyyy",
+            "dddd, dd MMMM yyyy",
+            "HH:mm",
+            "HH:mm:ss",
+            "MMMM dd",
+            "yyyy MMMM",
+        ),
+        _ => (
+            "M/d/yyyy",
+            "dddd, MMMM d, yyyy",
+            "h:mm\u{202F}tt",
+            "h:mm:ss\u{202F}tt",
+            "MMMM d",
+            "MMMM yyyy",
+        ),
+    };
     let pattern = match format {
-        "d" => "M/d/yyyy",
-        "D" => "dddd, MMMM d, yyyy",
-        "t" => "h:mm\u{202F}tt",
-        "T" => "h:mm:ss\u{202F}tt",
-        "f" => "dddd, MMMM d, yyyy h:mm\u{202F}tt",
-        "F" => "dddd, MMMM d, yyyy h:mm:ss\u{202F}tt",
-        "g" => "M/d/yyyy h:mm\u{202F}tt",
-        "G" => "M/d/yyyy h:mm:ss\u{202F}tt",
-        "M" | "m" => "MMMM d",
-        "Y" | "y" => "MMMM yyyy",
-        "s" => "yyyy-MM-ddTHH:mm:ss",
-        "u" => "yyyy-MM-dd HH:mm:ss'Z'",
-        "r" | "R" => "ddd, dd MMM yyyy HH:mm:ss 'GMT'",
+        "d" => short,
+        "D" => long,
+        "t" => time,
+        "T" => seconds,
+        "f" | "F" | "g" | "G" => {
+            let date = if matches!(format, "f" | "F") {
+                long
+            } else {
+                short
+            };
+            let clock = if matches!(format, "F" | "G") {
+                seconds
+            } else {
+                time
+            };
+            return custom_datetime(fields, &format!("{date} {clock}"), &locale);
+        }
+        "M" | "m" => md,
+        "Y" | "y" => ym,
+        "s" => return custom_datetime(fields, "yyyy-MM-ddTHH:mm:ss", ""),
+        "u" => return custom_datetime(fields, "yyyy-MM-dd HH:mm:ss'Z'", ""),
+        "r" | "R" => return custom_datetime(fields, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", ""),
+        _ if format.chars().nth(1).is_some() => format,
         _ => {
             return Err(RuntimeError::NotImplemented {
                 feature: "this date format",
             });
         }
     };
-    custom_datetime(fields, pattern)
+    custom_datetime(fields, pattern, &locale)
 }
 
-fn custom_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeError> {
+fn custom_datetime(fields: [i32; 6], format: &str, locale: &str) -> Result<String, RuntimeError> {
     const WEEKDAYS: [&str; 7] = [
         "Sunday",
         "Monday",
@@ -10775,13 +10789,60 @@ fn custom_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeErro
         feature: "this date format",
     };
     let [year, month, day, hour, minute, second] = fields;
-    let month_name = MONTHS[(month as usize).clamp(1, 12) - 1];
-    let weekday = WEEKDAYS[weekday(year, month, day).rem_euclid(7) as usize];
+    let m = (month as usize).clamp(1, 12) - 1;
+    let w = weekday(year, month, day).rem_euclid(7) as usize;
+    let (month_name, weekday, short_day, period) = match locale {
+        "ja-JP" => (
+            [
+                "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月",
+                "12月",
+            ][m],
+            [
+                "日曜日",
+                "月曜日",
+                "火曜日",
+                "水曜日",
+                "木曜日",
+                "金曜日",
+                "土曜日",
+            ][w],
+            1,
+            ["午前", "午後"],
+        ),
+        "de-DE" => (
+            [
+                "Januar",
+                "Februar",
+                "März",
+                "April",
+                "Mai",
+                "Juni",
+                "Juli",
+                "August",
+                "September",
+                "Oktober",
+                "November",
+                "Dezember",
+            ][m],
+            [
+                "Sonntag",
+                "Montag",
+                "Dienstag",
+                "Mittwoch",
+                "Donnerstag",
+                "Freitag",
+                "Samstag",
+            ][w],
+            2,
+            ["AM", "PM"],
+        ),
+        _ => (MONTHS[m], WEEKDAYS[w], 3, ["AM", "PM"]),
+    };
     let hour12 = match hour % 12 {
         0 => 12,
         hour => hour,
     };
-    let ampm = if hour < 12 { "AM" } else { "PM" };
+    let ampm = period[usize::from(hour >= 12)];
     let mut out = String::new();
     let mut chars = format.chars().peekable();
     while let Some(ch) = chars.next() {
@@ -10808,12 +10869,12 @@ fn custom_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeErro
                     ('y', 2) => number(year % 100, 2),
                     ('y', _) => number(year, count),
                     ('M', 1 | 2) => number(month, count),
-                    ('M', 3) => month_name[..3].to_owned(),
+                    ('M', 3) => month_name.chars().take(3).collect(),
                     ('M', _) => month_name.to_owned(),
                     ('d', 1 | 2) => number(day, count),
-                    ('d', 3) => weekday[..3].to_owned(),
+                    ('d', 3) => weekday.chars().take(short_day).collect(),
                     ('d', _) => weekday.to_owned(),
-                    ('t', 1) => ampm[..1].to_owned(),
+                    ('t', 1) => ampm.chars().take(1).collect(),
                     ('t', _) => ampm.to_owned(),
                     ('H', _) => number(hour, count.min(2)),
                     ('h', _) => number(hour12, count.min(2)),
@@ -10821,6 +10882,7 @@ fn custom_datetime(fields: [i32; 6], format: &str) -> Result<String, RuntimeErro
                     _ => number(second, count.min(2)),
                 });
             }
+            '/' if locale == "de-DE" => out.push('.'),
             other => out.push(other),
         }
     }
@@ -12465,10 +12527,17 @@ fn object_method(
         let text_type = entries.iter().any(|(key,value)| key == "__TypeName" && matches!(value, Value::String(ty) if matches!(ty.as_ascii(), Some(
             globalization::CULTURE_TYPE | globalization::FORM_TYPE | globalization::COMPARISON_TYPE
             | preferences::TYPE | preferences::ARGUMENT_TYPE | "System.Management.Automation.ErrorRecord" | "System.Management.Automation.ErrorCategoryInfo"
+            | "System.Management.Automation.WarningRecord" | "System.Management.Automation.VerboseRecord"
+            | "System.Management.Automation.InformationRecord" | "System.Management.Automation.DebugRecord"
+            | "System.TimeZoneInfo"
             | "System.Management.Automation.ErrorCategory" | "System.Management.Automation.ScopedItemOptions"
             | "System.Guid" | string_methods::SPLIT_OPTIONS | "System.MidpointRounding" | "System.DateTimeKind" | "System.Management.Automation.VerbInfo" | "Microsoft.PowerShell.ExecutionPolicy" | "Microsoft.PowerShell.ExecutionPolicyScope"
         ))));
-        if text_type && let Some((_, text)) = entries.iter().find(|(key, _)| key == "__Text") {
+        if text_type
+            && let Some((_, text)) = entries
+                .iter()
+                .find(|(key, _)| key == "__Text" || key == "__ToString")
+        {
             return Ok(text.clone());
         }
     }

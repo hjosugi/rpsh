@@ -75,5 +75,9 @@
   {"name":"global-function-definition","source":"function global:Show-Name($Name) { $Name }"},
   {"name":"private-filter-definition","source":"filter private:Keep-Value { $_ }"},
   {"name":"mixedcase-script-function","source":"function sCrIpT:Get-Value { end {42} }"},
-  {"name":"parameters-after-command-hashtable","source":"Write-Output -- @{x=5} -No 1 -No:0"}
+  {"name":"parameters-after-command-hashtable","source":"Write-Output -- @{x=5} -No 1 -No:0"},
+  {"name":"arithmetic-no-trivia","source":"$sum=8-3-1"},
+  {"name":"parameter-after-index","source":"Show-Value $items[0] -Flag"},
+  {"name":"ordered-stream-redirect","source":"Emit-Warning 3>&1 | Write-Output"},
+  {"name":"filter-phases","source":"filter Get-Next { process { $_ + 1 } }"}
 ]

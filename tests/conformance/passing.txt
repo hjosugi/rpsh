@@ -27,6 +27,9 @@ cmdlets/csv-quoting
 cmdlets/csv-records
 cmdlets/data-conversion
 cmdlets/date-formats
+cmdlets/date-patterns-C
+cmdlets/date-patterns-de
+cmdlets/date-patterns-ja
 cmdlets/default-formatting
 cmdlets/dictionary-display
 cmdlets/dot-source
@@ -35,7 +38,9 @@ cmdlets/event-job-view
 cmdlets/event-queue
 cmdlets/event-subscription
 cmdlets/execution-policy
+cmdlets/experimental-features
 cmdlets/export-import-alias
+cmdlets/file-and-content
 cmdlets/file-content
 cmdlets/file-guard
 cmdlets/file-hash
@@ -68,6 +73,7 @@ cmdlets/help-topics-fr
 cmdlets/hidden
 cmdlets/history
 cmdlets/history-format
+cmdlets/host-metadata
 cmdlets/import-localizeddata
 cmdlets/import-powershelldatafile
 cmdlets/invoke-history
@@ -101,6 +107,7 @@ cmdlets/proxy-command
 cmdlets/random-ranges
 cmdlets/read-host
 cmdlets/read-host-noninteractive
+cmdlets/records-and-streams
 cmdlets/remove-glob
 cmdlets/secure-string
 cmdlets/select-input-object
@@ -109,6 +116,7 @@ cmdlets/select-string-matches
 cmdlets/select-wait
 cmdlets/session-basics
 cmdlets/session-files
+cmdlets/session-metadata
 cmdlets/set-psdebug
 cmdlets/set-strictmode
 cmdlets/sort-options
@@ -177,6 +185,8 @@ lang/comparison-basic
 lang/comparison-filter
 lang/comparison-insensitive
 lang/constant-variables
+lang/control-binding
+lang/dictionary-index
 lang/division
 lang/dotnet-io
 lang/dotnet-random
@@ -256,6 +266,7 @@ lang/type-accelerators
 lang/type-conversion
 lang/type-ops
 lang/uncaught-throw
+lang/value-identity
 lang/variable-name-case
 lang/variable-paths
 lang/variables
@@ -304,6 +315,7 @@ ops/comparison
 ops/regex-operators
 ops/string-collation
 ops/ternary-coalesce
+ops/text-and-numbers
 ops/wildcard-escape
 ops/wildcard-matching
 ops/wildcard-wql

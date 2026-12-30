@@ -1,4 +1,4 @@
 feature	enabled_by_default	source	platform	status
-PSLoadAssemblyFromNativeCode	False	PSEngine	linux-x64	todo
-PSProfileDSCResource	False	PSEngine	linux-x64	todo
-PSSerializeJSONLongEnumAsNumber	False	PSEngine	linux-x64	todo
+PSLoadAssemblyFromNativeCode	False	PSEngine	linux-x64	partial
+PSProfileDSCResource	False	PSEngine	linux-x64	partial
+PSSerializeJSONLongEnumAsNumber	False	PSEngine	linux-x64	partial

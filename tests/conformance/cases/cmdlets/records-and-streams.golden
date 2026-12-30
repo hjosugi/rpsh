@@ -1,0 +1,16 @@
+rpsh-golden-v2
+exit=0
+WARNING: Parameter 'NoTypeInformation' is obsolete. This parameter is obsolete and has no effect. The default behavior is to not include type information. Use -IncludeTypeInformation to include type information.
+"Name","Note"
+"a,b","x""y"
+"B",""
+a,b|x"y
+B|
+2|a,b
+two
+2026-02-03 00:04:05
+notice
+ok
+InformationRecord|info
+VerboseRecord|detail
+WarningRecord|last

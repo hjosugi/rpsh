@@ -12,8 +12,8 @@ ErrorView	System.Management.Automation.ErrorView	None	linux-x64	todo
 ExecutionContext	System.Management.Automation.EngineIntrinsics	Constant, AllScope	linux-x64	todo
 false	System.Boolean	Constant, AllScope	linux-x64	todo
 FormatEnumerationLimit	System.Int32	None	linux-x64	todo
-HOME	System.String	ReadOnly, AllScope	linux-x64	todo
-Host	System.Management.Automation.Internal.Host.InternalHost	Constant, AllScope	linux-x64	todo
+HOME	System.String	ReadOnly, AllScope	linux-x64	partial
+Host	System.Management.Automation.Internal.Host.InternalHost	Constant, AllScope	linux-x64	partial
 InformationPreference	System.Management.Automation.ActionPreference	None	linux-x64	todo
 input	System.Collections.ArrayList+ArrayListEnumeratorSimple	None	linux-x64	todo
 IsCoreCLR	System.Boolean	ReadOnly, AllScope	linux-x64	todo
@@ -25,13 +25,13 @@ MyInvocation	System.Management.Automation.InvocationInfo	None	linux-x64	todo
 NestedPromptLevel	System.Int32	None	linux-x64	todo
 null		None	linux-x64	todo
 OutputEncoding	System.Text.UTF8Encoding+UTF8EncodingSealed	None	linux-x64	todo
-PID	System.Int32	Constant, AllScope	linux-x64	todo
+PID	System.Int32	Constant, AllScope	linux-x64	partial
 PROFILE	System.String	None	linux-x64	todo
 ProgressPreference	System.Management.Automation.ActionPreference	None	linux-x64	todo
 PSApplicationOutputEncoding		None	linux-x64	todo
 PSBoundParameters	System.Management.Automation.PSBoundParametersDictionary	None	linux-x64	todo
 PSCommandPath	System.String	None	linux-x64	todo
-PSCulture	System.String	ReadOnly, AllScope	linux-x64	todo
+PSCulture	System.String	ReadOnly, AllScope	linux-x64	partial
 PSDefaultParameterValues	System.Management.Automation.DefaultParameterDictionary	None	linux-x64	todo
 PSEdition	System.String	Constant, AllScope	linux-x64	todo
 PSEmailServer	System.String	None	linux-x64	todo
@@ -42,9 +42,9 @@ PSScriptRoot	System.String	None	linux-x64	todo
 PSSessionApplicationName	System.String	None	linux-x64	todo
 PSSessionConfigurationName	System.String	None	linux-x64	todo
 PSSessionOption	System.Management.Automation.Remoting.PSSessionOption	None	linux-x64	todo
-PSStyle	System.Management.Automation.PSStyle	Constant	linux-x64	todo
-PSUICulture	System.String	ReadOnly, AllScope	linux-x64	todo
-PSVersionTable	System.Management.Automation.PSVersionHashTable	Constant, AllScope	linux-x64	todo
+PSStyle	System.Management.Automation.PSStyle	Constant	linux-x64	partial
+PSUICulture	System.String	ReadOnly, AllScope	linux-x64	partial
+PSVersionTable	System.Management.Automation.PSVersionHashTable	Constant, AllScope	linux-x64	partial
 PWD	System.Management.Automation.PathInfo	None	linux-x64	todo
 ShellId	System.String	Constant, AllScope	linux-x64	todo
 StackTrace		None	linux-x64	todo

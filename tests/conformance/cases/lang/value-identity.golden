@@ -1,0 +1,9 @@
+rpsh-golden-v2
+exit=0
+8
+a,b
+4
+abc
+abc
+System.Management.Automation.PSObject
+System.Collections.Specialized.OrderedDictionary
