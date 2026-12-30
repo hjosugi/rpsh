@@ -278,6 +278,7 @@ modules/module-manifest
 modules/module-session
 modules/new-module
 modules/new-modulemanifest
+modules/scope-and-arguments
 modules/utility-alias
 native/application-path
 native/argument-styles

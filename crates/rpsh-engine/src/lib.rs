@@ -7696,6 +7696,13 @@ enum Flow {
 }
 
 fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
+    // A large dictionary has no extended string metadata. Check the
+    // index first so a string-key lookup avoids scanning every entry.
+    if let (Value::Object(entries), Value::String(key)) = (target, index)
+        && let Some(value) = entries.indexed_lookup(&key.to_string_lossy())
+    {
+        return Ok(value);
+    }
     if let Some(text) = extended_string(target) {
         return index_value(&Value::String(text.clone()), index);
     }
@@ -7755,9 +7762,6 @@ fn index_value(target: &Value, index: &Value) -> Result<Value, RuntimeError> {
         }
         (Value::Object(entries), Value::String(key)) => {
             let key = key.to_string_lossy();
-            if let Some(value) = entries.indexed_lookup(&key) {
-                return Ok(value);
-            }
             if let Some(table) = environment::table_entries(&entries.entries()) {
                 return Ok(table
                     .iter()

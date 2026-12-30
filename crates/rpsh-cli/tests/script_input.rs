@@ -33,3 +33,20 @@ fn redirected_input_follows_the_current_script_blocks_variable_references() {
         );
     }
 }
+
+#[test]
+fn file_arguments_bind_by_name_across_a_path_with_spaces() {
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/conformance/cases/lang/fixtures/invocation-file with spaces.ps1");
+    let output = Command::new(env!("CARGO_BIN_EXE_rpsh"))
+        .args(["-NoProfile", "-NonInteractive", "-File"])
+        .arg(fixture)
+        .args(["-Count", "3", "-Name", "alpha", "tail"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).replace("\r\n", "\n"),
+        "file=alpha|3|tail|invocation-file with spaces.ps1|fixtures\nreturned\n"
+    );
+}
