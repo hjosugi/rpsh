@@ -219,6 +219,8 @@ pub struct Engine {
     /// Locations saved by Push-Location, keyed by stack name (empty = default).
     locations: HashMap<String, Vec<std::path::PathBuf>>,
     location_history: location::History,
+    /// Drives created by New-PSDrive, keyed by drive name.
+    ps_drives: HashMap<String, PsDrive>,
     /// True when a typed host value was written, so the format stream gets a
     /// final blank line.
     host_text: bool,
@@ -591,6 +593,15 @@ impl From<io::Error> for EngineError {
     fn from(error: io::Error) -> Self {
         Self::Io(error)
     }
+}
+
+/// A drive created by New-PSDrive.
+#[derive(Clone, Debug)]
+#[allow(dead_code)]
+struct PsDrive {
+    name: String,
+    root: String,
+    provider: String,
 }
 
 impl Engine {
@@ -5859,6 +5870,76 @@ impl Engine {
                         })
                         .collect(),
                 ))
+            }
+            "new-psdrive" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let mut name = None;
+                let mut root = None;
+                let mut provider = None;
+                for (n, v) in &named {
+                    match n.to_ascii_lowercase().as_str() {
+                        "name" => name = Some(v.to_string()),
+                        "root" => root = Some(v.to_string()),
+                        "psprovider" => provider = Some(v.to_string()),
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "this New-PSDrive parameter",
+                            }
+                            .into());
+                        }
+                    }
+                }
+                let name = name.ok_or(RuntimeError::NotImplemented {
+                    feature: "New-PSDrive without -Name",
+                })?;
+                let root = root.ok_or(RuntimeError::NotImplemented {
+                    feature: "New-PSDrive without -Root",
+                })?;
+                let provider = provider.unwrap_or_else(|| "FileSystem".to_owned());
+                self.ps_drives.insert(
+                    name.clone(),
+                    PsDrive {
+                        name: name.clone(),
+                        root: root.clone(),
+                        provider: provider.clone(),
+                    },
+                );
+                Ok(Some(vec![Value::object(vec![
+                    ("Name".to_owned(), Value::String(name.clone().into())),
+                    ("Root".to_owned(), Value::String(root.clone().into())),
+                    (
+                        "Provider".to_owned(),
+                        Value::object(vec![(
+                            "Name".to_owned(),
+                            Value::String(provider.clone().into()),
+                        )]),
+                    ),
+                ])]))
+            }
+            "remove-psdrive" => {
+                let (_, named) = self.evaluate_arguments(arguments)?;
+                let mut name = None;
+                for (n, v) in &named {
+                    match n.to_ascii_lowercase().as_str() {
+                        "name" => name = Some(v.to_string()),
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "this Remove-PSDrive parameter",
+                            }
+                            .into());
+                        }
+                    }
+                }
+                let name = name.ok_or(RuntimeError::NotImplemented {
+                    feature: "Remove-PSDrive without -Name",
+                })?;
+                if self.ps_drives.remove(&name).is_none() {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "Remove-PSDrive of unknown drive",
+                    }
+                    .into());
+                }
+                Ok(Some(Vec::new()))
             }
             "get-location" => {
                 let (_, named) = self.evaluate_arguments(arguments)?;

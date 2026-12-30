@@ -73,6 +73,8 @@ new-alias	Description,Force,Name,Option,PassThru,Scope,Value
 new-event	EventArguments,MessageData,Sender,SourceIdentifier	
 new-guid	Empty,InputObject	
 new-item	Confirm,Force,ItemType,Name,Path,Value,WhatIf	target
+new-psdrive	Name,PSProvider,Root	
+remove-psdrive	Name	
 new-module	ArgumentList,AsCustomObject,Name,ReturnResult,ScriptBlock	
 new-object	ArgumentList,Property,TypeName	
 new-temporarydirectory	Confirm,Prefix,WhatIf	
