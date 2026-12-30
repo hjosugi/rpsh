@@ -38,12 +38,13 @@ impl ProcessInfo {
     /// Linux build lists them. Unimplemented surfaces stay null properties so
     /// that property-name checks match the reference.
     pub(super) fn value(&self) -> Value {
-        let text = |field: &Option<String>| match field {
-            Some(text) => Value::String(text.clone().into()),
-            None => Value::Null,
-        };
-        let bytes = |field: Option<u64>| Value::Int64(field.unwrap_or(0) as i64);
-        Value::object(vec![
+        self.value_with_user(false)
+    }
+
+    /// Like `value`, but optionally adds `UserName` when `-IncludeUserName`
+    /// was passed.
+    pub(super) fn value_with_user(&self, include_user: bool) -> Value {
+        let mut fields = vec![
             (
                 "__TypeName".into(),
                 Value::String("System.Diagnostics.Process".into()),
@@ -80,7 +81,11 @@ impl ProcessInfo {
             ("HandleCount".into(), self.handles_value()),
             ("VirtualMemorySize64".into(), bytes(self.vm)),
             ("WorkingSet64".into(), bytes(self.ws)),
-        ])
+        ];
+        if include_user {
+            fields.push(("UserName".into(), text(&self.user_name())));
+        }
+        Value::object(fields)
     }
 
     /// A process that ended before the table could be read.
@@ -115,6 +120,48 @@ impl ProcessInfo {
             None => Value::Int32(0),
         }
     }
+
+    /// The owner of the process, read from /proc. Null when unavailable.
+    fn user_name(&self) -> Option<String> {
+        #[cfg(unix)]
+        {
+            let text = fs::read_to_string(format!("/proc/{}/loginuid", self.id)).ok()?;
+            let uid = text.trim().parse::<u32>().ok()?;
+            if uid == 4294967295 {
+                // unset loginuid (kernel threads)
+                return None;
+            }
+            // Look up the user name from /etc/passwd.
+            let passwd = fs::read_to_string("/etc/passwd").ok()?;
+            for line in passwd.lines() {
+                let mut fields = line.split(':');
+                if fields.next()?.is_empty() {
+                    continue;
+                }
+                fields.next(); // password
+                let found_uid: u32 = fields.next()?.parse().ok()?;
+                if found_uid == uid {
+                    return Some(fields.next()?.to_owned());
+                }
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = self;
+        None
+    }
+}
+
+/// The text of an optional string field, or null.
+fn text(field: &Option<String>) -> Value {
+    match field {
+        Some(text) => Value::String(text.clone().into()),
+        None => Value::Null,
+    }
+}
+
+/// The bytes of an optional u64 field, or zero.
+fn bytes(field: Option<u64>) -> Value {
+    Value::Int64(field.unwrap_or(0) as i64)
 }
 
 /// The whole process table, ordered by id as upstream's snapshot is.
@@ -360,7 +407,6 @@ impl Engine {
         const FLAGS: &[(&str, &str)] = &[
             ("Module", "Get-Process -Module"),
             ("FileVersionInfo", "Get-Process -FileVersionInfo"),
-            ("IncludeUserName", "Get-Process -IncludeUserName"),
         ];
         for (flag, feature) in FLAGS {
             if named
@@ -370,24 +416,39 @@ impl Engine {
                 return Err(RuntimeError::NotImplemented { feature }.into());
             }
         }
-        if named
+        let include_user = named
             .iter()
-            .any(|(name, _)| name.eq_ignore_ascii_case("InputObject"))
+            .any(|(name, _)| name.eq_ignore_ascii_case("IncludeUserName"));
+        let input_objects: Vec<Value> = match named
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("InputObject"))
         {
-            return Err(RuntimeError::NotImplemented {
-                feature: "Get-Process -InputObject",
-            }
-            .into());
-        }
+            None if !input.is_empty() => input.to_vec(),
+            Some((_, value)) => flatten_value(value.clone()),
+            _ => Vec::new(),
+        };
         let names = string_parameter(&positional, &named, &["Name"]);
         let ids: Vec<i32> = named
             .iter()
             .find(|(name, _)| name.eq_ignore_ascii_case("Id"))
             .map(|(_, value)| process_ids(value))
             .unwrap_or_default();
-        if ids.is_empty() && names.is_empty() && !input.is_empty() {
+        let sources = usize::from(!ids.is_empty())
+            + usize::from(!names.is_empty())
+            + usize::from(!input_objects.is_empty());
+        if sources == 0 {
+            // No selector: return the whole table.
+            let table = processes().map_err(|_| RuntimeError::NotImplemented {
+                feature: "reading the process table",
+            })?;
+            return Ok(table
+                .iter()
+                .map(|process| process.value_with_user(include_user))
+                .collect());
+        }
+        if sources > 1 {
             return Err(RuntimeError::NotImplemented {
-                feature: "Get-Process with pipeline input",
+                feature: "Get-Process with multiple selectors",
             }
             .into());
         }
@@ -405,7 +466,7 @@ impl Engine {
                 }
                 seen.push(*id);
                 match table.iter().find(|process| process.id == *id) {
-                    Some(process) => outputs.push(process.value()),
+                    Some(process) => outputs.push(process.value_with_user(include_user)),
                     None => self.missing(
                         &action,
                         &format!("{id}:System.Int32"),
@@ -415,32 +476,72 @@ impl Engine {
             }
             return Ok(outputs);
         }
-        if names.is_empty() {
-            return Ok(table.iter().map(ProcessInfo::value).collect());
-        }
-        for name in &names {
-            let literal = !name.contains(['*', '?', '[']);
-            let matches: Vec<&ProcessInfo> = table
-                .iter()
-                .filter(|process| {
-                    if literal {
-                        process.name.eq_ignore_ascii_case(name)
-                    } else {
-                        ops::wildcard_match(&process.name, name, false)
-                    }
-                })
-                .collect();
-            if matches.is_empty() && literal {
-                self.missing(
-                    &action,
-                    &format!("\"{name}\":String"),
-                    &not_found_name_message(name),
-                )?;
-                continue;
+        if !names.is_empty() {
+            for name in &names {
+                let literal = !name.contains(['*', '?', '[']);
+                let matches: Vec<&ProcessInfo> = table
+                    .iter()
+                    .filter(|process| {
+                        if literal {
+                            process.name.eq_ignore_ascii_case(name)
+                        } else {
+                            ops::wildcard_match(&process.name, name, false)
+                        }
+                    })
+                    .collect();
+                if matches.is_empty() && literal {
+                    self.missing(
+                        &action,
+                        &format!("\"{name}\":String"),
+                        &not_found_name_message(name),
+                    )?;
+                    continue;
+                }
+                outputs.extend(
+                    matches
+                        .iter()
+                        .map(|process| process.value_with_user(include_user)),
+                );
             }
-            outputs.extend(matches.iter().map(|process| process.value()));
+            return Ok(outputs);
+        }
+        // InputObject: find each process object by Id.
+        for object in input_objects {
+            let id = Self::process_id_from_object(&object);
+            match id {
+                Some(id) => match table.iter().find(|process| process.id == id) {
+                    Some(process) => outputs.push(process.value_with_user(include_user)),
+                    None => {
+                        let message =
+                            format!("Cannot find a process with the process identifier {id}.");
+                        self.missing(&action, &format!("{id}:System.Int32"), &message)?;
+                    }
+                },
+                None => {
+                    let message = "InputObject does not identify a process by Id.".to_owned();
+                    self.missing(&action, "InputObject", &message)?;
+                }
+            }
         }
         Ok(outputs)
+    }
+
+    /// The Id of a process object produced by Get-Process.
+    fn process_id_from_object(object: &Value) -> Option<i32> {
+        let Value::Object(entries) = object.base_value() else {
+            return None;
+        };
+        let entries = entries.entries();
+        entries
+            .iter()
+            .find(|(key, _)| key == "Id")
+            .and_then(|(_, value)| match value {
+                Value::Int32(id) => Some(*id),
+                Value::Int64(id) if (i32::MIN as i64..=i32::MAX as i64).contains(id) => {
+                    Some(*id as i32)
+                }
+                value => value.to_string().trim().parse::<i32>().ok(),
+            })
     }
 
     /// What a missing process does: an error per miss, then the run goes on.

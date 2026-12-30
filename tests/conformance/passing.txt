@@ -118,6 +118,7 @@ cmdlets/strict-mode-checks
 cmdlets/tee-object
 cmdlets/test-connection-tcp
 cmdlets/test-json
+cmdlets/test-path
 cmdlets/timespan-members
 cmdlets/unknown-parameter
 cmdlets/update-list
