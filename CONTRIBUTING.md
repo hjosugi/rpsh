@@ -155,3 +155,17 @@ A crash input is minimized with `cargo fuzz tmin`, then added as a
 conformance case (`tests/conformance/cases/syntax/`, recorded from pwsh) or a
 unit test, and kept under `fuzz/regressions/`. CI runs both targets on a
 weekly schedule; see [fuzz/README.md](fuzz/README.md).
+
+## Post-parity improvements
+
+Before starting a milestone 9 extension, link the milestone 8 exit evidence
+in the issue. Include the upstream test scorecard, release measurements,
+startup and size budgets, and unresolved compatibility gaps. A recorded
+script count alone cannot establish parity.
+
+Keep the default meaning of valid PowerShell programs intact. Document an
+explicit opt-in for every behavior change, its scope, and how to turn it off.
+Add a reference case for the default and a separate test for the enabled
+behavior. The existing conformance suite must pass with the extension off.
+Do not add a default version-table key or enable a switch merely to advertise
+the extension.

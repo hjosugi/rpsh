@@ -225,7 +225,7 @@ in its measurement environment.
   includes the invocation mode, individual samples and `within_budget`.
   A budgeted case must produce matching output and exit status and stay
   within its time limit. A refused operation fails this gate.
-  [Reference-machine results for all five cases](../bench/baselines/2026-11-28-ryzen5-4650u-lazy-startup.json).
+  [Reference-machine results for all five cases](https://github.com/hjosugi/rpsh/blob/main/bench/baselines/2026-11-28-ryzen5-4650u-lazy-startup.json).
 * CI's `startup-budget` job runs those cases on every push to `main` and
   every pull request with `--budget-scale 2`. Shared runners are slower and
   noisier; doubling catches the regressions that matter — an eagerly built

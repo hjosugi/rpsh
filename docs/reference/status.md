@@ -19,19 +19,21 @@ work in progress and may still be refusals.
 | Lexer and parser | Expressions, statements, functions, classes, enums, modules and script files |
 | Runtime | Compact UTF-16 strings, 16-byte values, object identity, numeric promotion |
 | Execution | Pipelines, command binding, scopes, errors and `trap`, native commands |
-| Output | Default table/list formatting, `Out-*`, `Format-Table`, `Format-List` |
+| Output | Default table/list formatting, `Out-*`, `Format-Table`, `Format-List`, `Format-Wide`, `Format-Custom`, `Format-Hex` |
 | Pipeline cmdlets | Selection, ordering, grouping, measuring, comparison, teeing |
 | Files and paths | Content, items, child items, copy/move/remove/rename, path helpers, hashing |
-| Data | JSON and CSV conversion, CSV import/export |
+| Data | JSON, CSV, CLIXML and text XML output |
 | Discovery | Commands, aliases, modules, members |
 | Types | Common casts and `[Math]`, `[Convert]`, `[IO.Path]`, `[String]`, `[Char]`, `[Version]`, `[DateTime]` methods |
+| Session | Script-block background jobs, event queue, engine subscriptions and history |
+| Time | Time spans, dates and a pinned time zone catalog |
 | Randomness | `Get-Random` including seeded output and shuffle |
 
 ## Not implemented yet
 
 - Interactive sessions, profiles and PSReadLine
 - Scripts from standard input (`-Command -`, `-File -`)
-- Remoting, jobs, workflows and runspaces
+- Remoting, workflows, thread jobs and runspace APIs
 - The full .NET type surface and the CLR bridge
 - Providers other than the implemented file/environment/variable paths
 - The complete cmdlet and Pester surface

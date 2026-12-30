@@ -35,6 +35,8 @@ are not there yet. `cargo harness inventory` reports how much of upstream's
 surface is covered, and [`passing.txt`](tests/conformance/passing.txt) lists the
 cases that must match `pwsh`.
 
+See the [compatibility scorecard](docs/reference/scorecard.md), [performance report](docs/reference/performance.md) and [migration guide](docs/guide/migration.md).
+
 ## Install
 
 Releases carry binaries for Linux x86-64 and arm64 and for macOS arm64, each

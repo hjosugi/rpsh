@@ -84,11 +84,18 @@ nav:
       - Command line: usage/cli.md
       - Scripting: usage/scripting.md
       - Compatibility: usage/compatibility.md
+      - Migration guide: guide/migration.md
+      - Embedding in Rust: usage/embedding.md
   - Reference:
       - Status: reference/status.md
+      - Scorecard: reference/scorecard.md
+      - Issue verification (日本語): reference/issues-2026-12-30.md
+      - Performance: reference/performance.md
       - Conformance suite: reference/conformance.md
   - Project:
       - Architecture: project/architecture.md
+      - Profiling: project/profiling.md
+      - Regular expressions: project/regex.md
       - Contributing: project/contributing.md
       - Design notes: project/design-notes.md
   - Design memos:
