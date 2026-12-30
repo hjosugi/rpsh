@@ -51,6 +51,10 @@ jobs:
       # `shell: bash` sets pipefail; without it `tee` hides a blown budget.
       - run: cargo harness bench --filter startup --budget-scale 2 --out startup-result.json | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - name: Check Linux startup RSS and release binary size
+        run: python3 scripts/check-startup-resources.py startup-result.json
+      - name: Exchange CLIXML with the reference shell
+        run: python3 scripts/check-clixml.py target/release/rpsh
 
   benchmark:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

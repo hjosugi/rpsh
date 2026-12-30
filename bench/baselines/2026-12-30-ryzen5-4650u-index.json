@@ -1,0 +1,162 @@
+{
+  "schema": "rpsh-bench-v2",
+  "generated_at_unix_s": 1798638174,
+  "rpsh": {
+    "version": "0.0.395-alpha.18",
+    "commit": "5c7bf7d",
+    "dirty": true,
+    "executable": "target/release/rpsh",
+    "size_bytes": 5802544
+  },
+  "pwsh": {
+    "version": "7.7.1",
+    "target_version": "7.7.1",
+    "policy": "latest stable",
+    "executable": ".cache/pwsh/7.7.1/pwsh"
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64",
+    "kernel": "7.3.6-3-cachyos",
+    "cpu_model": "AMD Ryzen 5 PRO 4650U with Radeon Graphics",
+    "cpu_count": 12,
+    "cpu_governor": "schedutil",
+    "load_average_before": [
+      5.93,
+      4.54,
+      3.2
+    ],
+    "load_average_after": [
+      6.64,
+      4.76,
+      3.3
+    ],
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "rusage": "wait4 via scripts/spawn-measure.c"
+  },
+  "warnings": [],
+  "settings": {
+    "runs": 5,
+    "warmup": 1,
+    "budget_scale": 1
+  },
+  "summary": {
+    "cases": 2,
+    "over_budget": 0,
+    "verified": 2,
+    "not_implemented": 0,
+    "mismatch": 0,
+    "geometric_mean_speedup": 6.349368919569402
+  },
+  "cases": [
+    {
+      "id": "language/hashtable",
+      "invocation": "-File",
+      "status": "verified",
+      "detail": null,
+      "speedup": 3.3921831904799427,
+      "rpsh_budget_ms": null,
+      "within_budget": null,
+      "pwsh": {
+        "median_ms": 1079.969342,
+        "median_ci95_ms": [
+          1047.9701420000001,
+          1137.0619310000002
+        ],
+        "outliers_ms": [],
+        "min_ms": 1047.9701420000001,
+        "max_ms": 1137.0619310000002,
+        "mean_ms": 1090.2476342000002,
+        "stddev_ms": 40.620135810914725,
+        "mean_user_ms": 1301.3084,
+        "mean_system_ms": 163.0066,
+        "max_rss_kib": 119428,
+        "samples_ms": [
+          1047.9701420000001,
+          1057.770879,
+          1137.0619310000002,
+          1128.465877,
+          1079.969342
+        ]
+      },
+      "rpsh": {
+        "median_ms": 318.36999399999996,
+        "median_ci95_ms": [
+          286.126353,
+          358.977012
+        ],
+        "outliers_ms": [],
+        "min_ms": 286.126353,
+        "max_ms": 358.977012,
+        "mean_ms": 319.63411340000005,
+        "stddev_ms": 29.475827579251654,
+        "mean_user_ms": 296.90659999999997,
+        "mean_system_ms": 16.118000000000002,
+        "max_rss_kib": 20696,
+        "samples_ms": [
+          337.256126,
+          286.126353,
+          358.977012,
+          318.36999399999996,
+          297.44108200000005
+        ]
+      }
+    },
+    {
+      "id": "language/hashtable-small",
+      "invocation": "-File",
+      "status": "verified",
+      "detail": null,
+      "speedup": 11.884524924813991,
+      "rpsh_budget_ms": null,
+      "within_budget": null,
+      "pwsh": {
+        "median_ms": 369.978631,
+        "median_ci95_ms": [
+          313.829211,
+          392.14316199999996
+        ],
+        "outliers_ms": [],
+        "min_ms": 313.829211,
+        "max_ms": 392.14316199999996,
+        "mean_ms": 358.261247,
+        "stddev_ms": 31.12757093903659,
+        "mean_user_ms": 428.06899999999996,
+        "mean_system_ms": 128.2208,
+        "max_rss_kib": 100432,
+        "samples_ms": [
+          375.22091,
+          313.829211,
+          340.134321,
+          392.14316199999996,
+          369.978631
+        ]
+      },
+      "rpsh": {
+        "median_ms": 31.131125,
+        "median_ci95_ms": [
+          21.460639999999998,
+          35.443718
+        ],
+        "outliers_ms": [
+          21.460639999999998,
+          35.443718
+        ],
+        "min_ms": 21.460639999999998,
+        "max_ms": 35.443718,
+        "mean_ms": 30.04095,
+        "stddev_ms": 5.161570308770045,
+        "mean_user_ms": 24.748600000000003,
+        "mean_system_ms": 4.491,
+        "max_rss_kib": 7068,
+        "samples_ms": [
+          30.643850999999998,
+          21.460639999999998,
+          31.131125,
+          35.443718,
+          31.525416
+        ]
+      }
+    }
+  ]
+}

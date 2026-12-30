@@ -1,0 +1,102 @@
+{
+  "schema": "rpsh-bench-v2",
+  "generated_at_unix_s": 1798629769,
+  "rpsh": {
+    "version": "0.0.395-alpha.17",
+    "commit": "ab471c8",
+    "dirty": true,
+    "executable": "target/release/rpsh",
+    "size_bytes": 5802272
+  },
+  "pwsh": {
+    "version": "7.7.1",
+    "target_version": "7.7.1",
+    "policy": "latest stable",
+    "executable": ".cache/pwsh/7.7.1/pwsh"
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64",
+    "kernel": "7.3.6-3-cachyos",
+    "cpu_model": "AMD Ryzen 5 PRO 4650U with Radeon Graphics",
+    "cpu_count": 12,
+    "cpu_governor": "schedutil",
+    "load_average_before": [
+      9.93,
+      7.87,
+      5.57
+    ],
+    "load_average_after": [
+      9.45,
+      7.8,
+      5.56
+    ],
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "rusage": "wait4 via scripts/spawn-measure.c"
+  },
+  "warnings": [],
+  "settings": {
+    "runs": 3,
+    "warmup": 1,
+    "budget_scale": 1
+  },
+  "summary": {
+    "cases": 1,
+    "over_budget": 0,
+    "verified": 1,
+    "not_implemented": 0,
+    "mismatch": 0,
+    "geometric_mean_speedup": 14.062791706665067
+  },
+  "cases": [
+    {
+      "id": "data/content-search",
+      "invocation": "-File",
+      "status": "verified",
+      "detail": null,
+      "speedup": 14.06279170666507,
+      "rpsh_budget_ms": null,
+      "within_budget": null,
+      "pwsh": {
+        "median_ms": 1251.5212980000001,
+        "median_ci95_ms": [
+          1178.0036499999999,
+          1572.836152
+        ],
+        "outliers_ms": [],
+        "min_ms": 1178.0036499999999,
+        "max_ms": 1572.836152,
+        "mean_ms": 1334.1203666666668,
+        "stddev_ms": 209.97650051218963,
+        "mean_user_ms": 1427.986,
+        "mean_system_ms": 204.71066666666673,
+        "max_rss_kib": 198164,
+        "samples_ms": [
+          1572.836152,
+          1251.5212980000001,
+          1178.0036499999999
+        ]
+      },
+      "rpsh": {
+        "median_ms": 88.995224,
+        "median_ci95_ms": [
+          86.952873,
+          98.604475
+        ],
+        "outliers_ms": [],
+        "min_ms": 86.952873,
+        "max_ms": 98.604475,
+        "mean_ms": 91.517524,
+        "stddev_ms": 6.221853040622302,
+        "mean_user_ms": 80.33,
+        "mean_system_ms": 10.215,
+        "max_rss_kib": 20144,
+        "samples_ms": [
+          98.604475,
+          86.952873,
+          88.995224
+        ]
+      }
+    }
+  ]
+}
