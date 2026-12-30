@@ -43,6 +43,9 @@ $r.MessageData
 $r.Tags -join ','
 $r.Tags[0].GetType().Name
 $r.Tags.Count
+$r.NativeThreadId.GetType().FullName
+$r.NativeThreadId -gt 0
+$r.ProcessId -eq $PID
 $r2 = Write-Information 'bare' 6>&1
 $r2.Tags.Count
 $r2.MessageData

@@ -431,16 +431,35 @@ fn switch_action(on: bool) -> Value {
     Value::String(if on { "Continue" } else { "SilentlyContinue" }.into())
 }
 
-/// An `InformationRecord` with pwsh's fields, for a record that a merge
-/// carries into the pipeline.
-#[cfg(unix)]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 #[allow(unsafe_code)]
-fn native_thread_id() -> i32 {
+fn native_thread_id() -> u32 {
     unsafe extern "C" {
         fn gettid() -> i32;
     }
-    // SAFETY: plain libc queries without side effects.
-    unsafe { gettid() }
+    // SAFETY: gettid takes no arguments and returns the caller's thread ID.
+    unsafe { gettid() as u32 }
+}
+
+#[cfg(target_vendor = "apple")]
+#[allow(unsafe_code)]
+fn native_thread_id() -> u32 {
+    unsafe extern "C" {
+        fn pthread_threadid_np(thread: *mut std::ffi::c_void, id: *mut u64) -> i32;
+    }
+    let mut id = 0;
+    // SAFETY: null selects the current thread and id points to writable
+    // storage for the full 64-bit value. InformationRecord exposes UInt32.
+    if unsafe { pthread_threadid_np(std::ptr::null_mut(), &mut id) } == 0 {
+        id as u32
+    } else {
+        0
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+fn native_thread_id() -> u32 {
+    0
 }
 
 #[cfg(unix)]
@@ -487,7 +506,7 @@ fn information_record(data: &Value, tags: Vec<Value>) -> Value {
         ),
         (
             "NativeThreadId".to_owned(),
-            Value::Int32(native_thread_id()),
+            Value::UInt32(native_thread_id()),
         ),
         (
             "ManagedThreadId".to_owned(),

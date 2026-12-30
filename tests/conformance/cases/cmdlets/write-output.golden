@@ -43,5 +43,8 @@ msg
 t1,t2
 String
 2
+System.UInt32
+True
+True
 0
 bare
