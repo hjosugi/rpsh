@@ -1,0 +1,109 @@
+rpsh-golden-v2
+exit=0
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="Sum" Type="System.Double">0.30000000000000004</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="Name" Type="System.String">alpha</Property>
+    <Property Name="Value" Type="System.Int32">1</Property>
+    <Property Name="Ratio" Type="System.Double">1.5</Property>
+    <Property Name="Active" Type="System.Boolean">True</Property>
+    <Property Name="Missing" Type="System.Object" />
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object>
+    <Property Name="Name">alpha</Property>
+    <Property Name="Value">1</Property>
+    <Property Name="Ratio">1.5</Property>
+    <Property Name="Active">True</Property>
+    <Property Name="Missing" />
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="Name" Type="System.String">alpha</Property>
+    <Property Name="Value" Type="System.Int32">1</Property>
+    <Property Name="Ratio" Type="System.Double">1.5</Property>
+    <Property Name="Active" Type="System.Boolean">True</Property>
+    <Property Name="Missing" Type="System.Object" />
+  </Object>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="Name" Type="System.String">beta</Property>
+    <Property Name="Value" Type="System.Int32">2</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Collections.Specialized.OrderedDictionary">
+    <Property Name="Key" Type="System.String">b</Property>
+    <Property Name="Value" Type="System.Int32">2</Property>
+    <Property Name="Key" Type="System.String">a</Property>
+    <Property Name="Value" Type="System.Int32">1</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="Name" Type="System.String">a&lt;b&gt;&amp;"</Property>
+    <Property Name="Empty" Type="System.String"></Property>
+    <Property Name="Text" Type="System.String">x
+y</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="A" Type="System.Management.Automation.PSCustomObject">
+      <Property Type="System.String">@{B=2}</Property>
+      <Property Name="B" Type="System.Management.Automation.PSNoteProperty">2</Property>
+    </Property>
+    <Property Name="C" Type="System.Int32">3</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Management.Automation.PSCustomObject">
+    <Property Name="A" Type="System.Management.Automation.PSCustomObject">
+      <Property Name="B" Type="System.Int32">2</Property>
+    </Property>
+    <Property Name="C" Type="System.Int32">3</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object Type="System.Object[]">
+    <Property Type="System.Int32">1</Property>
+    <Property Type="System.Int32">2</Property>
+  </Object>
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+  <Object />
+</Objects>
+<?xml version="1.0" encoding="utf-8"?>
+<Objects />
+<?xml version="1.0" encoding="utf-8"?>
+<Objects>
+<Object Type="System.Management.Automation.PSCustomObject">
+  <Property Name="Name" Type="System.String">alpha</Property>
+  <Property Name="Value" Type="System.Int32">1</Property>
+  <Property Name="Ratio" Type="System.Double">1.5</Property>
+  <Property Name="Active" Type="System.Boolean">True</Property>
+  <Property Name="Missing" Type="System.Object" />
+</Object>
+<Object Type="System.Management.Automation.PSCustomObject">
+  <Property Name="Name" Type="System.String">beta</Property>
+  <Property Name="Value" Type="System.Int32">2</Property>
+</Object>
+</Objects>
+System.Xml.XmlDocument
+<?xml version="1.0" encoding="utf-8"?><Objects><Object Type="System.Management.Automation.PSCustomObject"><Property Name="Name" Type="System.String">alpha</Property><Property Name="Value" Type="System.Int32">1</Property><Property Name="Ratio" Type="System.Double">1.5</Property><Property Name="Active" Type="System.Boolean">True</Property><Property Name="Missing" Type="System.Object" /></Object></Objects>
+Objects

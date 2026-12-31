@@ -11,6 +11,7 @@ cmdlets/content
 cmdlets/content-options
 cmdlets/convertfrom-stringdata
 cmdlets/convertto-html
+cmdlets/convertto-xml
 cmdlets/copy-glob
 cmdlets/copy-into-dir
 cmdlets/copy-recurse

@@ -47,6 +47,7 @@ mod string_search;
 mod switch_process;
 mod variables;
 mod wildcards;
+mod xml;
 
 use aliases::Aliases;
 use command_arguments::{CallArgument, PreparedArguments};
@@ -6451,6 +6452,69 @@ impl Engine {
                         .collect(),
                 ))
             }
+            "convertto-xml" => {
+                let (positional, named) = self.evaluate_arguments(arguments)?;
+                if positional.len() > 1 {
+                    return Err(RuntimeError::NotImplemented {
+                        feature: "ConvertTo-Xml with extra positional arguments",
+                    }
+                    .into());
+                }
+                let format = match named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("as"))
+                {
+                    None => "document".to_owned(),
+                    Some((_, value)) => match value.to_string().to_ascii_lowercase().as_str() {
+                        "stream" => "stream".to_owned(),
+                        "string" => "string".to_owned(),
+                        "document" => "document".to_owned(),
+                        _ => {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "ConvertTo-Xml -As value",
+                            }
+                            .into());
+                        }
+                    },
+                };
+                let depth = match named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("depth"))
+                {
+                    None => 1,
+                    Some((_, value)) => {
+                        let depth = convert_int32(value)?;
+                        if depth < 1 {
+                            return Err(RuntimeError::NotImplemented {
+                                feature: "ConvertTo-Xml -Depth value",
+                            }
+                            .into());
+                        }
+                        depth
+                    }
+                };
+                let no_type = named.iter().any(|(name, value)| {
+                    name.eq_ignore_ascii_case("notypeinformation") && ops::is_true(value)
+                });
+                let objects: Vec<Value> = if let Some((_, value)) = named
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("inputobject"))
+                {
+                    vec![value.clone()]
+                } else if let Some(value) = positional.first() {
+                    vec![value.clone()]
+                } else {
+                    input.to_vec()
+                };
+                let outputs = match format.as_str() {
+                    "stream" => xml::to_stream(&objects, depth, no_type),
+                    "string" => vec![Value::String(
+                        xml::to_string(&objects, depth, no_type).into(),
+                    )],
+                    _ => vec![xml::to_document(&objects, depth, no_type)],
+                };
+                Ok(Some(outputs))
+            }
             "convertto-json" => {
                 let (positional, named) = self.evaluate_arguments(arguments)?;
                 let compress = named.iter().any(|(name, value)| {
@@ -9085,6 +9149,7 @@ const BUILTIN_COMMANDS: &[&str] = &[
     "New-TimeSpan",
     "ConvertTo-Html",
     "ConvertTo-Json",
+    "ConvertTo-Xml",
     "Copy-Item",
     "ForEach-Object",
     "Get-Alias",

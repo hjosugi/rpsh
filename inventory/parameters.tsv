@@ -1151,10 +1151,10 @@ ConvertTo-Json	Depth	System.Int32	*		linux-x64	todo
 ConvertTo-Json	EnumsAsStrings	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 ConvertTo-Json	EscapeHandling	Newtonsoft.Json.StringEscapeHandling	*		linux-x64	todo
 ConvertTo-Json	InputObject	System.Object	*		linux-x64	todo
-ConvertTo-Xml	As	System.String	*		linux-x64	todo
-ConvertTo-Xml	Depth	System.Int32	*		linux-x64	todo
-ConvertTo-Xml	InputObject	System.Management.Automation.PSObject	*		linux-x64	todo
-ConvertTo-Xml	NoTypeInformation	System.Management.Automation.SwitchParameter	*		linux-x64	todo
+ConvertTo-Xml	As	System.String	*		linux-x64	done
+ConvertTo-Xml	Depth	System.Int32	*		linux-x64	done
+ConvertTo-Xml	InputObject	System.Management.Automation.PSObject	*		linux-x64	partial
+ConvertTo-Xml	NoTypeInformation	System.Management.Automation.SwitchParameter	*		linux-x64	done
 Debug-Runspace	BreakAll	System.Management.Automation.SwitchParameter	*		linux-x64	todo
 Debug-Runspace	Id	System.Int32	IdParameterSet		linux-x64	todo
 Debug-Runspace	InstanceId	System.Guid	InstanceIdParameterSet		linux-x64	todo

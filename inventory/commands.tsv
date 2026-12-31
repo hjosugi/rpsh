@@ -150,7 +150,7 @@ Microsoft.PowerShell.Utility	ConvertTo-CliXml	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	ConvertTo-Csv	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	ConvertTo-Html	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	ConvertTo-Json	Cmdlet	linux-x64	todo
-Microsoft.PowerShell.Utility	ConvertTo-Xml	Cmdlet	linux-x64	todo
+Microsoft.PowerShell.Utility	ConvertTo-Xml	Cmdlet	linux-x64	partial
 Microsoft.PowerShell.Utility	Debug-Runspace	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Disable-PSBreakpoint	Cmdlet	linux-x64	todo
 Microsoft.PowerShell.Utility	Disable-RunspaceDebug	Cmdlet	linux-x64	todo
